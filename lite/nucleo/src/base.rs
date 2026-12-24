@@ -1,7 +1,7 @@
 //! La base local. Nombres y texto clínico van en sobres; solo quedan legibles identificadores y horarios.
 //!
-//! shortcut: esquema del prototipo (fase 0), con una sola llave de datos y sin migraciones. La fase 2
-//! lo cambia por la jerarquía de llaves de Monali; hasta entonces, solo datos sintéticos.
+//! shortcut: esquema del prototipo, con una sola llave de datos y sin migraciones: solo para datos
+//! sintéticos. Antes de guardar datos reales lo reemplaza la jerarquía de llaves de Monali.
 
 use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};

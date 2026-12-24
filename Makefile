@@ -22,7 +22,7 @@ CARGA_EMAIL ?= carga@ejemplo.invalid
 CARGA_PASSWORD ?= caballo-bateria-grapa-correcta-sintetica
 CARGA_TIEMPO ?= 5m
 
-.PHONY: help install dev seed test test-pg e2e lint typecheck audit scan semgrep zap carga upgrade-test docs docs-serve lite lite-check lite-paquete check up down pdf-referencias
+.PHONY: help install dev seed test test-pg e2e lint typecheck audit scan semgrep zap carga upgrade-test docs docs-serve lite lite-check lite-muestras lite-paquete check up down pdf-referencias
 
 help: ## Muestra esta ayuda
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -138,6 +138,10 @@ lite-check: ## Monali Lite: formato, clippy, pruebas, licencias y avisos de segu
 	cd lite && cargo clippy --locked --workspace --all-targets -- -D warnings
 	cd lite && cargo test --locked --workspace
 	cd lite && cargo deny check
+
+lite-muestras: ## Vuelve a escribir los paquetes sintéticos con los que Monali y Lite prueban que se leen
+	cd lite && cargo run --locked -p monali-nucleo --example muestra
+	MONALI_MUESTRA_LITE=1 $(NPM) test -- src/export/lite.test.ts
 
 lite-paquete: ## AppImage de Monali Lite (Windows y macOS: .github/workflows/lite.yml)
 	lite/app/appimage.sh

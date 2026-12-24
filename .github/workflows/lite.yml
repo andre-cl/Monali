@@ -46,7 +46,14 @@ jobs:
       - if: runner.os != 'Linux'
         run: |
           cargo install --locked cargo-packager@0.11.8
-          cargo packager --release -p monali-lite --formats ${{ matrix.formato }}
+          # A veces macOS sigue usando el volumen del .dmg y create-dmg no logra expulsarlo.
+          for intento in 1 2 3; do
+            if cargo packager --release -p monali-lite --formats ${{ matrix.formato }}; then exit 0; fi
+            [ "$RUNNER_OS" = macOS ] || break
+            hdiutil detach -force "/Volumes/Monali Lite" || true
+            sleep 10
+          done
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: monali-lite-${{ matrix.os }}

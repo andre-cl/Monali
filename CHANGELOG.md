@@ -15,3 +15,7 @@ avisos, IA opcional y respaldos cifrados.
 - Prototipo de Monali Lite en `lite/`: app de escritorio en Rust, sin internet y para una sola persona.
   Las notas se escriben con un editor propio: títulos, negritas, cursivas y listas a la vista, guardadas
   como Markdown. Solo para datos sintéticos: todavía no hay kit de recuperación, respaldos ni bitácora.
+- Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
+  sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
+  plantilla y paquetes `.monali`. Todavía no se usa en la ventana. `make lite-muestras` regenera los dos
+  paquetes sintéticos con los que cada programa comprueba que abre los del otro.
