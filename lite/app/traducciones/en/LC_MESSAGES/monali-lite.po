@@ -4,9 +4,6 @@ msgstr ""
 "Language: en\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-msgid "Consultorio de ejemplo"
-msgstr "Sample practice"
-
 msgid "Nota de sesión"
 msgstr "Session note"
 
@@ -34,11 +31,11 @@ msgstr "Note"
 msgid "nota.pdf"
 msgstr "note.pdf"
 
-msgid "La contraseña no es correcta."
-msgstr "That password is not correct."
-
 msgid "La contraseña necesita al menos 12 caracteres."
 msgstr "The password needs at least 12 characters."
+
+msgid "Esa contraseña se adivina fácil. Prueba con cuatro palabras que no tengan relación entre sí."
+msgstr "That password is easy to guess. Try four words that have nothing to do with each other."
 
 msgid "Las dos contraseñas no son iguales."
 msgstr "The two passwords do not match."
@@ -79,9 +76,6 @@ msgstr "Sunday"
 msgid "Escribe tu contraseña para abrir tus expedientes."
 msgstr "Enter your password to open your records."
 
-msgid "Elige una contraseña. Es lo único que abre tus expedientes: si la pierdes, nadie puede recuperarlos."
-msgstr "Choose a password. It is the only thing that opens your records: if you lose it, nobody can recover them."
-
 msgid "Prototipo: úsalo solo con datos inventados."
 msgstr "Prototype: use it only with made-up data."
 
@@ -93,9 +87,6 @@ msgstr "Repeat the password"
 
 msgid "Abrir"
 msgstr "Open"
-
-msgid "Crear"
-msgstr "Create"
 
 msgid "Pacientes"
 msgstr "Patients"
@@ -158,3 +149,434 @@ msgid "{n} paciente"
 msgid_plural "{n} pacientes"
 msgstr[0] "{n} patient"
 msgstr[1] "{n} patients"
+
+msgid "Olvidé mi contraseña"
+msgstr "I forgot my password"
+
+msgid "Crea tu cuenta"
+msgstr "Create your account"
+
+msgid "Aquí hay datos del primer prototipo. Esta versión no los abre ni los borra: empieza de nuevo, aparte."
+msgstr "There is data from the first prototype here. This version neither opens nor deletes it: it starts over, separately."
+
+msgid "Tu nombre"
+msgstr "Your name"
+
+msgid "Continuar"
+msgstr "Continue"
+
+msgid "Restaurar un respaldo"
+msgstr "Restore a backup"
+
+msgid "Guarda tu llave de recuperación"
+msgstr "Save your recovery key"
+
+msgid "Es la única forma de abrir tus expedientes si olvidas la contraseña. Nadie más la tiene."
+msgstr "It is the only way to open your records if you forget the password. Nobody else has it."
+
+msgid "Todavía no cambia nada: la llave que tenías sirve hasta que termines este paso."
+msgstr "Nothing has changed yet: the key you had works until you finish this step."
+
+msgid "Tu cuenta todavía no existe: se crea cuando termines este paso."
+msgstr "Your account does not exist yet: it is created when you finish this step."
+
+msgid "1. Guarda el PDF en una USB o imprímelo. No lo dejes solo en esta computadora."
+msgstr "1. Save the PDF on a USB drive or print it. Do not keep it only on this computer."
+
+msgid "Guardar el PDF"
+msgstr "Save the PDF"
+
+msgid "2. Abre el PDF y escribe las 4 letras del grupo {}. Así sabemos que se guardó bien."
+msgstr "2. Open the PDF and type the 4 characters of group {}. That confirms it was saved correctly."
+
+msgid "Grupo {}"
+msgstr "Group {}"
+
+msgid "Terminar"
+msgstr "Finish"
+
+msgid "Cancelar"
+msgstr "Cancel"
+
+msgid "Entra con tu llave de recuperación"
+msgstr "Sign in with your recovery key"
+
+msgid "Teclea los 13 grupos de tu llave impresa. Después eliges otra contraseña y guardas una llave nueva; la que uses ahora dejará de servir."
+msgstr "Type the 13 groups of your printed key. Then you choose another password and save a new key; the one you use now will stop working."
+
+msgid "Llave de recuperación"
+msgstr "Recovery key"
+
+msgid "Elige una contraseña nueva"
+msgstr "Choose a new password"
+
+msgid "Restaura un respaldo"
+msgstr "Restore a backup"
+
+msgid "Usa la contraseña o la llave de recuperación que tenías cuando se hizo ese respaldo."
+msgstr "Use the password or recovery key you had when that backup was made."
+
+msgid "Elegir el archivo"
+msgstr "Choose the file"
+
+msgid "Ningún archivo elegido."
+msgstr "No file chosen."
+
+msgid "Contraseña o llave de recuperación"
+msgstr "Password or recovery key"
+
+msgid "Restaurar"
+msgstr "Restore"
+
+msgid "Tu nombre, tu cédula y tu consultorio salen en los PDF. La zona horaria es la de la agenda."
+msgstr "Your name, license and practice appear on the PDFs. The time zone is the one the schedule uses."
+
+msgid "Cédula profesional"
+msgstr "Professional license"
+
+msgid "Nombre del consultorio"
+msgstr "Practice name"
+
+msgid "Zona horaria"
+msgstr "Time zone"
+
+msgid "Guardar"
+msgstr "Save"
+
+msgid "Los respaldos que ya hiciste se siguen abriendo con la contraseña de entonces."
+msgstr "The backups you already made still open with the password you had then."
+
+msgid "Contraseña actual"
+msgstr "Current password"
+
+msgid "Cambiar la contraseña"
+msgstr "Change the password"
+
+msgid "Si perdiste tu llave de recuperación, o alguien más pudo verla, crea otra. La anterior dejará de abrir estos expedientes, pero seguirá abriendo los respaldos que ya hiciste."
+msgstr "If you lost your recovery key, or someone else may have seen it, create another. The previous one will stop opening these records, but it will still open the backups you already made."
+
+msgid "Crear una llave nueva"
+msgstr "Create a new key"
+
+msgid "Cuando nadie usa el teclado ni el ratón, Monali Lite guarda lo que escribiste, borra las llaves de la memoria y pide otra vez la contraseña. También al suspender la computadora."
+msgstr "When nobody uses the keyboard or mouse, Monali Lite saves what you wrote, erases the keys from memory and asks for the password again. It also does so when the computer sleeps."
+
+msgid "Bloquear después de"
+msgstr "Lock after"
+
+msgid "Un respaldo es una copia cifrada de todo. Guárdalos en una USB u otro disco: en esta misma computadora no te protegen si se pierde o se descompone. Se abren con la contraseña o la llave de recuperación que tenías al hacerlos."
+msgstr "A backup is an encrypted copy of everything. Keep them on a USB drive or another disk: on this same computer they do not protect you if it is lost or breaks. They open with the password or recovery key you had when you made them."
+
+msgid "Todavía no eliges una carpeta."
+msgstr "You have not chosen a folder yet."
+
+msgid "Carpeta: {}"
+msgstr "Folder: {}"
+
+msgid "Todavía no hay respaldos."
+msgstr "There are no backups yet."
+
+msgid "Último respaldo: {}"
+msgstr "Last backup: {}"
+
+msgid "Respaldar ahora"
+msgstr "Back up now"
+
+msgid "Elegir la carpeta"
+msgstr "Choose the folder"
+
+msgid "Cambiar la carpeta"
+msgstr "Change the folder"
+
+msgid "Respaldar solo, al cerrar Monali Lite"
+msgstr "Back up automatically when Monali Lite closes"
+
+msgid "Respaldos que se conservan; los más viejos se borran"
+msgstr "Backups to keep; the oldest are deleted"
+
+msgid "Ajustes"
+msgstr "Settings"
+
+msgid "Perfil"
+msgstr "Profile"
+
+msgid "Llave"
+msgstr "Key"
+
+msgid "Bloqueo"
+msgstr "Locking"
+
+msgid "Respaldos"
+msgstr "Backups"
+
+msgid "Bitácora"
+msgstr "Audit log"
+
+msgid "Lo que se hace con los expedientes queda aquí, sin nombres ni texto clínico. Verificar detecta si alguien cambió, borró o movió eventos, y si regresó los datos a una copia vieja: lo compara con el último evento que se apuntó en el llavero de esta computadora."
+msgstr "What is done with the records is kept here, without names or clinical text. Verifying detects whether someone changed, deleted or moved events, and whether they put back an old copy of the data: it compares it with the last event noted in this computer's keychain."
+
+msgid "La bitácora está completa y cuadra con el llavero: {} eventos."
+msgstr "The audit log is complete and matches the keychain: {} events."
+
+msgid "Los {} eventos cuadran entre sí, pero no se pudo comprobar si alguien regresó los datos a una copia vieja: el llavero de esta computadora no contestó o no tenía apuntada esta cuenta."
+msgstr "The {} events match one another, but it was not possible to check whether someone put back an old copy of the data: this computer's keychain did not answer or had nothing noted for this account."
+
+msgid "El evento {} no cuadra con el anterior: alguien lo cambió, o borró o movió otro."
+msgstr "Event {} does not match the previous one: someone changed it, or deleted or moved another."
+
+msgid "Faltan eventos antes del {}: alguien los borró, o se puso una copia vieja de los datos."
+msgstr "Events are missing before number {}: someone deleted them, or an old copy of the data was put in place."
+
+msgid "Mostrar"
+msgstr "Show"
+
+msgid "Desde (día/mes/año)"
+msgstr "From (day/month/year)"
+
+msgid "Hasta (día/mes/año)"
+msgstr "To (day/month/year)"
+
+msgid "Filtrar"
+msgstr "Filter"
+
+msgid "Quitar filtros"
+msgstr "Clear filters"
+
+msgid "Verificar"
+msgstr "Verify"
+
+msgid "No hay eventos con esos filtros."
+msgstr "There are no events with those filters."
+
+msgid "Los {} más recientes. Para ver otros, filtra por fecha."
+msgstr "The {} most recent. To see others, filter by date."
+
+msgid "Eventos"
+msgstr "Events"
+
+msgid "Contraseña nueva"
+msgstr "New password"
+
+msgid "Hay cambios que no están en ningún respaldo."
+msgstr "There are changes that are not in any backup."
+
+msgid "Ver respaldos"
+msgstr "View backups"
+
+msgid "Llave de recuperación de Monali Lite.pdf"
+msgstr "Monali Lite recovery key.pdf"
+
+msgid "Con esta llave abres tus expedientes si olvidas la contraseña. Quien la tenga puede leerlos: guárdala como guardarías las llaves del consultorio, impresa o en una USB, y nunca junto a la computadora."
+msgstr "This key opens your records if you forget the password. Whoever has it can read them: keep it as you would keep the keys to your office, printed or on a USB drive, and never next to the computer."
+
+msgid "Para usarla, abre Monali Lite, elige «Olvidé mi contraseña» y teclea los 13 grupos en orden. No importan los guiones ni las mayúsculas."
+msgstr "To use it, open Monali Lite, choose “I forgot my password” and type the 13 groups in order. Hyphens and capitals do not matter."
+
+msgid "Sin esta llave y sin tu contraseña, nadie puede abrir los expedientes: tampoco quien hizo el programa."
+msgstr "Without this key and without your password, nobody can open the records: not even whoever made the program."
+
+msgid "Elige dónde guardar los respaldos"
+msgstr "Choose where to keep the backups"
+
+msgid "Elige un respaldo de Monali Lite"
+msgstr "Choose a Monali Lite backup"
+
+msgid "Respaldo de Monali Lite"
+msgstr "Monali Lite backup"
+
+msgid "5 minutos"
+msgstr "5 minutes"
+
+msgid "10 minutos"
+msgstr "10 minutes"
+
+msgid "15 minutos"
+msgstr "15 minutes"
+
+msgid "30 minutos"
+msgstr "30 minutes"
+
+msgid "1 hora"
+msgstr "1 hour"
+
+msgid "Nunca"
+msgstr "Never"
+
+msgid "Todo"
+msgstr "Everything"
+
+msgid "Acceso"
+msgstr "Access"
+
+msgid "Cuenta y ajustes"
+msgstr "Account and settings"
+
+msgid "Expedientes"
+msgstr "Records"
+
+msgid "Notas"
+msgstr "Notes"
+
+msgid "La contraseña o la llave de recuperación no es correcta."
+msgstr "The password or recovery key is not correct."
+
+msgid "Falta tu nombre."
+msgstr "Your name is missing."
+
+msgid "La cédula profesional tiene 7 u 8 dígitos."
+msgstr "The professional license has 7 or 8 digits."
+
+msgid "Elige una zona horaria de la lista."
+msgstr "Choose a time zone from the list."
+
+msgid "Escribe la fecha como 24/12/2026."
+msgstr "Write the date like 24/12/2026."
+
+msgid "Ese grupo no es el de la llave que acabas de guardar. Revísalo en el PDF."
+msgstr "That group is not from the key you just saved. Check it in the PDF."
+
+msgid "Eso no es una llave de recuperación completa. Son 13 grupos de 4 letras o números."
+msgstr "That is not a complete recovery key. It has 13 groups of 4 letters or numbers."
+
+msgid "Estos datos son de una versión más nueva de Monali Lite. Actualiza el programa para abrirlos; no se cambió nada."
+msgstr "This data is from a newer version of Monali Lite. Update the program to open it; nothing was changed."
+
+msgid "El archivo de datos no es de esta versión de Monali Lite, o está dañado. No se cambió nada."
+msgstr "The data file is not from this version of Monali Lite, or it is damaged. Nothing was changed."
+
+msgid "No se pudo leer o guardar la base de datos. Revisa que haya espacio en el disco."
+msgstr "The database could not be read or saved. Check that there is space on the disk."
+
+msgid "En esta computadora ya hay expedientes. Un respaldo solo se restaura donde no hay datos."
+msgstr "There are already records on this computer. A backup is only restored where there is no data."
+
+msgid "No está la carpeta de los respaldos. Si es una USB, conéctala y vuelve a intentar."
+msgstr "The backup folder is not there. If it is a USB drive, plug it in and try again."
+
+msgid "Ese archivo no es un respaldo de Monali Lite."
+msgstr "That file is not a Monali Lite backup."
+
+msgid "Ese respaldo es de una versión más nueva de Monali Lite. Actualiza el programa para restaurarlo."
+msgstr "That backup is from a newer version of Monali Lite. Update the program to restore it."
+
+msgid "Ese respaldo está incompleto o dañado. Prueba con otro; aquí no se cambió nada."
+msgstr "That backup is incomplete or damaged. Try another one; nothing was changed here."
+
+msgid "Monali Lite se bloqueó porque nadie lo usaba. Lo que escribiste está guardado."
+msgstr "Monali Lite locked because nobody was using it. What you wrote is saved."
+
+msgid "Monali Lite se bloqueó porque la computadora se suspendió. Lo que escribiste está guardado."
+msgstr "Monali Lite locked because the computer went to sleep. What you wrote is saved."
+
+msgid "Contraseña cambiada. Los respaldos que ya tenías se siguen abriendo con la anterior: haz uno nuevo."
+msgstr "Password changed. The backups you already had still open with the previous one: make a new backup."
+
+msgid "La llave nueva ya sirve y la anterior dejó de abrir estos expedientes. Los respaldos que ya tenías se siguen abriendo con la anterior: haz uno nuevo."
+msgstr "The new key works now and the previous one no longer opens these records. The backups you already had still open with the previous one: make a new backup."
+
+msgid "Ya puedes entrar con la contraseña nueva, y la llave que usaste dejó de servir. Los respaldos que ya tenías se siguen abriendo con lo anterior: haz uno nuevo."
+msgstr "You can now sign in with the new password, and the key you used no longer works. The backups you already had still open with the previous ones: make a new backup."
+
+msgid "Perfil guardado."
+msgstr "Profile saved."
+
+msgid "Guardado."
+msgstr "Saved."
+
+msgid "Respaldo hecho y comprobado."
+msgstr "Backup made and checked."
+
+msgid "Respaldo restaurado. La bitácora está completa."
+msgstr "Backup restored. The audit log is complete."
+
+msgid "Respaldo restaurado, pero su bitácora no está completa: revísala en Bitácora."
+msgstr "Backup restored, but its audit log is not complete: check it in Audit log."
+
+msgid "Al menos 12 caracteres. Cuatro palabras sin relación entre sí son fáciles de recordar y difíciles de adivinar."
+msgstr "At least 12 characters. Four unrelated words are easy to remember and hard to guess."
+
+msgid "Muy débil: se adivina enseguida."
+msgstr "Very weak: it is guessed right away."
+
+msgid "Débil: todavía se puede adivinar."
+msgstr "Weak: it can still be guessed."
+
+msgid "Fuerte."
+msgstr "Strong."
+
+msgid "Muy fuerte."
+msgstr "Very strong."
+
+msgid "Se creó la cuenta"
+msgstr "Account created"
+
+msgid "Entrar"
+msgstr "Sign-in"
+
+msgid "Contraseña y llave nuevas con la llave de recuperación"
+msgstr "New password and key using the recovery key"
+
+msgid "Cambio de contraseña"
+msgstr "Password change"
+
+msgid "Llave de recuperación nueva"
+msgstr "New recovery key"
+
+msgid "Cambio de perfil"
+msgstr "Profile change"
+
+msgid "Cambio de ajustes"
+msgstr "Settings change"
+
+msgid "Actualización de la base de datos"
+msgstr "Database update"
+
+msgid "Respaldo hecho"
+msgstr "Backup made"
+
+msgid "Respaldo que no se pudo hacer"
+msgstr "Backup that could not be made"
+
+msgid "Respaldo restaurado"
+msgstr "Backup restored"
+
+msgid "Consulta de la bitácora"
+msgstr "Audit log viewed"
+
+msgid "Verificación de la bitácora"
+msgstr "Audit log verified"
+
+msgid "Aviso: faltaban eventos en la bitácora"
+msgstr "Warning: events were missing from the audit log"
+
+msgid "No había nada en el llavero para comparar la bitácora"
+msgstr "There was nothing in the keychain to compare the audit log with"
+
+msgid "Paciente nuevo"
+msgstr "New patient"
+
+msgid "Cambio en los datos de un paciente"
+msgstr "Patient details changed"
+
+msgid "Consulta de un paciente"
+msgstr "Patient viewed"
+
+msgid "Expediente nuevo"
+msgstr "New record"
+
+msgid "PDF de una nota"
+msgstr "PDF of a note"
+
+msgid "Nota guardada"
+msgstr "Note saved"
+
+msgid "Cita nueva"
+msgstr "New appointment"
+
+msgid "Consulta de la agenda"
+msgstr "Schedule viewed"
+
+msgid "{n} evento"
+msgid_plural "{n} eventos"
+msgstr[0] "{n} event"
+msgstr[1] "{n} events"

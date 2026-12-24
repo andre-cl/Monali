@@ -33,6 +33,28 @@ pub fn qr(llave: &Llave) -> Zeroizing<String> {
     out
 }
 
+/// Cuántos grupos de 4 letras lleva la llave impresa.
+pub const GRUPOS: usize = LETRAS / 4;
+
+/// La persona tecleó el grupo `n` (desde 0) de su llave impresa: es la prueba de que la guardó.
+pub fn es_el_grupo(llave: &Llave, n: usize, tecleado: &str) -> bool {
+    let tecleado: String = tecleado.chars().filter(|c| !ignorada(*c)).map(corregida).collect();
+    texto(llave).split('-').nth(n).is_some_and(|grupo| grupo == tecleado)
+}
+
+fn ignorada(c: char) -> bool {
+    c.is_whitespace() || c == '-'
+}
+
+/// Base32 no usa 0 ni 1: se corrigen las confusiones típicas con O e I.
+fn corregida(c: char) -> char {
+    match c.to_ascii_uppercase() {
+        '0' => 'O',
+        '1' => 'I',
+        c => c,
+    }
+}
+
 /// Lo que se tecleó o se leyó del QR. No importan mayúsculas, espacios ni guiones.
 pub fn leer(texto: &str) -> Resultado<Zeroizing<Llave>> {
     let error = Error::Cripto("formato");
@@ -40,13 +62,7 @@ pub fn leer(texto: &str) -> Resultado<Zeroizing<Llave>> {
     let texto = texto.strip_prefix(QR).unwrap_or(texto);
     let mut llave = Zeroizing::new([0; LLAVE]);
     let mut letras = 0;
-    for c in texto.chars().flat_map(char::to_uppercase).filter(|c| !c.is_whitespace() && *c != '-') {
-        // Base32 no usa 0 ni 1: se corrigen las confusiones típicas con O e I.
-        let c = match c {
-            '0' => 'O',
-            '1' => 'I',
-            c => c,
-        };
+    for c in texto.chars().filter(|c| !ignorada(*c)).map(corregida) {
         let Some(valor) = ALFABETO.iter().position(|a| char::from(*a) == c) else { return Err(error) };
         if letras == LETRAS {
             return Err(error);
@@ -88,6 +104,20 @@ mod tests {
         for llave in [Zeroizing::new([0; LLAVE]), Zeroizing::new([255; LLAVE]), nueva()] {
             assert_eq!(leer(&texto(&llave)).unwrap(), llave);
         }
+    }
+
+    #[test]
+    fn se_comprueba_un_grupo_como_se_teclea() {
+        let llave = nueva();
+        let texto = texto(&llave);
+        let grupos: Vec<_> = texto.split('-').collect();
+        assert_eq!(grupos.len(), GRUPOS);
+        for (n, grupo) in grupos.iter().enumerate() {
+            let a_mano = format!(" {} ", grupo.to_lowercase().replace('o', "0").replace('i', "1"));
+            assert!(es_el_grupo(&llave, n, &a_mano));
+            assert!(!es_el_grupo(&llave, n, &grupo[1..]) && !es_el_grupo(&llave, n, ""));
+        }
+        assert!(!es_el_grupo(&llave, GRUPOS, ""));
     }
 
     #[test]

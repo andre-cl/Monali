@@ -25,6 +25,8 @@ const COMUN: &str = include_str!(de_monali!("plantillas/monali.typ"));
 pub enum Plantilla {
     Nota,
     Expediente,
+    /// La llave de recuperación; es de Lite.
+    Kit,
 }
 
 impl Plantilla {
@@ -32,6 +34,7 @@ impl Plantilla {
         match self {
             Self::Nota => include_str!(de_monali!("plantillas/nota.typ")),
             Self::Expediente => include_str!(de_monali!("plantillas/expediente.typ")),
+            Self::Kit => include_str!("../plantillas/kit.typ"),
         }
     }
 }

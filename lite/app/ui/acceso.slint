@@ -1,0 +1,140 @@
+import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, ClaveNueva } from "piezas.slint";
+import { Datos, Acciones, Pantalla } from "datos.slint";
+
+// Las pantallas sin sesión: un recuadro al centro y una franja ocre.
+component Suelta inherits Rectangle {
+    in property <string> titulo;
+    background: Tema.cal;
+    Rectangle { y: parent.height - 48px; height: 48px; background: Tema.ocre; }
+    // Uno sobre otro: así caben junto al recuadro en la ventana más chica.
+    VerticalLayout {
+        x: parent.width - self.width - 16px;
+        y: 16px;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        spacing: 8px;
+        Boton { texto: "Español"; secundario: true; pulsado => { Acciones.idioma(""); } }
+        Boton { texto: "English"; secundario: true; pulsado => { Acciones.idioma("en"); } }
+    }
+    Rectangle {
+        width: 560px;
+        height: caja.preferred-height;
+        background: Tema.patio;
+        border-width: 3px;
+        border-color: Tema.morado-fuerte;
+        caja := VerticalLayout {
+            padding: 32px;
+            spacing: 16px;
+            Titulo { text: root.titulo; font-size: 32px; }
+            if Datos.error != "" || Datos.aviso != "": Avisos { }
+            @children
+        }
+    }
+}
+
+component Botones inherits HorizontalLayout {
+    spacing: 12px;
+    alignment: start;
+}
+
+export component Acceso inherits Suelta {
+    titulo: "Monali Lite";
+    Parrafo { text: @tr("Escribe tu contraseña para abrir tus expedientes."); }
+    Text { text: @tr("Prototipo: úsalo solo con datos inventados."); font-weight: 700; wrap: word-wrap; }
+    clave := Campo {
+        etiqueta: @tr("Contraseña");
+        secreto: true;
+        aceptado => { abrir.pulsado(); }
+    }
+    Botones {
+        abrir := Boton {
+            texto: @tr("Abrir");
+            pulsado => {
+                Acciones.abrir(clave.texto);
+                clave.texto = "";
+                clave.focus();
+            }
+        }
+        Boton { texto: @tr("Olvidé mi contraseña"); secundario: true; pulsado => { Datos.error = ""; Datos.aviso = ""; Datos.pantalla = Pantalla.recuperar; } }
+    }
+    init => { clave.focus(); }
+}
+
+export component Alta inherits Suelta {
+    titulo: @tr("Crea tu cuenta");
+    Text { text: @tr("Prototipo: úsalo solo con datos inventados."); font-weight: 700; wrap: word-wrap; }
+    if Datos.hay-prototipo: Parrafo { text: @tr("Aquí hay datos del primer prototipo. Esta versión no los abre ni los borra: empieza de nuevo, aparte."); }
+    nombre := Campo { etiqueta: @tr("Tu nombre"); aceptado => { clave.enfocar(); } }
+    clave := ClaveNueva { nombre: nombre.texto; aceptado => { seguir.pulsado(); } }
+    Botones {
+        seguir := Boton {
+            texto: @tr("Continuar");
+            pulsado => { Acciones.alta(nombre.texto, clave.clave, clave.otra); }
+        }
+        Boton { texto: @tr("Restaurar un respaldo"); secundario: true; pulsado => { Datos.error = ""; Datos.pantalla = Pantalla.restaurar; } }
+    }
+    init => { nombre.focus(); }
+}
+
+export component Kit inherits Suelta {
+    titulo: @tr("Guarda tu llave de recuperación");
+    Parrafo { text: @tr("Es la única forma de abrir tus expedientes si olvidas la contraseña. Nadie más la tiene."); }
+    Parrafo {
+        text: Datos.kit-reemplaza
+            ? @tr("Todavía no cambia nada: la llave que tenías sirve hasta que termines este paso.")
+            : @tr("Tu cuenta todavía no existe: se crea cuando termines este paso.");
+        color: Tema.tinta;
+    }
+    Text { text: @tr("1. Guarda el PDF en una USB o imprímelo. No lo dejes solo en esta computadora."); wrap: word-wrap; font-weight: 700; }
+    Botones {
+        guardar := Boton { texto: @tr("Guardar el PDF"); secundario: Datos.kit-guardado; pulsado => { Acciones.guardar-kit(); } }
+    }
+    if Datos.kit-guardado: VerticalLayout {
+        spacing: 16px;
+        Text { text: @tr("2. Abre el PDF y escribe las 4 letras del grupo {}. Así sabemos que se guardó bien.", Datos.kit-grupo); wrap: word-wrap; font-weight: 700; }
+        grupo := Campo { etiqueta: @tr("Grupo {}", Datos.kit-grupo); aceptado => { Acciones.confirmar-kit(self.texto); } }
+        Botones {
+            Boton { texto: @tr("Terminar"); pulsado => { Acciones.confirmar-kit(grupo.texto); } }
+            Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.cancelar(); } }
+        }
+        init => { grupo.focus(); }
+    }
+    if !Datos.kit-guardado: Botones { Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.cancelar(); } } }
+    init => { guardar.focus(); }
+}
+
+export component Recuperar inherits Suelta {
+    titulo: @tr("Entra con tu llave de recuperación");
+    Parrafo { text: @tr("Teclea los 13 grupos de tu llave impresa. Después eliges otra contraseña y guardas una llave nueva; la que uses ahora dejará de servir."); }
+    llave := Campo { etiqueta: @tr("Llave de recuperación"); aceptado => { seguir.pulsado(); } }
+    Botones {
+        seguir := Boton { texto: @tr("Continuar"); pulsado => { Acciones.abrir-con-kit(llave.texto); } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.cancelar(); } }
+    }
+    init => { llave.focus(); }
+}
+
+export component ClaveOlvidada inherits Suelta {
+    titulo: @tr("Elige una contraseña nueva");
+    clave := ClaveNueva { nombre: ""; aceptado => { seguir.pulsado(); } }
+    Botones {
+        seguir := Boton { texto: @tr("Continuar"); pulsado => { Acciones.clave-nueva(clave.clave, clave.otra); } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.cancelar(); } }
+    }
+    init => { clave.enfocar(); }
+}
+
+export component Restaurar inherits Suelta {
+    titulo: @tr("Restaura un respaldo");
+    Parrafo { text: @tr("Usa la contraseña o la llave de recuperación que tenías cuando se hizo ese respaldo."); }
+    Botones {
+        elegir := Boton { texto: @tr("Elegir el archivo"); secundario: Datos.archivo != ""; pulsado => { Acciones.elegir-respaldo(); } }
+    }
+    Parrafo { text: Datos.archivo == "" ? @tr("Ningún archivo elegido.") : Datos.archivo; accessible-live-region: polite; }
+    clave := Campo { etiqueta: @tr("Contraseña o llave de recuperación"); secreto: true; aceptado => { seguir.pulsado(); } }
+    Botones {
+        seguir := Boton { texto: @tr("Restaurar"); pulsado => { Acciones.restaurar(clave.texto); clave.texto = ""; } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.cancelar(); } }
+    }
+    init => { elegir.focus(); }
+}

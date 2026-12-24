@@ -3,7 +3,9 @@ import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Bold.ttf";
 import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Italic.ttf";
 import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-BoldItalic.ttf";
 import "../../../frontend/src/pdf/fuentes/Fraunces-SemiBold.ttf";
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, ComboBox } from "std-widgets.slint";
+import { Datos, Acciones } from "datos.slint";
+import { Textos } from "textos.slint";
 
 // Los colores y reglas de Monali: planos enteros, esquinas rectas, sin sombras.
 export global Tema {
@@ -23,6 +25,8 @@ export global Tema {
     out property <color> tinta-2: #514a5b;
     out property <color> tinta-3: #6b6475;
     out property <color> error: #a32a20;
+    out property <color> error-fondo: #fbeceb;
+    out property <color> exito: #2d6a3e;
     out property <length> texto: 17px;
     out property <length> chico: 14px;
     out property <string> titulos: "Fraunces";
@@ -171,4 +175,101 @@ export component Destino inherits Rectangle {
         }
     }
     if foco.has-focus: Rectangle { border-width: 3px; border-color: Tema.muro-texto; }
+}
+
+// Qué salió mal, o qué se hizo y qué sigue.
+export component Aviso inherits Rectangle {
+    in property <string> texto;
+    in property <bool> error;
+    height: letras.preferred-height + 28px;
+    vertical-stretch: 0;
+    background: root.error ? Tema.error-fondo : Tema.lavanda;
+    letras := Text {
+        x: 16px;
+        width: parent.width - 32px;
+        text: root.texto;
+        color: root.error ? Tema.error : Tema.tinta;
+        font-weight: root.error ? 700 : 400;
+        wrap: word-wrap;
+        accessible-live-region: root.error ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
+    }
+}
+
+// Lo último que pasó, en cualquier pantalla.
+export component Avisos inherits VerticalLayout {
+    spacing: 12px;
+    vertical-stretch: 0;
+    if Datos.error != "": Aviso { error: true; texto: Textos.error(Datos.error); }
+    if Datos.aviso != "": Aviso { texto: Textos.aviso(Datos.aviso); }
+}
+
+export component Parrafo inherits Text {
+    wrap: word-wrap;
+    color: Tema.tinta-2;
+    vertical-stretch: 0;
+}
+
+export component Lista inherits VerticalLayout {
+    in property <string> etiqueta;
+    in property <[string]> opciones;
+    in-out property <int> elegida <=> caja.current-index;
+    in-out property <string> valor <=> caja.current-value;
+    callback cambio(int);
+    spacing: 6px;
+    vertical-stretch: 0;
+    Text { text: root.etiqueta; font-weight: 700; accessible-role: none; }
+    Rectangle {
+        height: 44px;
+        caja := ComboBox {
+            width: 100%;
+            height: 100%;
+            model: root.opciones;
+            accessible-label: root.etiqueta;
+            selected => { root.cambio(self.current-index); }
+        }
+        // El borde de fábrica casi no se ve sobre blanco.
+        Rectangle { border-width: caja.has-focus ? 2px : 1px; border-color: caja.has-focus ? Tema.morado : Tema.tinta-3; }
+    }
+}
+
+// Contraseña nueva, qué tan fuerte es y otra vez la contraseña.
+export component ClaveNueva inherits VerticalLayout {
+    in property <string> nombre;
+    out property <string> clave <=> primera.texto;
+    out property <string> otra <=> segunda.texto;
+    callback aceptado();
+    public function limpiar() {
+        primera.texto = "";
+        segunda.texto = "";
+        Acciones.medir("", "");
+    }
+    public function enfocar() { primera.focus(); }
+
+    spacing: 12px;
+    vertical-stretch: 0;
+    primera := Campo {
+        etiqueta: @tr("Contraseña nueva");
+        secreto: true;
+        cambio(t) => { Acciones.medir(t, root.nombre); }
+        aceptado => { segunda.focus(); }
+    }
+    VerticalLayout {
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 4px;
+            for i in 4: Rectangle { height: 6px; background: i < Datos.puntos ? (Datos.puntos > 2 ? Tema.exito : Tema.ocre) : Tema.linea; }
+        }
+        Text {
+            text: Textos.fuerza(primera.texto == "" ? -1 : Datos.puntos);
+            font-size: Tema.chico;
+            color: Tema.tinta-2;
+            wrap: word-wrap;
+            accessible-live-region: polite;
+        }
+    }
+    segunda := Campo {
+        etiqueta: @tr("Repite la contraseña");
+        secreto: true;
+        aceptado => { root.aceptado(); }
+    }
 }

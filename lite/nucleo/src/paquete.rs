@@ -26,8 +26,8 @@ const TROZO: usize = 64 * 1024;
 const FORMATO: &str = "monali-paquete";
 const MANIFIESTO: &str = "manifest.json";
 // Un archivo armado a mano no debe poder pedir gigas de memoria.
-const OPS: std::ops::RangeInclusive<u64> = 1..=16;
-const MEM: std::ops::RangeInclusive<u64> = 8192..=1024 * 1024 * 1024;
+pub(crate) const OPS: std::ops::RangeInclusive<u64> = 1..=16;
+pub(crate) const MEM: std::ops::RangeInclusive<u64> = 8192..=1024 * 1024 * 1024;
 
 const ALTERADO: Error = Error::Paquete("alterado");
 

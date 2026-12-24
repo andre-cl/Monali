@@ -1,0 +1,88 @@
+import { ListView } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Campo, Aviso, Avisos, Parrafo, Lista } from "piezas.slint";
+import { Datos, Acciones } from "datos.slint";
+import { Textos } from "textos.slint";
+
+export component PantallaBitacora inherits VerticalLayout {
+    function filtrar() { Acciones.filtrar(grupo.elegida, desde.texto, hasta.texto); }
+
+    padding: 40px;
+    spacing: 16px;
+    Titulo { text: @tr("Bitácora"); vertical-stretch: 0; }
+    Parrafo { text: @tr("Lo que se hace con los expedientes queda aquí, sin nombres ni texto clínico. Verificar detecta si alguien cambió, borró o movió eventos, y si regresó los datos a una copia vieja: lo compara con el último evento que se apuntó en el llavero de esta computadora."); }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.bitacora-estado != "": Aviso {
+        error: Datos.bitacora-estado == "alterada" || Datos.bitacora-estado == "cortada";
+        texto: Datos.bitacora-estado == "integra" ? @tr("La bitácora está completa y cuadra con el llavero: {} eventos.", Datos.bitacora-numero)
+            : Datos.bitacora-estado == "sin_testigo" ? @tr("Los {} eventos cuadran entre sí, pero no se pudo comprobar si alguien regresó los datos a una copia vieja: el llavero de esta computadora no contestó o no tenía apuntada esta cuenta.", Datos.bitacora-numero)
+            : Datos.bitacora-estado == "alterada" ? @tr("El evento {} no cuadra con el anterior: alguien lo cambió, o borró o movió otro.", Datos.bitacora-numero)
+            : @tr("Faltan eventos antes del {}: alguien los borró, o se puso una copia vieja de los datos.", Datos.bitacora-numero);
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        grupo := Lista { etiqueta: @tr("Mostrar"); opciones: Textos.grupos; elegida: 0; cambio => { root.filtrar(); } }
+        desde := Campo { etiqueta: @tr("Desde (día/mes/año)"); aceptado => { root.filtrar(); } }
+        hasta := Campo { etiqueta: @tr("Hasta (día/mes/año)"); aceptado => { root.filtrar(); } }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Filtrar"); secundario: true; pulsado => { root.filtrar(); } }
+        Boton {
+            texto: @tr("Quitar filtros");
+            secundario: true;
+            pulsado => {
+                grupo.elegida = 0;
+                desde.texto = "";
+                hasta.texto = "";
+                root.filtrar();
+            }
+        }
+        Boton { texto: @tr("Verificar"); pulsado => { Acciones.verificar(); } }
+    }
+    Text {
+        text: Datos.sucesos.length == 0 ? @tr("No hay eventos con esos filtros.")
+            : Datos.sucesos.length == Datos.limite-sucesos ? @tr("Los {} más recientes. Para ver otros, filtra por fecha.", Datos.limite-sucesos)
+            : @tr("{n} evento" | "{n} eventos" % Datos.sucesos.length);
+        color: Tema.tinta-2;
+        accessible-live-region: polite;
+        vertical-stretch: 0;
+    }
+    // La lista completa es una sola parada del tabulador; adentro se recorre con las flechas.
+    foco := FocusScope {
+        vertical-stretch: 1;
+        min-height: 120px;
+        accessible-role: list;
+        accessible-label: @tr("Eventos");
+        function ir(y: length) { lista.content-y = clamp(y, min(0px, lista.visible-height - lista.content-height), 0px); }
+        key-pressed(e) => {
+            if e.text == Key.DownArrow { self.ir(lista.content-y - 48px); return accept; }
+            if e.text == Key.UpArrow { self.ir(lista.content-y + 48px); return accept; }
+            if e.text == Key.PageDown { self.ir(lista.content-y - lista.visible-height); return accept; }
+            if e.text == Key.PageUp { self.ir(lista.content-y + lista.visible-height); return accept; }
+            if e.text == Key.Home { self.ir(0px); return accept; }
+            if e.text == Key.End { self.ir(-lista.content-height); return accept; }
+            reject
+        }
+        lista := ListView {
+            accessible-role: none; // ya lo dice `foco`
+            for s[i] in Datos.sucesos: Rectangle {
+                height: 48px;
+                accessible-role: list-item;
+                accessible-label: s.cuando + ", " + Textos.accion(s.accion) + (s.objeto == "" ? "" : ", " + s.objeto);
+                accessible-item-index: i;
+                HorizontalLayout {
+                    padding-left: 12px; padding-right: 24px;
+                    spacing: 16px;
+                    Text { width: 160px; text: s.cuando; color: Tema.tinta-2; vertical-alignment: center; accessible-role: none; }
+                    Text { text: Textos.accion(s.accion); font-weight: 700; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                    Text { width: 88px; text: s.objeto; color: Tema.tinta-2; vertical-alignment: center; accessible-role: none; }
+                }
+                Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
+            }
+        }
+        if foco.has-focus: Rectangle { border-width: 2px; border-color: Tema.morado; }
+    }
+}
