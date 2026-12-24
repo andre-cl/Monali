@@ -99,7 +99,9 @@ test('cita de prueba presencial: subir el escaneo y capturar el PHQ-9 desde Mi d
   await page.getByRole('button', { name: 'Capturar también las respuestas' }).click()
   const items = page.getByRole('radiogroup')
   await expect(items).toHaveCount(9)
-  for (let i = 0; i < 9; i++) await items.nth(i).getByText('Varios días').click()
+  // Con el teclado: un clic podía caer en la «×» de un aviso que flota encima y el reactivo quedaba sin contestar.
+  for (let i = 0; i < 9; i++) await items.nth(i).getByRole('radio', { name: 'Varios días' }).press('Space')
+  await expect(page.getByText('9 de 9 contestados')).toBeVisible()
   await noSeriousViolations(page)
   await shot(page, 'prueba-papel', project)
   await page.getByRole('button', { name: 'Guardar resultado' }).click()
