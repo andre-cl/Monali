@@ -12,7 +12,7 @@ use rusqlite::{Connection, Transaction};
 
 use crate::disco::{asegurar, borrar, con_final, mover, paso};
 use crate::sodio::Llave;
-use crate::{Error, Resultado};
+use crate::{Error, Resultado, notas, plantillas};
 
 /// Recibe la llave de la bóveda, por si tiene que abrir sobres. La tabla `cuenta` se lee antes de migrar:
 /// quien la cambie debe seguir leyendo las versiones anteriores.
@@ -20,7 +20,11 @@ pub(crate) type Migracion = fn(&Transaction<'_>, &Llave) -> Resultado<()>;
 
 pub(crate) const MIGRACIONES: &[Migracion] = &[
     |tx, _| Ok(tx.execute_batch(include_str!("esquema/v1.sql"))?),
-    |tx, _| Ok(tx.execute_batch(include_str!("esquema/v2.sql"))?),
+    |tx, llave| {
+        tx.execute_batch(include_str!("esquema/v2.sql"))?;
+        plantillas::sembrar(tx, llave)?;
+        notas::con_plantilla(tx, llave)
+    },
 ];
 
 /// Marca de las bases de Lite (`PRAGMA application_id`): «MnLt».
@@ -119,7 +123,7 @@ mod tests {
     use crate::base::{Boveda, Entrada};
     use crate::pruebas::{
         BARATO, CLAVE, INICIO, KIT, NOTA, SECCIONES, abre, archivos, con_todo, crear, llena, mudo,
-        nada_legible, nota_de, perfil,
+        nada_legible, nota_de, perfil, revisar_notas,
     };
 
     fn muestra(version: usize) -> PathBuf {
@@ -166,12 +170,22 @@ mod tests {
             // Las fechas que la versión 1 no guardaba salen de la bitácora.
             let expediente = &b.ver_paciente(&p.uid).unwrap()[0];
             assert!(p.alta > 1_700_000_000_000 && expediente.creado >= p.alta);
-            assert_eq!((expediente.pacientes.as_slice(), expediente.notas), ([p.uid.clone()].as_slice(), 1));
+            assert_eq!(expediente.pacientes, std::slice::from_ref(&p.uid));
+            // La nota sin plantilla de la versión 1 queda en la narrativa, como borrador, con su fecha.
+            let notas = b.notas(&expediente.uid).unwrap();
+            let sin_firmar = notas.iter().find(|n| n.firmada.is_none()).unwrap();
+            let narrativa = b.plantilla(&sin_firmar.plantilla, sin_firmar.version).unwrap();
+            assert_eq!(
+                (narrativa.plantilla.clave.as_str(), sin_firmar.creada >= p.alta),
+                ("narrativa", true)
+            );
+            assert_eq!((notas.len() as i64, expediente.notas), (version as i64, version as i64));
             if version > 1 {
                 let (_, secciones) = b.ver_expediente(&expediente.uid).unwrap();
                 assert!(secciones.values().map(|v| v.contenido.texto.as_str()).eq(SECCIONES));
                 assert_eq!(b.pacientes().unwrap().len(), 2, "el bloqueado no sale");
                 assert_eq!(b.cie10().unwrap().total(), 1);
+                revisar_notas(&b, &expediente.uid);
             }
 
             // Quien cambie una versión ya publicada tendría bases con dos esquemas distintos.

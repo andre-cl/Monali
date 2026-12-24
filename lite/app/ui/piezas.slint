@@ -194,6 +194,7 @@ export component Renglones inherits FocusScope {
     in property <string> etiqueta;
     in property <[Fila]> filas;
     in property <string> accion; // lo que hace elegir
+    in property <int> abierta: -1; // el renglón que está a la vista en otra parte de la pantalla
     callback elegido(string);
     // Lo que dice cada renglón. Se cambia donde hace falta traducirlo.
     pure callback nombre(Fila) -> string;
@@ -201,8 +202,10 @@ export component Renglones inherits FocusScope {
     nombre(f) => { f.nombre }
     detalle(f) => { f.detalle }
 
+    in property <bool> apilada; // el detalle, siempre abajo del nombre
+
     property <length> alto: 52px;
-    property <bool> angosta: self.width < 440px;
+    property <bool> angosta: root.apilada || self.width < 440px;
     property <int> marcada;
     property <int> actual: clamp(marcada, 0, max(0, filas.length - 1));
     function ir(i: int) {
@@ -220,6 +223,10 @@ export component Renglones inherits FocusScope {
     accessible-role: list;
     accessible-label: root.etiqueta;
     changed filas => { root.ir(root.actual); }
+    changed abierta => { root.ir(root.abierta); }
+    pure function dice(f: Fila) -> string {
+        return root.nombre(f) + (f.alerta ? ", " + @tr("Alerta") : "") + ", " + root.detalle(f);
+    }
     key-pressed(e) => {
         if e.text == Key.DownArrow { root.ir(root.actual + 1); return accept; }
         if e.text == Key.UpArrow { root.ir(root.actual - 1); return accept; }
@@ -236,7 +243,7 @@ export component Renglones inherits FocusScope {
     // El lector de pantalla no sabe en qué renglón van las flechas: se lo dice este texto.
     Text {
         opacity: 0;
-        text: root.has-focus && root.filas.length > 0 ? root.nombre(root.filas[root.actual]) + ", " + root.detalle(root.filas[root.actual]) : "";
+        text: root.has-focus && root.filas.length > 0 ? root.dice(root.filas[root.actual]) : "";
         accessible-live-region: polite;
     }
     lista := ListView {
@@ -244,10 +251,11 @@ export component Renglones inherits FocusScope {
         for f[i] in root.filas: renglon := Rectangle {
             property <bool> marcado: root.has-focus && root.actual == i;
             height: root.alto;
-            background: zona.has-hover || self.marcado ? Tema.lavanda : transparent;
+            background: zona.has-hover || self.marcado || root.abierta == i ? Tema.lavanda : transparent;
             accessible-role: list-item;
             accessible-label: root.nombre(f);
-            accessible-description: root.detalle(f);
+            accessible-description: (f.alerta ? @tr("Alerta") + ", " : "") + root.detalle(f);
+            accessible-item-selected: root.abierta == i;
             accessible-item-index: i;
             accessible-action-default => { root.elegido(f.uid); }
             HorizontalLayout {
@@ -263,6 +271,7 @@ export component Renglones inherits FocusScope {
                     if self.apilado: Text { x: 0px; y: 28px; width: 100%; text: root.detalle(f); font-size: Tema.chico; color: Tema.tinta-2; accessible-role: none; overflow: elide; }
                 }
                 if !root.angosta: Text { text: root.detalle(f); vertical-alignment: center; color: Tema.tinta-2; accessible-role: none; }
+                if f.alerta: Text { text: @tr("Alerta"); vertical-alignment: center; color: Tema.error; font-weight: 700; accessible-role: none; }
                 if root.accion != "": Text { text: root.accion; vertical-alignment: center; color: Tema.morado-fuerte; font-weight: 700; accessible-role: none; }
             }
             Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
@@ -304,12 +313,28 @@ export component Parrafo inherits Text {
     vertical-stretch: 0;
 }
 
+// Se quiso salir con cambios sin guardar.
+export component Descartar inherits VerticalLayout {
+    spacing: 16px;
+    vertical-stretch: 1;
+    alignment: start;
+    Text { text: @tr("Hay cambios sin guardar. Si sales, se pierden."); font-weight: 700; wrap: word-wrap; accessible-live-region: assertive; }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        seguir := Boton { texto: @tr("Seguir escribiendo"); pulsado => { Acciones.seguir-escribiendo(); } }
+        Boton { texto: @tr("Descartar cambios"); peligro: true; pulsado => { Acciones.descartar(); } }
+    }
+    init => { seguir.focus(); }
+}
+
 export component Lista inherits VerticalLayout {
     in property <string> etiqueta;
     in property <[string]> opciones;
     in-out property <int> elegida <=> caja.current-index;
     in-out property <string> valor <=> caja.current-value;
     callback cambio(int);
+    forward-focus: caja;
     spacing: 6px;
     vertical-stretch: 0;
     Text { text: root.etiqueta; font-weight: 700; accessible-role: none; }

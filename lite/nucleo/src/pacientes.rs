@@ -217,7 +217,9 @@ mod tests {
 
     use super::*;
     use crate::base::Cita;
-    use crate::pruebas::{INICIO, abre, codigo, completo, crear, llena, paciente};
+    use crate::notas::Borrador;
+    use crate::pruebas::{INICIO, abre, codigo, completo, crear, en_narrativa, llena, paciente};
+    use crate::secciones::{Contenido, Seccion};
 
     #[test]
     fn la_ficha_se_guarda_limpia_o_dice_que_campo_esta_mal() {
@@ -346,6 +348,17 @@ mod tests {
         let suyo = b.ver_paciente(&p.uid).unwrap()[0].uid.clone();
         let familia = b.nuevo_expediente(&[&p.uid, &otro.uid]).unwrap();
         let solo_del_otro = b.nuevo_expediente(&[&otro.uid]).unwrap();
+        // En cada uno: una nota firmada con alerta y anexo, un borrador, y una sección a medias.
+        let campos = serde_json::json!({ "nota": "x", "riesgo_suicida": true });
+        let a_medias = Contenido { texto: "x".into(), ..Default::default() };
+        let notas = [&suyo, &familia].map(|e| {
+            let nota = en_narrativa(&b, e, &campos);
+            let firmada = b.firmar_nota(&nota).unwrap();
+            b.anexar(&firmada, "x").unwrap();
+            b.guardar_borrador(e, Seccion::Historia, &a_medias).unwrap();
+            [firmada, b.guardar_nota(&nota).unwrap()]
+        });
+        assert!(b.ver_paciente(&otro.uid).unwrap().iter().any(|e| e.alerta));
         b.bloquear_paciente(&p.uid, " Pidió cancelar sus datos ").unwrap();
 
         let revisar = |b: &Boveda| {
@@ -353,6 +366,29 @@ mod tests {
             assert!(b.citas(INICIO, INICIO + 1).unwrap().is_empty());
             let quedan = b.ver_paciente(&otro.uid).unwrap();
             assert_eq!(quedan.iter().map(|e| &e.uid).collect::<Vec<_>>(), [&solo_del_otro]);
+            assert!(!quedan[0].alerta);
+            for (e, [firmada, borrador]) in [&suyo, &familia].into_iter().zip(&notas) {
+                let nota = en_narrativa(b, e, &campos);
+                let no_esta = [
+                    codigo(b.notas(e)),
+                    codigo(b.guardar_nota(&nota)),
+                    codigo(b.guardar_nota(&Borrador { uid: Some(borrador), ..nota })),
+                    codigo(b.guardar_nota(&Borrador {
+                        uid: Some(borrador),
+                        expediente: &solo_del_otro,
+                        ..nota
+                    })),
+                    codigo(b.firmar_nota(&Borrador { uid: Some(borrador), ..nota })),
+                    codigo(b.descartar_nota(borrador)),
+                    codigo(b.anexar(firmada, "y")),
+                    codigo(b.borrador_anexo(firmada)),
+                    codigo(b.guardar_borrador_anexo(firmada, "y")),
+                    codigo(b.borrador(e, Seccion::Historia)),
+                    codigo(b.guardar_borrador(e, Seccion::Historia, &a_medias)),
+                    codigo(b.quitar_borrador(e, Seccion::Historia)),
+                ];
+                assert_eq!(no_esta, ["no_esta"; 12]);
+            }
             let no_esta = [
                 codigo(b.ver_paciente(&p.uid)),
                 codigo(b.guardar_paciente(&p)),
@@ -362,10 +398,8 @@ mod tests {
                 codigo(b.agendar(&Cita { paciente: p.uid.clone(), inicio: 1, fin: 2 })),
                 codigo(b.ver_expediente(&suyo)),
                 codigo(b.ver_expediente(&familia)),
-                codigo(b.nota(&suyo)),
-                codigo(b.guardar_nota(&suyo, "x")),
             ];
-            assert_eq!(no_esta, ["no_esta"; 10]);
+            assert_eq!(no_esta, ["no_esta"; 8]);
             // Ni se parece a nadie: decirlo sería mostrarlo.
             let igual = Paciente { uid: crate::llaves::uid(), apellidos: "Única".into(), ..p.clone() };
             assert!(matches!(b.dar_de_alta(&igual, false).unwrap(), Alta::Hecha(_)));
@@ -390,6 +424,7 @@ mod tests {
             &format!("UPDATE OR REPLACE expediente SET uid = '{familia}' WHERE uid = '{solo_del_otro}'"),
             "DELETE FROM expediente",
             "INSERT OR REPLACE INTO expediente SELECT uid, 0 FROM expediente",
+            &format!("UPDATE nota SET expediente = '{solo_del_otro}'"),
         ] {
             let error = b.con.execute(sql, []).err().and_then(|e| e.sqlite_extended_error_code());
             assert_eq!(error, Some(rusqlite::ffi::SQLITE_CONSTRAINT_TRIGGER), "{sql}");

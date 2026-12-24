@@ -22,7 +22,7 @@ use crate::paquete::{MEM, OPS};
 use crate::perfil::{Ajustes, Perfil};
 use crate::sodio::{Llave, SAL};
 use crate::testigo::{Cotejo, Testigo};
-use crate::{Error, Resultado, clave, sobre};
+use crate::{Error, Resultado, clave, plantillas, sobre};
 
 const ARCHIVO: &str = "expedientes.sqlite3";
 /// La base del prototipo: tenía otra jerarquía de llaves y no se convierte.
@@ -32,9 +32,9 @@ const NUEVA: &str = "nueva.sqlite3";
 pub(crate) const COPIA: &str = "copia.sqlite3";
 pub(crate) const RESTAURADA: &str = "restaurada.sqlite3";
 
-const LLAVE: &str = "lite:boveda";
+pub(crate) const LLAVE: &str = "lite:boveda";
 const PERFIL: &str = "perfil";
-const AJUSTES: &str = "ajustes";
+pub(crate) const AJUSTES: &str = "ajustes";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cita {
@@ -301,7 +301,13 @@ impl Boveda {
                 boveda.registrar(Accion::Migrar, "", &datos)?;
             }
             let kit = matches!(entrada, Entrada::Kit(_));
-            boveda.registrar(Accion::Entrar, "", if kit { &[("kit", 1)] } else { &[] })
+            boveda.registrar(Accion::Entrar, "", if kit { &[("kit", 1)] } else { &[] })?;
+            // Un programa más nuevo puede traer otras plantillas sin que cambie el esquema.
+            let nuevas = plantillas::sembrar(&boveda.con, &boveda.llave)?;
+            if nuevas == 0 {
+                return Ok(());
+            }
+            boveda.registrar(Accion::PlantillaIncluida, "", &[("nuevas", nuevas)])
         })?;
         Ok(boveda)
     }
@@ -506,8 +512,8 @@ mod tests {
     use super::*;
     use crate::pacientes::Paciente;
     use crate::pruebas::{
-        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, codigo, con_todo, contiene, crear, llena,
-        mudo, nada_legible, nota_de, paciente, perfil,
+        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, codigo, con_todo, contiene, crear,
+        escribir_nota, llena, mudo, nada_legible, nota_de, paciente, perfil, texto_de,
     };
 
     fn con_kit(dir: &Path, kit: &Llave) -> Resultado<Boveda> {
@@ -520,8 +526,8 @@ mod tests {
         let p = {
             let (b, p) = llena(dir.path());
             let expediente = b.ver_paciente(&p.uid).unwrap().remove(0).uid;
-            b.guardar_nota(&expediente, "borrador").unwrap();
-            b.guardar_nota(&expediente, NOTA).unwrap();
+            escribir_nota(&b, &expediente, "borrador").unwrap();
+            escribir_nota(&b, &expediente, NOTA).unwrap();
             p
         };
         let b = abre(dir.path(), CLAVE).unwrap();
@@ -535,7 +541,7 @@ mod tests {
         assert_eq!(b.pacientes().unwrap(), [cambiado]);
         let nuevo = b.guardar_paciente(&paciente()).unwrap();
         let expediente = b.nuevo_expediente(&[&nuevo.uid]).unwrap();
-        assert_eq!(b.nota(&expediente).unwrap(), "", "sin nota");
+        assert_eq!(texto_de(&b, &expediente), "", "sin nota");
         assert_eq!(format!("{b:?}"), "Boveda");
     }
 
@@ -600,13 +606,13 @@ mod tests {
         let [uno, dos] = [(); 2].map(|()| {
             let p = b.guardar_paciente(&paciente()).unwrap();
             let expediente = b.nuevo_expediente(&[&p.uid]).unwrap();
-            b.guardar_nota(&expediente, &p.uid).unwrap();
+            escribir_nota(&b, &expediente, &p.uid).unwrap();
             expediente
         });
         let mover =
             "UPDATE nota SET sobre = (SELECT sobre FROM nota WHERE expediente = ?) WHERE expediente = ?";
         b.con.execute(mover, [&uno, &dos]).unwrap();
-        assert_eq!(codigo(b.nota(&dos)), "autenticacion");
+        assert_eq!(b.notas(&dos).unwrap()[0].contenido, None);
         // Tampoco la llave de un expediente sirve en otro.
         b.con
             .execute("UPDATE llave_expediente SET sobre = (SELECT sobre FROM llave_expediente LIMIT 1)", [])
@@ -684,8 +690,13 @@ mod tests {
         b.guardar_perfil(&nuevo).unwrap();
         assert_eq!(codigo(b.guardar_perfil(&Perfil { cedula: "1".into(), ..nuevo })), "cedula");
         assert_eq!(b.perfil().unwrap().nombre, "Otra Sintética");
-        let ajustes =
-            Ajustes { bloqueo: 0, carpeta: Some("/media/usb".into()), automatico: false, conservar: 3 };
+        let ajustes = Ajustes {
+            bloqueo: 0,
+            carpeta: Some("/media/usb".into()),
+            automatico: false,
+            conservar: 3,
+            ..Default::default()
+        };
         b.guardar_ajustes(&ajustes).unwrap();
         assert!(b.ajustes().unwrap() == ajustes);
     }

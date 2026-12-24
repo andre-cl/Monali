@@ -204,6 +204,18 @@ fn terminar_kit(v: &Ventana, app: &App, ruta: &Path) -> String {
     texto
 }
 
+/// Un borrador con la primera plantilla y este texto en su primer campo, sin pasar por la ventana.
+pub fn poner_nota(app: &App, expediente: &str, texto: &str) {
+    assert!(app.con(|_, s| {
+        let v = s.boveda.plantilla_por_defecto()?;
+        let campos = serde_json::Map::from_iter([(v.plantilla.campos[0].id.clone(), texto.into())]);
+        let (plantilla, version) = (v.uid.as_str(), v.numero);
+        let nota =
+            monali_nucleo::notas::Borrador { uid: None, expediente, plantilla, version, campos: &campos };
+        s.boveda.guardar_nota(&nota).map(drop)
+    }));
+}
+
 /// Ningún archivo de estas carpetas trae estos textos en claro.
 fn nada_legible(carpetas: &[PathBuf], textos: &[&str]) {
     for c in carpetas {
@@ -402,6 +414,7 @@ fn bloqueo_y_respaldos() {
     // Sin usarla, guarda lo escrito y se bloquea; con uso, no.
     let escribe = |texto: &str| {
         acciones.invoke_expediente(expediente.clone());
+        acciones.invoke_nueva_nota();
         acciones.invoke_escrito(texto.into(), texto.len() as i32);
         assert!(!d.get_guardado());
     };
@@ -415,8 +428,9 @@ fn bloqueo_y_respaldos() {
     assert!(app.sesion.borrow().is_none());
     captura(&v, "acceso-inactividad");
     app.abrir(CLAVE);
+    let reciente = |d: &Datos<'_>| d.get_notas().row_data(0).unwrap();
     acciones.invoke_expediente(expediente.clone());
-    assert_eq!(d.get_nota().trim_start_matches("## "), NOTA); // el primer renglón era un título
+    assert!(reciente(&d).nombre.ends_with(NOTA));
 
     // El teclado y el ratón cuentan como uso.
     let antes = app.reloj.get().0;
@@ -494,7 +508,7 @@ fn bloqueo_y_respaldos() {
     assert_ne!(d.get_ultimo_respaldo(), "");
     let en_usb = || std::fs::read_dir(c.de("usb")).unwrap().map(|e| e.unwrap().path()).collect::<Vec<_>>();
     assert_eq!(en_usb().len(), 1);
-    app.con(|_, s| s.boveda.guardar_nota(&expediente, NOTA));
+    poner_nota(&app, &expediente, NOTA);
     app.despedirse();
     assert_eq!(en_usb().len(), 2, "al cerrar, si algo cambió");
     app.abrir(CLAVE);
@@ -505,7 +519,7 @@ fn bloqueo_y_respaldos() {
     let guardados = en_usb();
     std::fs::rename(c.de("usb"), c.de("lejos")).unwrap();
     app.abrir(CLAVE);
-    app.con(|_, s| s.boveda.guardar_nota(&expediente, "otra cosa"));
+    poner_nota(&app, &expediente, "otra cosa");
     app.despedirse();
     app.abrir(CLAVE);
     assert!(d.get_respaldo_urge());
@@ -535,7 +549,7 @@ fn bloqueo_y_respaldos() {
     assert_eq!((d2.get_error().as_str(), d2.get_aviso().as_str()), ("", "restaurado"));
     captura(&v2, "restaurado");
     v2.global::<Acciones>().invoke_expediente(expediente);
-    assert_eq!(d2.get_nota().trim_start_matches("## "), NOTA);
+    assert!(d2.get_notas().iter().any(|n| n.nombre.ends_with(NOTA)));
 
     app.sesion.take(); // Windows no borra archivos abiertos
     app2.sesion.take();
@@ -554,6 +568,404 @@ fn reemplazar(v: &Ventana, nombre: &str, texto: &str) {
 
 fn nombres(m: slint::ModelRc<Fila>) -> Vec<String> {
     m.iter().map(|f| f.nombre.to_string()).collect()
+}
+
+fn copiar(de: &Path, a: &Path) {
+    let _ = std::fs::remove_dir_all(a);
+    std::fs::create_dir(a).unwrap();
+    for archivo in std::fs::read_dir(de).unwrap() {
+        let archivo = archivo.unwrap();
+        std::fs::copy(archivo.path(), a.join(archivo.file_name())).unwrap();
+    }
+}
+
+/// Deja correr el reloj de la ventana, como cuando alguien se queda viéndola.
+fn pasan(segundos: u64) {
+    (0..segundos * 4).for_each(|_| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(250)));
+}
+
+/// Un paciente con su expediente abierto, y el uid del expediente.
+fn con_expediente(app: &App) -> String {
+    let mut uid = String::new();
+    app.con(|_, s| {
+        let p = Paciente { nombres: "Zoraida".into(), apellidos: "Farol".into(), ..Default::default() };
+        let p = s.boveda.guardar_paciente(&p)?;
+        uid = s.boveda.nuevo_expediente(&[&p.uid])?;
+        s.pacientes = s.boveda.pacientes()?;
+        Ok(())
+    });
+    uid
+}
+
+#[test]
+fn una_nota_del_borrador_a_los_anexos_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("notas");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let expediente = con_expediente(&app);
+
+    // Una plantilla propia, con todos los tipos de campo.
+    oprimir(&v, "Plantillas");
+    recorrer(&v, "plantillas");
+    oprimir(&v, "Nueva plantilla");
+    assert_eq!(enfocado(&v).as_deref(), Some("Nombre de la plantilla"));
+    oprimir(&v, "Guardar plantilla");
+    dice("plantilla_texto", "");
+    teclear_en(&v, "Nombre de la plantilla", "Bitácora onírica");
+    let campos = [
+        ("Relato", 0),
+        ("Apodo", 1),
+        ("Intensidad", 2),
+        ("Riesgo", 3),
+        ("Ambiente", 4),
+        ("Ocurrió", 5),
+        ("Horas", 6),
+    ];
+    for (i, (nombre, tipo)) in campos.into_iter().enumerate() {
+        if i > 0 {
+            oprimir(&v, "Agregar campo");
+            pasan(1);
+            assert_eq!(enfocado(&v).as_deref(), Some("Nombre del campo"));
+        }
+        teclear_en(&v, "Nombre del campo", nombre);
+        ir(&v, "Tipo");
+        (0..tipo).for_each(|_| pulsar(&v, Key::DownArrow));
+        match nombre {
+            "Relato" => {
+                ir(&v, "Obligatorio");
+                pulsar(&v, " ");
+            }
+            "Intensidad" => {
+                assert_eq!((d.get_molde().min.as_str(), d.get_molde().max.as_str()), ("0", "10"));
+                teclear_en(&v, "Alerta desde", "ocho");
+                recorrer(&v, "plantilla-escala");
+                oprimir(&v, "Guardar plantilla");
+                assert_eq!((d.get_error().as_str(), d.get_numero()), ("plantilla_numero", 3));
+                recorrer(&v, "plantilla-error");
+                reemplazar(&v, "Alerta desde", "8");
+            }
+            "Riesgo" => {
+                ir(&v, "Alerta si se contesta");
+                pulsar(&v, Key::DownArrow);
+            }
+            "Ambiente" => {
+                teclear_en(&v, "Opciones, una por renglón", "Sereno");
+                pulsar(&v, Key::Return);
+                escribir(&v, "Tormenta");
+                ir(&v, "Alerta si se contesta");
+                (0..2).for_each(|_| pulsar(&v, Key::DownArrow));
+                recorrer(&v, "plantilla-opciones");
+            }
+            _ => {}
+        }
+    }
+    // Salir pregunta; quedarse no pierde nada.
+    oprimir(&v, "Cancelar");
+    assert!(d.get_descartar());
+    recorrer(&v, "plantilla-descartar");
+    oprimir(&v, "Seguir escribiendo");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "plantilla");
+    recorrer(&v, "plantilla-propia");
+    for esperado in ["Bitácora", "Obligatorio", "0–10", "Alerta: ≥ 8", "Alerta: Sí", "Alerta: Tormenta"]
+    {
+        let todo = format!("{} {}", d.get_plantilla_nombre(), d.get_escrito());
+        assert!(todo.contains(esperado), "{esperado}: {todo}");
+    }
+    oprimir(&v, "Usar en las notas nuevas");
+    dice("", "plantilla_defecto");
+
+    // La nota: cada tipo de campo, con el teclado.
+    acciones.invoke_expediente(expediente.as_str().into());
+    recorrer(&v, "notas-vacia");
+    oprimir(&v, "Nueva nota");
+    assert_eq!(enfocado(&v).as_deref(), Some("Relato"));
+    recorrer(&v, "nota-nueva");
+    oprimir(&v, "Firmar");
+    dice("nota_campo", "");
+    recorrer(&v, "nota-falta");
+    ir(&v, "Relato");
+    escribir(&v, "Voló sobre un archipi");
+    v.window().dispatch_event(WindowEvent::KeyPressed { text: Key::Control.into() });
+    pulsar(&v, "b");
+    v.window().dispatch_event(WindowEvent::KeyReleased { text: Key::Control.into() });
+    escribir(&v, "élago");
+    recorrer(&v, "nota-formato");
+    oprimir(&v, "Siguiente");
+    pasan(1);
+    assert_eq!(enfocado(&v).as_deref(), Some("Apodo"));
+    escribir(&v, "Vuelo *raro*");
+    pulsar(&v, Key::Return); // Intro pasa al siguiente
+    pasan(1);
+    assert_eq!(enfocado(&v).as_deref(), Some("Intensidad (0–10)"));
+    escribir(&v, "99");
+    assert!(d.get_malo());
+    recorrer(&v, "nota-valor-malo");
+    // No deja salir ni firmar con un valor que no se puede guardar.
+    for salir in ["Volver a las notas", "Agenda", "Firmar"] {
+        oprimir(&v, salir);
+        dice("campo_malo", "");
+        assert_eq!((d.get_vista_notas(), d.get_campo()), (VistaNotas::Escribir, 2), "{salir}");
+        pasan(4); // el guardado automático no quita el aviso
+        dice("campo_malo", "");
+    }
+    reemplazar(&v, "Intensidad (0–10)", "9");
+    assert!(!d.get_malo() && d.get_con_alerta());
+    recorrer(&v, "nota-alerta");
+    ir(&v, "Campos de la nota (* obligatorio)");
+    pulsar(&v, Key::DownArrow);
+    pulsar(&v, Key::Return);
+    pasan(1);
+    assert_eq!(enfocado(&v).as_deref(), Some("Riesgo"));
+    (0..2).for_each(|_| pulsar(&v, Key::DownArrow));
+    assert!(!d.get_con_alerta());
+    oprimir(&v, "Siguiente");
+    pasan(1);
+    assert_eq!((enfocado(&v).as_deref(), d.get_opcion()), (Some("Ambiente"), 0));
+    (0..2).for_each(|_| pulsar(&v, Key::DownArrow));
+    assert!(d.get_con_alerta());
+    recorrer(&v, "nota-opciones");
+    oprimir(&v, "Siguiente");
+    teclear_en(&v, "Ocurrió (día/mes/año)", "28/02/2026");
+    oprimir(&v, "Siguiente");
+    teclear_en(&v, "Horas", "4.5");
+    oprimir(&v, "Anterior");
+    assert_eq!(d.get_respuesta(), "28/02/2026");
+    // Volver no pierde nada, ni el formato.
+    oprimir(&v, "Volver a las notas");
+    let fila = d.get_notas().row_data(0).unwrap();
+    assert_eq!((fila.numero, fila.alerta), (0, true));
+    assert!(fila.nombre.ends_with("Bitácora onírica · Voló sobre un archipiélago"), "{}", fila.nombre);
+    assert_eq!(d.get_alerta_de(), "", "solo cuenta lo firmado");
+    recorrer(&v, "notas-borrador");
+    oprimir(&v, "Notas, la más nueva primero");
+    assert_eq!(d.get_nota(), "Voló sobre un archipi**élago**");
+
+    // Cambiar la plantilla avisa antes de borrar, y se puede cancelar en los dos pasos.
+    oprimir(&v, "Cambiar plantilla");
+    assert_eq!(enfocado(&v).as_deref(), Some("Seguir escribiendo"));
+    recorrer(&v, "nota-cambiar-plantilla");
+    oprimir(&v, "Elegir otra");
+    recorrer(&v, "nota-elegir-plantilla");
+    oprimir(&v, "Cancelar");
+    assert_eq!(
+        (d.get_vista_notas(), d.get_escrito().as_str()),
+        (VistaNotas::Escribir, "Voló sobre un archipiélago")
+    );
+
+    // Firmar explica, pide confirmar y ya no deja cambiar nada.
+    oprimir(&v, "Firmar");
+    assert_eq!((d.get_confirmar(), enfocado(&v).as_deref()), (Confirmar::Firmar, Some("Seguir escribiendo")));
+    recorrer(&v, "nota-firmar");
+    oprimir(&v, "Seguir escribiendo");
+    oprimir(&v, "Firmar");
+    oprimir(&v, "Sí, firmar");
+    dice("", "firmada");
+    assert_eq!((d.get_vista_notas(), d.get_nota_estado()), (VistaNotas::Leer, 1));
+    recorrer(&v, "nota-firmada");
+    let leida = d.get_escrito();
+    for esperado in [
+        "Voló sobre un archipiélago",
+        "Vuelo *raro*",
+        "9 / 10 (Alerta)",
+        "Tormenta (Alerta)",
+        "28/02/2026",
+        "4.5",
+    ] {
+        assert!(leida.contains(esperado), "{esperado}: {leida}");
+    }
+    ir(&v, "Contenido de la nota");
+    escribir(&v, "zz");
+    pulsar(&v, Key::Backspace);
+    pulsar(&v, Key::Return);
+    acciones.invoke_formato("negritas".into());
+    assert!(!acciones.invoke_tecla("b".into(), false, true));
+    acciones.invoke_escrito("otra cosa".into(), 0);
+    assert_eq!((d.get_escrito(), d.get_guardado()), (leida.clone(), true));
+    assert!(app.pdf_de_la_nota().unwrap().starts_with(b"%PDF"));
+
+    // El anexo: se aparta mientras se escribe, y después tampoco cambia.
+    oprimir(&v, "Escribir un anexo");
+    assert_eq!(enfocado(&v).as_deref(), Some("Anexo nuevo"));
+    oprimir(&v, "Agregar anexo");
+    dice("anexo_vacio", "");
+    teclear_en(&v, "Anexo nuevo", "Faltó decir que había un faro");
+    recorrer(&v, "nota-anexo");
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Notas, la más nueva primero");
+    dice("", "recuperado");
+    assert_eq!(d.get_anexo(), "Faltó decir que había un faro");
+    oprimir(&v, "Agregar anexo");
+    dice("", "anexo");
+    assert!(d.get_escrito().contains("Faltó decir que había un faro"));
+    recorrer(&v, "nota-con-anexo");
+    oprimir(&v, "Escribir un anexo");
+    escribir(&v, "esto no");
+    oprimir(&v, "Cancelar");
+    oprimir(&v, "Volver a las notas");
+    let fila = d.get_notas().row_data(0).unwrap();
+    assert_eq!((fila.numero, fila.alerta), (1 + 4, true));
+    assert_eq!(d.get_alerta_de(), "Intensidad, Ambiente");
+
+    // Una versión nueva de la plantilla no cambia la nota firmada.
+    oprimir(&v, "Plantillas");
+    ir(&v, "Plantillas");
+    let lugar = d.get_plantillas().iter().position(|p| p.nombre == "Bitácora onírica").unwrap();
+    acciones.invoke_abrir_plantilla(d.get_plantillas().row_data(lugar).unwrap().uid);
+    oprimir(&v, "Editar");
+    reemplazar(&v, "Nombre de la plantilla", "Bitácora nueva");
+    oprimir(&v, "Quitar campo");
+    oprimir(&v, "Bajar");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "plantilla");
+    assert_eq!((d.get_plantilla_version(), d.get_plantilla_defecto()), (2, true));
+    assert!(d.get_escrito().starts_with("Intensidad"));
+    oprimir(&v, "Editar");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "sin_cambios");
+    oprimir(&v, "Archivar");
+    dice("", "plantilla_archivada");
+    recorrer(&v, "plantilla-archivada");
+    oprimir(&v, "Volver a usar");
+    dice("", "plantilla_activa");
+    // Una incluida solo se copia.
+    acciones.invoke_ir(Pantalla::Plantillas);
+    let soap = d.get_plantillas().iter().find(|p| p.nombre == "SOAP").unwrap();
+    acciones.invoke_abrir_plantilla(soap.uid);
+    recorrer(&v, "plantilla-incluida");
+    oprimir(&v, "Hacer una copia");
+    assert_eq!(d.get_plantilla_nombre(), "SOAP (copia)");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "plantilla");
+    assert!(d.get_plantilla_propia() && d.get_escrito().contains("Riesgo suicida"));
+
+    acciones.invoke_expediente(expediente.as_str().into());
+    recorrer(&v, "notas-firmada");
+    oprimir(&v, "Notas, la más nueva primero");
+    assert_eq!(d.get_nota_titulo(), "Bitácora onírica");
+    assert!(d.get_escrito().starts_with("Relato\nVoló"), "{}", d.get_escrito());
+
+    // Descartar pide confirmar.
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Nueva nota");
+    escribir(&v, "9");
+    oprimir(&v, "Descartar");
+    recorrer(&v, "nota-descartar");
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(d.get_respuesta(), "9");
+    oprimir(&v, "Volver a las notas");
+    assert_eq!(d.get_notas().row_count(), 2);
+    oprimir(&v, "Notas, la más nueva primero");
+    oprimir(&v, "Descartar");
+    oprimir(&v, "Sí, descartar");
+    dice("", "descartada");
+    assert_eq!(d.get_notas().row_count(), 1);
+    // Abrir una nueva y no escribir nada no deja una nota vacía.
+    oprimir(&v, "Nueva nota");
+    oprimir(&v, "Volver a las notas");
+    assert_eq!(d.get_notas().row_count(), 1);
+
+    // Los otros dos estados de una firma se distinguen a la vista.
+    oprimir(&v, "Notas, la más nueva primero");
+    for estado in [2, 3] {
+        d.set_nota_estado(estado);
+        recorrer(&v, &format!("nota-estado-{estado}"));
+    }
+
+    // La ficha dice que hay una alerta, y bloquear no deja nada en la ventana.
+    acciones.invoke_ir(Pantalla::Pacientes);
+    acciones.invoke_paciente(d.get_pacientes().row_data(0).unwrap().uid);
+    assert!(d.get_expedientes().row_data(0).unwrap().alerta);
+    recorrer(&v, "ficha-con-alerta");
+    oprimir(&v, "Expedientes");
+    oprimir(&v, "Nueva nota");
+    escribir(&v, "nueve");
+    acciones.invoke_bloquear();
+    dice("", "campo_perdido");
+    for texto in [d.get_escrito(), d.get_nota(), d.get_respuesta(), d.get_nota_titulo(), d.get_alerta_de()] {
+        assert_eq!(texto, "");
+    }
+    for filas in [d.get_notas(), d.get_campos(), d.get_plantillas()] {
+        assert_eq!(filas.row_count(), 0);
+    }
+    let secretos =
+        ["Bitácora", "onírica", "Relato", "archipi", "Vuelo", "Tormenta", "2026-02-28", "28/02", "un faro"];
+    nada_legible(&[c.de("datos")], &secretos);
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// La carpeta de datos, copiada con el programa abierto y a medio escribir, es lo que queda si se cae.
+#[test]
+fn si_el_programa_se_cae_se_recupera_lo_escrito() {
+    plataforma();
+    let c = Carpetas::nuevas("caida");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let expediente: SharedString = con_expediente(&app).into();
+    let caer = |a: &str| {
+        copiar(&c.de("datos"), &c.de(a));
+        let (v, app) = abrir_ventana(c.de(a));
+        app.abrir(CLAVE);
+        v.global::<Acciones>().invoke_expediente(expediente.clone());
+        (v, app)
+    };
+
+    // Una nota: sin dejar de escribir, a los pocos segundos ya está en el disco.
+    acciones.invoke_expediente(expediente.clone());
+    oprimir(&v, "Nueva nota");
+    for letra in "Trastabillando entre sueños".chars() {
+        pulsar(&v, letra);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(250));
+    }
+    let (v2, app2) = caer("uno");
+    let salvada = v2.global::<Datos>().get_notas().row_data(0).unwrap();
+    assert!(salvada.nombre.contains("Trastabillando"), "{}", salvada.nombre);
+    app2.sesion.take();
+    pasan(4);
+    assert!(d.get_guardado() && !d.get_guardado_a().is_empty());
+    let (v2, app2) = caer("dos");
+    assert!(
+        v2.global::<Datos>().get_notas().row_data(0).unwrap().nombre.ends_with("Trastabillando entre sueños")
+    );
+    app2.sesion.take();
+
+    // Una sección, sin que cada pocos segundos salga una versión.
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Historia clínica");
+    oprimir(&v, "Editar");
+    escribir(&v, "Creció en Tepoztlán");
+    pasan(4);
+    escribir(&v, ", con su abuela");
+    pasan(4);
+    let (v2, app2) = caer("tres");
+    let d2 = v2.global::<Datos>();
+    oprimir(&v2, "Historia clínica");
+    assert_eq!((d2.get_aviso().as_str(), d2.get_versiones().row_count()), ("recuperado", 0));
+    assert_eq!(d2.get_texto(), "Creció en Tepoztlán, con su abuela");
+    recorrer(&v2, "seccion-recuperada");
+    oprimir(&v2, "Guardar versión nueva");
+    oprimir(&v2, "Medicación");
+    oprimir(&v2, "Historia clínica");
+    assert_eq!((d2.get_editando(), d2.get_versiones().row_count()), (false, 1));
+    app2.sesion.take();
+    // Cancelar sí lo borra.
+    oprimir(&v, "Cancelar");
+    let (v2, app2) = caer("cuatro");
+    oprimir(&v2, "Historia clínica");
+    assert!(!v2.global::<Datos>().get_editando());
+    app2.sesion.take();
+
+    nada_legible(&["datos", "uno", "dos", "tres"].map(|n| c.de(n)), &["Trastabillando", "Tepoztl", "abuela"]);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
 }
 
 #[test]
@@ -945,14 +1357,7 @@ fn una_carpeta_regresada_se_ve_en_la_bitacora() {
     let llavero = Mentira::default();
     let (v, app) = abrir_con_llavero(c.de("datos"), &llavero);
     let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
-    let copiar = |de: &str, a: &str| {
-        let _ = std::fs::remove_dir_all(c.de(a));
-        std::fs::create_dir(c.de(a)).unwrap();
-        for archivo in std::fs::read_dir(c.de(de)).unwrap() {
-            let archivo = archivo.unwrap();
-            std::fs::copy(archivo.path(), c.de(a).join(archivo.file_name())).unwrap();
-        }
-    };
+    let copiar = |de: &str, a: &str| copiar(&c.de(de), &c.de(a));
     let verificar = |pantalla: &str| {
         acciones.invoke_ir(Pantalla::Bitacora);
         oprimir(&v, "Verificar");
@@ -1020,8 +1425,10 @@ fn no_falta_ninguna_traduccion() {
         include_str!("../ui/datos.slint"),
         include_str!("../ui/editor.slint"),
         include_str!("../ui/expediente.slint"),
+        include_str!("../ui/notas.slint"),
         include_str!("../ui/pacientes.slint"),
         include_str!("../ui/piezas.slint"),
+        include_str!("../ui/plantillas.slint"),
         include_str!("../ui/principal.slint"),
         include_str!("../ui/textos.slint"),
     ];
@@ -1059,7 +1466,7 @@ fn cada_codigo_tiene_su_texto() {
             })
         })
         .collect();
-    assert!(acciones.len() >= 34, "{acciones:?}");
+    assert!(acciones.len() >= 43, "{acciones:?}");
     let errores = include_str!("../../nucleo/src/lib.rs").split("=> \"").skip(1);
     let errores: Vec<&str> = errores.map(|t| t.split_once('"').unwrap().0).collect();
     assert!(errores.len() >= 19, "{errores:?}");
@@ -1082,7 +1489,7 @@ fn cada_codigo_tiene_su_texto() {
         de_dato.extend(de_plantilla.map(str::to_owned));
         de_dato.extend(codigo.split("Dato(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
     }
-    assert!(de_dato.len() >= 10, "{de_dato:?}");
+    assert!(de_dato.len() >= 20, "{de_dato:?}");
     for codigo in &de_dato {
         assert!(textos.contains(&format!("codigo == \"{codigo}\"")), "falta el texto de {codigo}");
     }

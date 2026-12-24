@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{OptionalExtension, params};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -63,9 +64,11 @@ pub struct Expediente {
     /// Más de uno si es de pareja o familia.
     pub pacientes: Vec<String>,
     pub notas: i64,
+    /// La última nota firmada trae una alerta de su plantilla.
+    pub alerta: bool,
 }
 
-fn contexto_llave(expediente: &Uid, version: u32) -> String {
+pub(crate) fn contexto_llave(expediente: &Uid, version: u32) -> String {
     format!("lite:llave:{expediente}:{version}")
 }
 
@@ -91,13 +94,16 @@ impl Boveda {
     }
 
     fn expediente(&self, uid: &str) -> Resultado<Expediente> {
-        let consulta = "SELECT creado, (SELECT COUNT(*) FROM nota WHERE expediente = e.uid)
+        let consulta = "SELECT creado, (SELECT COUNT(*) FROM nota WHERE expediente = e.uid),
+                        COALESCE((SELECT con_alerta FROM nota WHERE expediente = e.uid AND firmada IS NOT NULL
+                                  ORDER BY firmada DESC, uid LIMIT 1), 0)
                         FROM expediente_visible e WHERE uid = ?";
-        let fila = self.con.query_row(consulta, [uid], |f| Ok((f.get(0)?, f.get(1)?))).optional()?;
-        let (creado, notas) = fila.ok_or(Error::NoEsta)?;
+        let fila =
+            self.con.query_row(consulta, [uid], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?))).optional()?;
+        let (creado, notas, alerta) = fila.ok_or(Error::NoEsta)?;
         let mut consulta = self.con.prepare("SELECT paciente FROM integrante WHERE expediente = ?")?;
         let pacientes = consulta.query_map([uid], |f| f.get(0))?.collect::<Result<_, _>>()?;
-        Ok(Expediente { uid: uid.into(), creado, pacientes, notas })
+        Ok(Expediente { uid: uid.into(), creado, pacientes, notas, alerta })
     }
 
     /// Uno nuevo. Cada paciente tiene a lo más uno individual; de pareja o familia, los que hagan falta.
@@ -207,6 +213,7 @@ impl Boveda {
     ) -> Resultado<Version> {
         self.juntos(|| {
             let llave = self.llave_de(expediente)?.1;
+            self.quitar_borrador(expediente, seccion)?;
             let ultima = self.leer_seccion(expediente, &llave, seccion, None)?;
             let numero = ultima.as_ref().map_or(0, |v| v.numero) + 1;
             if let Some(ultima) = ultima.filter(|v| v.contenido == *nuevo) {
@@ -228,39 +235,50 @@ impl Boveda {
         })
     }
 
-    pub fn guardar_nota(&self, expediente: &str, texto: &str) -> Resultado<()> {
+    /// Aparta lo que se lleva escrito en un lugar del expediente, por si el programa se cae.
+    pub(crate) fn apartar(&self, expediente: &str, lugar: &str, dato: &impl Serialize) -> Resultado<()> {
+        let sobre = self.llave_de(expediente)?.1.cifrar_json(Parte::Borrador { lugar }, dato)?;
+        self.con.execute(
+            "INSERT INTO borrador VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET sobre = ?3",
+            params![expediente, lugar, sobre],
+        )?;
+        Ok(())
+    }
+
+    pub(crate) fn apartado<T: DeserializeOwned>(
+        &self,
+        expediente: &str,
+        lugar: &str,
+    ) -> Resultado<Option<T>> {
+        let llave = self.llave_de(expediente)?.1;
+        let consulta = "SELECT sobre FROM borrador WHERE expediente = ? AND lugar = ?";
+        let sobre =
+            self.con.query_row(consulta, [expediente, lugar], |f| f.get::<_, Vec<u8>>(0)).optional()?;
+        sobre.map(|s| llave.abrir_json(Parte::Borrador { lugar }, &s)).transpose()
+    }
+
+    pub(crate) fn soltar(&self, expediente: &str, lugar: &str) -> Resultado<()> {
+        self.llave_de(expediente)?; // de uno bloqueado no se toca nada
+        self.con.execute("DELETE FROM borrador WHERE expediente = ? AND lugar = ?", [expediente, lugar])?;
+        Ok(())
+    }
+
+    /// Aparta lo que se lleva escrito en una sección, sin crear una versión.
+    pub fn guardar_borrador(&self, expediente: &str, seccion: Seccion, texto: &Contenido) -> Resultado<()> {
         self.juntos(|| {
-            let llave = self.llave_de(expediente)?.1;
-            let (uid, rev) = self.lugar_nota(expediente)?.unwrap_or((Uid::nuevo(), 0));
-            let rev = rev + 1;
-            let sobre = llave.cifrar(Parte::Nota { uid: &uid, rev }, texto.as_bytes());
-            self.con.execute(
-                "INSERT INTO nota VALUES (?1, ?2, ?3, ?4) ON CONFLICT (uid) DO UPDATE SET rev = ?3, sobre = ?4",
-                params![uid.to_string(), expediente, rev, sobre],
-            )?;
-            self.registrar(Accion::NotaBorrador, &uid.to_string(), &[("rev", rev.into())])
+            self.apartar(expediente, seccion.nombre(), texto)?;
+            self.registrar(Accion::ExpedienteBorrador, expediente, &[("seccion", seccion as i64)])
         })
     }
 
-    /// shortcut: una sola nota por expediente; la base ya admite más. Al haber una lista, quien llama dirá cuál.
-    fn lugar_nota(&self, expediente: &str) -> Resultado<Option<(Uid, u32)>> {
-        let consulta = "SELECT uid, rev FROM nota WHERE expediente = ? ORDER BY rowid LIMIT 1";
-        let fila = self.con.query_row(consulta, [expediente], |f| Ok((f.get::<_, String>(0)?, f.get(1)?)));
-        let Some((uid, rev)) = fila.optional()? else { return Ok(None) };
-        Ok(Some((Uid::leer(&uid).ok_or(Error::Cripto("formato"))?, rev)))
+    /// Lo que quedó apartado de una sección, si hay algo. Es para quien ya abrió el expediente.
+    pub fn borrador(&self, expediente: &str, seccion: Seccion) -> Resultado<Option<Contenido>> {
+        self.apartado(expediente, seccion.nombre())
     }
 
-    /// La nota del expediente, vacía si todavía no tiene. Queda en la bitácora.
-    pub fn nota(&self, expediente: &str) -> Resultado<String> {
-        self.juntos(|| {
-            let llave = self.llave_de(expediente)?.1;
-            self.registrar(Accion::NotaListar, expediente, &[])?;
-            let Some((uid, rev)) = self.lugar_nota(expediente)? else { return Ok(String::new()) };
-            let consulta = "SELECT sobre FROM nota WHERE uid = ?";
-            let sobre: Vec<u8> = self.con.query_row(consulta, [uid.to_string()], |f| f.get(0))?;
-            let claro = llave.abrir(Parte::Nota { uid: &uid, rev }, &sobre)?;
-            String::from_utf8(claro.to_vec()).map_err(|_| Error::Cripto("formato"))
-        })
+    /// Quita lo apartado: ya es una versión, o no se quiso guardar.
+    pub fn quitar_borrador(&self, expediente: &str, seccion: Seccion) -> Resultado<()> {
+        self.soltar(expediente, seccion.nombre())
     }
 }
 
@@ -268,7 +286,9 @@ impl Boveda {
 mod tests {
     use super::*;
     use crate::cie::Catalogo;
-    use crate::pruebas::{CLAVE, NOTA, abre, codigo, crear, llena, nota_de, paciente};
+    use crate::pruebas::{
+        CLAVE, NOTA, abre, codigo, crear, escribir_nota, llena, nota_de, paciente, texto_de,
+    };
 
     fn texto(texto: &str) -> Contenido {
         Contenido { texto: texto.into(), ..Contenido::default() }
@@ -297,10 +317,10 @@ mod tests {
         assert!(de(&individual).creado > 0);
         assert_eq!((b.ver_paciente(&dos).unwrap().len(), b.ver_paciente(&tres).unwrap().len()), (3, 1));
         // Cada uno con su nota.
-        b.guardar_nota(&familia, "de los tres").unwrap();
-        b.guardar_nota(&pareja, NOTA).unwrap();
+        escribir_nota(&b, &familia, "de los tres").unwrap();
+        escribir_nota(&b, &pareja, NOTA).unwrap();
         assert_eq!(
-            (b.nota(&familia).unwrap().as_str(), b.nota(&individual).unwrap().as_str()),
+            (texto_de(&b, &familia).as_str(), texto_de(&b, &individual).as_str()),
             ("de los tres", "")
         );
     }
@@ -332,6 +352,30 @@ mod tests {
         assert_eq!(b.eventos(&Default::default(), 1).unwrap()[0].accion, "expedientes.historial");
         assert_eq!(codigo(b.version(&e, Seccion::Historia, 3)), "no_esta");
         assert_eq!(nota_de(&b, &p.uid), NOTA);
+    }
+
+    #[test]
+    fn lo_que_se_lleva_escrito_se_aparta_sin_crear_versiones() {
+        let dir = tempfile::tempdir().unwrap();
+        let (b, p) = llena(dir.path());
+        let e = b.ver_paciente(&p.uid).unwrap().remove(0).uid;
+        let s = Seccion::Medicacion;
+        assert_eq!(b.borrador(&e, s).unwrap(), None);
+        for t in ["Sertra", "Sertralina"] {
+            b.guardar_borrador(&e, s, &texto(t)).unwrap();
+        }
+        assert_eq!(b.borrador(&e, s).unwrap(), Some(texto("Sertralina")));
+        assert_eq!(b.borrador(&e, Seccion::Historia).unwrap(), None);
+        assert!(b.versiones(&e, s).unwrap().is_empty() && b.ver_expediente(&e).unwrap().1.is_empty());
+        // Al guardar la versión ya no hace falta, aunque diga lo mismo que la de antes.
+        for _ in 0..2 {
+            b.guardar_borrador(&e, s, &texto("Sertralina 50 mg")).unwrap();
+            b.guardar_seccion(&e, s, &texto("Sertralina 50 mg")).unwrap();
+            assert_eq!((b.borrador(&e, s).unwrap(), b.versiones(&e, s).unwrap().len()), (None, 1));
+        }
+        b.guardar_borrador(&e, s, &texto("no")).unwrap();
+        b.quitar_borrador(&e, s).unwrap();
+        assert_eq!(b.borrador(&e, s).unwrap(), None);
     }
 
     #[test]

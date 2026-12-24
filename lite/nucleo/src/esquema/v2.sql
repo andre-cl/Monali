@@ -23,15 +23,68 @@ INSERT INTO expediente2 SELECT x.uid, COALESCE(e.momento, 0) FROM expediente x
 DROP TABLE expediente;
 ALTER TABLE expediente2 RENAME TO expediente;
 
--- Ya no es una sola nota por expediente.
-CREATE TABLE nota2 (
+-- Plantillas de nota. Las incluidas llevan su clave, que es pública; la de una propia va dentro del sobre, con el
+-- resto. Cambiar una agrega una versión, y cada nota conserva la suya.
+CREATE TABLE plantilla (uid TEXT PRIMARY KEY, incluida TEXT UNIQUE, archivada INTEGER) STRICT, WITHOUT ROWID;
+CREATE TABLE version_plantilla (
+  plantilla TEXT NOT NULL REFERENCES plantilla (uid), version INTEGER NOT NULL, creada INTEGER NOT NULL,
+  sobre BLOB NOT NULL,
+  PRIMARY KEY (plantilla, version)
+) STRICT, WITHOUT ROWID;
+CREATE TRIGGER plantilla_fija BEFORE UPDATE OF uid, incluida ON plantilla
+BEGIN SELECT RAISE(ABORT, 'una plantilla no se reemplaza'); END;
+CREATE TRIGGER plantilla_no_delete BEFORE DELETE ON plantilla
+BEGIN SELECT RAISE(ABORT, 'una plantilla no se borra'); END;
+CREATE TRIGGER plantilla_no_replace BEFORE INSERT ON plantilla
+WHEN EXISTS (SELECT 1 FROM plantilla WHERE uid = NEW.uid OR incluida = NEW.incluida)
+BEGIN SELECT RAISE(ABORT, 'una plantilla no se reemplaza'); END;
+CREATE TRIGGER version_plantilla_no_update BEFORE UPDATE ON version_plantilla
+BEGIN SELECT RAISE(ABORT, 'version_plantilla es de solo insercion'); END;
+CREATE TRIGGER version_plantilla_no_delete BEFORE DELETE ON version_plantilla
+BEGIN SELECT RAISE(ABORT, 'version_plantilla es de solo insercion'); END;
+CREATE TRIGGER version_plantilla_en_orden BEFORE INSERT ON version_plantilla
+WHEN NEW.version IS NOT (
+  SELECT COALESCE(MAX(version), 0) + 1 FROM version_plantilla WHERE plantilla = NEW.plantilla
+)
+BEGIN SELECT RAISE(ABORT, 'version_plantilla es de solo insercion'); END;
+
+-- Las notas: varias por expediente. Las de antes, una por expediente y sin plantilla, las pasa `notas.rs`.
+ALTER TABLE nota RENAME TO nota1;
+CREATE TABLE nota (
   uid TEXT PRIMARY KEY, expediente TEXT NOT NULL REFERENCES expediente (uid),
-  rev INTEGER NOT NULL, sobre BLOB NOT NULL
-) STRICT;
-INSERT INTO nota2 SELECT uid, expediente, rev, sobre FROM nota;
-DROP TABLE nota;
-ALTER TABLE nota2 RENAME TO nota;
-CREATE INDEX nota_expediente ON nota (expediente);
+  plantilla TEXT NOT NULL, version_plantilla INTEGER NOT NULL,
+  rev INTEGER NOT NULL, sobre BLOB NOT NULL, con_alerta INTEGER NOT NULL,
+  creada INTEGER NOT NULL, actualizada INTEGER NOT NULL,
+  -- Al firmarla: cuándo, el resumen del sobre, la firma y la pública con que se comprueba.
+  firmada INTEGER, sha256 BLOB, firma BLOB, publica BLOB,
+  FOREIGN KEY (plantilla, version_plantilla) REFERENCES version_plantilla (plantilla, version),
+  CHECK ((firmada IS NULL) + (sha256 IS NULL) + (firma IS NULL) + (publica IS NULL) IN (0, 4))
+) STRICT, WITHOUT ROWID;
+CREATE INDEX nota_expediente ON nota (expediente, firmada);
+CREATE TRIGGER nota_firmada_no_update BEFORE UPDATE ON nota WHEN OLD.firmada IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'la nota ya esta firmada'); END;
+CREATE TRIGGER nota_firmada_no_delete BEFORE DELETE ON nota WHEN OLD.firmada IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'la nota ya esta firmada'); END;
+-- Tampoco un borrador cambia de lugar: podría tomar el de una firmada.
+CREATE TRIGGER nota_fija BEFORE UPDATE OF uid, expediente ON nota
+BEGIN SELECT RAISE(ABORT, 'una nota no cambia de lugar'); END;
+CREATE TRIGGER nota_no_replace BEFORE INSERT ON nota WHEN EXISTS (SELECT 1 FROM nota WHERE uid = NEW.uid)
+BEGIN SELECT RAISE(ABORT, 'una nota no se reemplaza'); END;
+
+-- Lo que se le agrega a una nota ya firmada.
+CREATE TABLE anexo (
+  uid TEXT PRIMARY KEY, nota TEXT NOT NULL REFERENCES nota (uid), fecha INTEGER NOT NULL, sobre BLOB NOT NULL
+) STRICT, WITHOUT ROWID;
+CREATE INDEX anexo_nota ON anexo (nota);
+CREATE TRIGGER anexo_no_update BEFORE UPDATE ON anexo
+BEGIN SELECT RAISE(ABORT, 'anexo es de solo insercion'); END;
+CREATE TRIGGER anexo_no_delete BEFORE DELETE ON anexo
+BEGIN SELECT RAISE(ABORT, 'anexo es de solo insercion'); END;
+CREATE TRIGGER anexo_no_replace BEFORE INSERT ON anexo WHEN EXISTS (SELECT 1 FROM anexo WHERE uid = NEW.uid)
+BEGIN SELECT RAISE(ABORT, 'anexo es de solo insercion'); END;
+CREATE TRIGGER anexo_de_firmada BEFORE INSERT ON anexo
+WHEN NOT EXISTS (SELECT 1 FROM nota WHERE uid = NEW.nota AND firmada IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'un anexo va en una nota firmada'); END;
 
 -- Historia, diagnósticos, medicación… Guardar agrega una versión; las anteriores no se tocan. Sin `rowid`, que
 -- sería otra forma de reemplazar una fila.
@@ -50,6 +103,13 @@ WHEN NEW.version IS NOT (
   SELECT COALESCE(MAX(version), 0) + 1 FROM seccion WHERE expediente = NEW.expediente AND nombre = NEW.nombre
 )
 BEGIN SELECT RAISE(ABORT, 'seccion es de solo insercion'); END;
+
+-- Lo que se está escribiendo en una sección o en un anexo y todavía no se guarda, por si el programa se cae.
+-- `lugar`: el nombre de la sección, o `anexo:` y el uid de la nota.
+CREATE TABLE borrador (
+  expediente TEXT NOT NULL REFERENCES expediente (uid), lugar TEXT NOT NULL, sobre BLOB NOT NULL,
+  PRIMARY KEY (expediente, lugar)
+) STRICT, WITHOUT ROWID;
 
 -- El bloqueo por una solicitud ARCO no tiene vuelta atrás.
 CREATE TRIGGER bloqueado_no_update BEFORE UPDATE ON paciente WHEN OLD.bloqueado IS NOT NULL

@@ -1,6 +1,6 @@
 // Lo que comparten la interfaz y Rust.
 // Un renglón de cualquier lista.
-export struct Fila { uid: string, nombre: string, detalle: string, numero: int }
+export struct Fila { uid: string, nombre: string, detalle: string, numero: int, alerta: bool }
 // Los datos de un paciente, como se escriben. `sexo` es un lugar en `Textos.sexos`.
 export struct Ficha { nombres: string, apellidos: string, nacimiento: string, sexo: int, telefono: string, email: string, domicilio: string, liga: string, curp: string }
 export struct Bloque { dia: int, minuto: int, duracion: int, hora: string, nombre: string, uid: string }
@@ -12,11 +12,22 @@ export struct Perfil { nombre: string, cedula: string, consultorio: string, zona
 export struct Ajustes { bloqueo: int, carpeta: string, automatico: bool, conservar: int }
 export struct Suceso { id: int, cuando: string, accion: string, objeto: string }
 // Hasta `restaurar` van sin sesión, en su propio recuadro.
-export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, bitacora, ajustes }
+export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, bitacora, plantillas, ajustes }
 export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
 
 // Las del expediente.
 export enum Pestana { notas, historia, diagnosticos, medicacion, contactos, siguiente }
+
+export enum VistaNotas { lista, escribir, elegir, leer }
+export enum Confirmar { nada, firmar, descartar, cambiar }
+// Cómo se contesta un campo: con el editor, en un renglón o eligiendo.
+export enum Clase { formato, renglon, opciones }
+export struct Pregunta { clase: Clase, etiqueta: string, ayuda: string, pista: string, obligatoria: bool }
+
+export enum VistaPlantillas { lista, ver, editar }
+// Un campo de la plantilla que se está haciendo. `tipo` es un lugar en `Textos.tipos`; `opciones`, una por
+// renglón; `alerta`, un lugar en `Datos.alertas`.
+export struct CampoPlantilla { etiqueta: string, ayuda: string, tipo: int, obligatorio: bool, min: string, max: string, opciones: string, alerta: int, al-menos: string, a-lo-mas: string }
 
 export global Datos {
     in-out property <Pantalla> pantalla;
@@ -70,8 +81,45 @@ export global Datos {
     in property <[Fila]> hallados;
     in-out property <int> catalogo; // 0, CIE-11; 1, CIE-10
     in property <int> claves; // cuántas tiene ese catálogo
+    in-out property <VistaNotas> vista-notas;
+    in property <[Fila]> notas; // `numero`: su firma, un lugar en `Textos.firma`, + 4 × anexos
+    in property <string> alerta-de; // los campos con alerta de la última firmada
+    in-out property <Confirmar> confirmar;
+    in property <string> nota-titulo; // el nombre de su plantilla
+    // La que se está escribiendo.
+    in property <[Fila]> campos;
+    in property <int> campo; // el que está a la vista
+    in property <Pregunta> pregunta;
+    in-out property <string> respuesta;
+    in property <[string]> opciones;
+    in-out property <int> opcion;
+    in property <bool> malo; // la respuesta no es una fecha o un número de ese campo
+    in property <bool> con-alerta;
+    in property <string> guardado-a; // hora
+    // La que solo se lee.
+    in property <int> nota-estado;
+    in property <string> nota-fecha;
+    in property <bool> nota-abre;
+    in-out property <bool> anexando;
+    in-out property <string> anexo;
+    // Las plantillas. `numero` en la lista: propia + 2 × por defecto + 4 × archivada.
+    in property <VistaPlantillas> vista-plantillas;
+    in property <[Fila]> plantillas;
+    in-out property <string> plantilla-nombre;
+    in-out property <string> plantilla-descripcion;
+    in property <int> plantilla-version;
+    in property <bool> plantilla-propia;
+    in property <bool> plantilla-archivada;
+    in property <bool> plantilla-defecto;
+    in-out property <bool> plantilla-tocada; // tiene cambios sin guardar
+    in property <[Fila]> plantilla-campos;
+    in property <int> plantilla-campo;
+    in-out property <CampoPlantilla> molde;
+    in property <[string]> alertas;
+    // Lo que dice el campo a la vista, o la nota que se lee, si el editor no lo puede mostrar.
     in-out property <string> nota;
     in property <bool> con-formato: true;
+    in property <bool> solo-lectura;
     // Editor: lo que acomoda Rust…
     in-out property <string> escrito;
     in property <[Tramo]> tramos;
@@ -153,5 +201,30 @@ export global Acciones {
     callback punto(float, float, bool, bool);
     callback redibujar();
     callback pdf();
+    callback nueva-nota();
+    callback abrir-nota(string);
+    callback elegir-campo(int);
+    callback responder(string);
+    callback elegir-opcion(int);
+    callback pedir-firma();
+    callback firmar();
+    callback descartar-nota();
+    callback pedir-plantilla(bool); // `true`: aunque se borre lo escrito
+    callback cambiar-plantilla(string);
+    callback agregar-anexo();
+    callback cancelar-anexo();
+    callback abrir-plantilla(string);
+    callback nueva-plantilla();
+    callback editar-plantilla(bool); // `true`: una copia
+    callback guardar-plantilla();
+    callback archivar-plantilla(bool);
+    callback plantilla-por-defecto();
+    callback tocar-plantilla();
+    callback elegir-molde(int);
+    callback agregar-molde();
+    callback quitar-molde();
+    callback mover-molde(int);
+    callback tipo-molde();
+    callback opciones-molde();
     callback semana(int);
 }

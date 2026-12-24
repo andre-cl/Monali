@@ -3,13 +3,26 @@ import { Datos } from "datos.slint";
 // Los textos que necesita Rust. Todo lo visible vive en .slint para que se traduzca.
 export global Textos {
     out property <string> pdf-titulo: @tr("Nota de sesión");
-    out property <string> pdf-aviso: @tr("Borrador sin firmar");
+    // El idioma de la ventana: con él se eligen las etiquetas de las plantillas.
+    out property <string> idioma: @tr("es");
+    out property <string> si: @tr("Sí");
+    out property <string> no: @tr("No");
+    out property <string> alerta: @tr("Alerta");
+    out property <string> sin-contestar: @tr("Sin contestar");
+    out property <string> pista-fecha: @tr("día/mes/año");
+    out property <string> no-abre: @tr("No se pudo abrir.");
+    out property <string> obligatorio: @tr("Obligatorio");
+    out property <string> sin-nombre: @tr("(sin nombre)");
+    out property <string> sin-alerta: @tr("No avisar");
+    // El orden es el de `TIPOS` en Rust.
+    out property <[string]> tipos: [@tr("Texto con formato"), @tr("Texto corto"), @tr("Escala"), @tr("Sí o no"), @tr("Una opción de varias"), @tr("Fecha"), @tr("Número")];
+    out property <string> pdf-hash: @tr("Hash de firma");
+    out property <string> pdf-anexos: @tr("Anexos");
     out property <string> pdf-leyenda: @tr("Basado en Monali");
     out property <string> pdf-pagina: @tr("Página");
     out property <string> pdf-de: @tr("de");
     out property <string> pdf-cedula: @tr("Cédula");
     out property <string> pdf-telefono: @tr("Teléfono");
-    out property <string> pdf-nota: @tr("Nota");
     out property <string> pdf-archivo: @tr("nota.pdf");
     out property <string> kit-titulo: @tr("Llave de recuperación");
     out property <string> kit-archivo: @tr("Llave de recuperación de Monali Lite.pdf");
@@ -26,7 +39,23 @@ export global Textos {
     out property <[string]> sexos: [@tr("Sin especificar"), @tr("Femenino"), @tr("Masculino"), @tr("Otro")];
     out property <string> elige-cie: @tr("Elige el CSV de la CIE-10");
     // El orden es el de `GRUPOS` en Rust.
-    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Notas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
+    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
+
+    // Cómo está la firma de una nota.
+    public pure function firma(estado: int) -> string {
+        if estado == 0 { return @tr("Borrador sin firmar"); }
+        if estado == 1 { return @tr("Firma verificada"); }
+        if estado == 2 { return @tr("La firma no verifica"); }
+        return @tr("Firma sin comprobar");
+    }
+
+    // Propia + 2 × para notas nuevas + 4 × archivada.
+    public pure function plantilla(numero: int) -> string {
+        return (mod(numero, 2) == 1 ? @tr("Propia") : @tr("Incluida")) + (mod(floor(numero / 2), 2) == 1 ? " · " + @tr("Para notas nuevas") : "") + (numero > 3 ? " · " + @tr("Archivada") : "");
+    }
+
+    public pure function anexo-del(fecha: string) -> string { return @tr("Anexo del {}", fecha); }
+    public pure function copia-de(nombre: string) -> string { return @tr("{} (copia)", nombre); }
 
     public pure function error(codigo: string) -> string {
         if codigo == "" { return ""; }
@@ -61,11 +90,19 @@ export global Textos {
         if codigo == "respaldo_danado" { return @tr("Ese respaldo está incompleto o dañado. Prueba con otro; aquí no se cambió nada."); }
         if codigo == "cie_columnas" { return @tr("Ese archivo no es un CSV en UTF-8 con las columnas clave y descripcion, o está vacío. No se importó nada."); }
         if codigo == "cie_linea" { return @tr("La línea {} de ese archivo tiene un dato que falta, es demasiado largo o está repetido. No se importó nada.", Datos.numero); }
+        if codigo == "nota_campo" { return @tr("Falta contestar este campo para poder firmar."); }
+        if codigo == "campo_malo" { return @tr("Corrige este valor o bórralo antes de salir: así no se puede guardar."); }
+        if codigo == "nota_vacia" { return @tr("La nota todavía está vacía."); }
+        if codigo == "nota_firmada" { return @tr("Esa nota ya está firmada: no se puede cambiar ni borrar."); }
+        if codigo == "nota_sin_firmar" { return @tr("Los anexos son para notas firmadas. Un borrador todavía se puede cambiar."); }
+        if codigo == "anexo_vacio" { return @tr("El anexo está vacío."); }
+        if codigo == "plantilla_incluida" { return @tr("Las plantillas incluidas no se cambian. Haz una copia."); }
         if codigo == "plantilla_texto" { return Datos.numero == 0 ? @tr("Falta el nombre de la plantilla.") : @tr("Falta el nombre del campo {}.", Datos.numero); }
         if codigo == "plantilla_vacia" { return @tr("Al campo {} le faltan sus opciones.", Datos.numero); }
         if codigo == "plantilla_repetida" { return @tr("El campo {} tiene dos opciones iguales.", Datos.numero); }
         if codigo == "plantilla_rango" { return @tr("En el campo {}, el mínimo debe ser menor que el máximo.", Datos.numero); }
         if codigo == "plantilla_alerta" { return @tr("La alerta del campo {} no es una de sus opciones.", Datos.numero); }
+        if codigo == "plantilla_numero" { return @tr("En el campo {}, el mínimo, el máximo y las alertas deben ser números.", Datos.numero); }
         if codigo == "plantilla_invalida" { return @tr("Esa plantilla no es válida."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
@@ -75,6 +112,16 @@ export global Textos {
         if codigo == "inactividad" { return @tr("Monali Lite se bloqueó porque nadie lo usaba. Lo que escribiste está guardado."); }
         if codigo == "suspension" { return @tr("Monali Lite se bloqueó porque la computadora se suspendió. Lo que escribiste está guardado."); }
         if codigo == "ficha_perdida" { return @tr("Monali Lite se bloqueó con la ficha de un paciente a medias. Lo que no habías guardado en ella se perdió."); }
+        if codigo == "campo_perdido" { return @tr("Monali Lite se bloqueó con una fecha o un número a medias en una nota. Ese valor se perdió; lo demás está guardado."); }
+        if codigo == "plantilla_perdida" { return @tr("Monali Lite se bloqueó con una plantilla a medias. Lo que no habías guardado en ella se perdió."); }
+        if codigo == "recuperado" { return @tr("Se recuperó lo que estabas escribiendo la última vez. Todavía falta guardarlo."); }
+        if codigo == "firmada" { return @tr("Nota firmada. Ya no se puede cambiar ni borrar."); }
+        if codigo == "descartada" { return @tr("Borrador descartado."); }
+        if codigo == "anexo" { return @tr("Anexo agregado con la fecha de hoy."); }
+        if codigo == "plantilla" { return @tr("Plantilla guardada. Las notas que ya escribiste conservan la versión con que se hicieron."); }
+        if codigo == "plantilla_defecto" { return @tr("Las notas nuevas empezarán con esta plantilla."); }
+        if codigo == "plantilla_archivada" { return @tr("Plantilla archivada. Ya no se ofrece para notas nuevas."); }
+        if codigo == "plantilla_activa" { return @tr("La plantilla se ofrece otra vez para notas nuevas."); }
         if codigo == "paciente" { return @tr("Paciente dado de alta."); }
         if codigo == "archivado" { return @tr("Paciente archivado."); }
         if codigo == "activo" { return @tr("El paciente está otra vez entre los activos."); }
@@ -133,6 +180,15 @@ export global Textos {
         if codigo == "expedientes.historial" { return @tr("Consulta de una versión anterior"); }
         if codigo == "expedientes.alta" { return @tr("Expediente nuevo"); }
         if codigo == "expedientes.pdf" { return @tr("PDF de una nota"); }
+        if codigo == "expedientes.borrador" { return @tr("Texto a medias guardado"); }
+        if codigo == "notas.firmada" { return @tr("Nota firmada"); }
+        if codigo == "notas.borrar_borrador" { return @tr("Borrador de una nota descartado"); }
+        if codigo == "notas.anexo" { return @tr("Anexo de una nota"); }
+        if codigo == "plantillas.alta" { return @tr("Plantilla nueva"); }
+        if codigo == "plantillas.version" { return @tr("Versión nueva de una plantilla"); }
+        if codigo == "plantillas.archivar" { return @tr("Plantilla archivada, o de vuelta"); }
+        if codigo == "plantillas.predeterminada" { return @tr("Plantilla para notas nuevas"); }
+        if codigo == "plantillas.incluida" { return @tr("Plantillas incluidas actualizadas"); }
         if codigo == "notas.borrador" { return @tr("Nota guardada"); }
         if codigo == "notas.listar" { return @tr("Consulta de las notas"); }
         if codigo == "agenda.alta" { return @tr("Cita nueva"); }

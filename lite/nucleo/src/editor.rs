@@ -109,6 +109,16 @@ impl Doc {
         Some(doc)
     }
 
+    /// Texto simple, tal cual: `*` y `#` no son formato.
+    pub fn de_texto(texto: &str) -> Self {
+        let mut doc = Self::vacio();
+        for renglon in texto.split('\n') {
+            doc.abre_parrafo(Tipo::Normal);
+            doc.agrega(renglon, 0);
+        }
+        doc
+    }
+
     pub fn a_markdown(&self) -> String {
         let mut out = String::new();
         let mut antes = None;

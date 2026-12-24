@@ -50,14 +50,25 @@ pub enum Accion {
     ExpedienteSeccion,
     ExpedienteHistorial,
     ExpedientePdf,
+    /// Lo que se lleva escrito de una sección, sin versión todavía.
+    ExpedienteBorrador,
     NotaBorrador,
     NotaListar,
+    NotaFirmada,
+    NotaDescartar,
+    NotaAnexo,
+    PlantillaAlta,
+    PlantillaVersion,
+    PlantillaArchivar,
+    PlantillaPredeterminada,
+    /// Las incluidas cambiaron con el programa.
+    PlantillaIncluida,
     CitaAlta,
     AgendaVer,
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 34] = [
+const ACCIONES: [(Accion, &str, bool); 43] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -88,8 +99,17 @@ const ACCIONES: [(Accion, &str, bool); 34] = [
     (Accion::ExpedienteSeccion, "expedientes.seccion", true),
     (Accion::ExpedienteHistorial, "expedientes.historial", false),
     (Accion::ExpedientePdf, "expedientes.pdf", false),
+    (Accion::ExpedienteBorrador, "expedientes.borrador", true),
     (Accion::NotaBorrador, "notas.borrador", true),
     (Accion::NotaListar, "notas.listar", false),
+    (Accion::NotaFirmada, "notas.firmada", true),
+    (Accion::NotaDescartar, "notas.borrar_borrador", true),
+    (Accion::NotaAnexo, "notas.anexo", true),
+    (Accion::PlantillaAlta, "plantillas.alta", true),
+    (Accion::PlantillaVersion, "plantillas.version", true),
+    (Accion::PlantillaArchivar, "plantillas.archivar", true),
+    (Accion::PlantillaPredeterminada, "plantillas.predeterminada", true),
+    (Accion::PlantillaIncluida, "plantillas.incluida", true),
     (Accion::CitaAlta, "agenda.alta", true),
     (Accion::AgendaVer, "agenda.listar", false),
 ];

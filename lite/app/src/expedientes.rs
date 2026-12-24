@@ -8,7 +8,6 @@ use jiff::tz::TimeZone;
 use monali_nucleo::base::Boveda;
 use monali_nucleo::bitacora::Accion;
 use monali_nucleo::cie::{Catalogo, Diagnostico};
-use monali_nucleo::editor::Editor;
 use monali_nucleo::pacientes::{Alta, Paciente};
 use monali_nucleo::pais::mx;
 use monali_nucleo::secciones::{Contenido, Seccion};
@@ -16,7 +15,11 @@ use monali_nucleo::{Error, Resultado, llaves};
 use slint::{ComponentHandle, ModelRc, SharedString};
 
 use crate::cuenta::hora;
-use crate::{Acciones, App, Datos, Ficha, Fila, Pantalla, Pestana, Sesion, Textos, modelo};
+use crate::plantillas::plantilla_a_medias;
+use crate::{
+    Acciones, App, CampoPlantilla, Confirmar, Datos, Ficha, Fila, Pantalla, Pestana, Pregunta, Sesion,
+    Textos, VistaNotas, VistaPlantillas, modelo,
+};
 
 /// En el orden de `Textos.sexos`.
 const SEXOS: [&str; 4] = ["", "F", "M", "X"];
@@ -41,6 +44,7 @@ fn fila(p: &Paciente) -> Fila {
         nombre: p.nombre().into(),
         detalle: (&p.telefono).into(),
         numero: p.archivado.is_some().into(),
+        alerta: false,
     }
 }
 
@@ -216,16 +220,33 @@ impl App {
         if cambio {
             let version = s.boveda.guardar_seccion(&e.uid, seccion, &nuevo)?;
             s.secciones.insert(seccion, version);
+        } else {
+            s.boveda.quitar_borrador(&e.uid, seccion)?;
         }
+        s.pendiente = false;
+        datos.set_guardado(true);
         datos.set_editando(false);
         Ok(cambio)
     }
 
-    /// `false` si hay una ficha a medias: la ventana pregunta qué hacer con ella.
+    /// Aparta lo que se lleva escrito en la sección abierta, sin crear una versión.
+    pub fn apartar_seccion(&self) -> bool {
+        self.con(|datos, s| {
+            let seccion = de_la_pestana(datos.get_pestana()).filter(|_| s.pendiente && datos.get_editando());
+            if let (Some(e), Some(seccion)) = (&s.expediente, seccion) {
+                s.boveda.guardar_borrador(&e.uid, seccion, &s.escrito(datos))?;
+            }
+            s.pendiente = false;
+            datos.set_guardado(true);
+            Ok(())
+        })
+    }
+
+    /// `false` si hay una ficha o una plantilla a medias: la ventana pregunta qué hacer con ella.
     pub fn puede_salir(&self, a: Salida) -> bool {
         let mut puede = true;
         self.con(|datos, s| {
-            if ficha_a_medias(datos) {
+            if ficha_a_medias(datos) || plantilla_a_medias(datos) {
                 puede = false;
                 s.salida = Some(a);
                 datos.set_descartar(true);
@@ -240,6 +261,7 @@ impl App {
         self.con(|datos, s| {
             salida = s.salida.take();
             datos.set_borrador(datos.get_ficha());
+            datos.set_plantilla_tocada(false);
             datos.set_descartar(false);
             Ok(())
         });
@@ -271,6 +293,7 @@ impl App {
                     nombre: otros.collect::<Vec<_>>().join(", ").into(),
                     detalle: dia(e.creado, &zona),
                     numero: e.notas as i32,
+                    alerta: e.alerta,
                 }
             });
             datos.set_expedientes(modelo(filas.collect()));
@@ -430,21 +453,21 @@ impl App {
         if !self.guardar() {
             return;
         }
-        let bien = self.con(|datos, s| {
+        let mut a_medias = false;
+        self.con(|datos, s| {
             let Some(e) = &s.expediente else { return Ok(()) };
-            if pestana == Pestana::Notas {
-                let nota = s.boveda.nota(&e.uid)?;
-                s.editor = Editor::de_markdown(&nota);
-                datos.set_con_formato(s.editor.is_some());
-                datos.set_nota(nota.into());
-                datos.set_guardado(true);
+            if let Some(seccion) = de_la_pestana(pestana) {
+                a_medias = s.boveda.borrador(&e.uid, seccion)?.is_some();
             }
+            s.cerrar_nota(datos);
             datos.set_aviso("".into());
             datos.set_pestana(pestana);
             s.mostrar_seccion(datos)
         });
-        if bien && pestana == Pestana::Notas {
-            self.editar(|_, _| false);
+        if pestana == Pestana::Notas {
+            self.ver_notas();
+        } else if a_medias {
+            self.editar_seccion();
         }
     }
 
@@ -463,17 +486,22 @@ impl App {
         });
     }
 
-    /// Siempre se parte de la versión más nueva, aunque se esté viendo otra.
+    /// Siempre se parte de la versión más nueva, aunque se esté viendo otra; o de lo que quedó a medias si el
+    /// programa se cerró de golpe.
     pub fn editar_seccion(&self) {
         self.con(|datos, s| {
             let Some(seccion) = de_la_pestana(datos.get_pestana()) else { return Ok(()) };
-            let actual = s.secciones.get(&seccion).map(|v| v.contenido.clone()).unwrap_or_default();
+            let Some(e) = &s.expediente else { return Ok(()) };
+            let a_medias = s.boveda.borrador(&e.uid, seccion)?;
+            let aviso = if a_medias.is_some() { "recuperado" } else { "" };
+            let guardado = || s.secciones.get(&seccion).map(|v| v.contenido.clone());
+            let actual = a_medias.or_else(guardado).unwrap_or_default();
             datos.set_texto(actual.texto.into());
             datos.set_agregados(claves(&actual.diagnosticos));
             s.agregados = actual.diagnosticos;
             s.buscado.clear();
             datos.set_catalogo(0);
-            datos.set_aviso("".into());
+            datos.set_aviso(aviso.into());
             datos.set_editando(true);
             if seccion == Seccion::Diagnosticos { s.mostrar_cie(datos) } else { Ok(()) }
         });
@@ -491,7 +519,15 @@ impl App {
     }
 
     pub fn cancelar_seccion(&self) {
-        self.con(|datos, s| s.mostrar_seccion(datos));
+        self.con(|datos, s| {
+            if let (Some(e), Some(seccion)) = (&s.expediente, de_la_pestana(datos.get_pestana())) {
+                s.boveda.quitar_borrador(&e.uid, seccion)?;
+            }
+            s.pendiente = false;
+            datos.set_guardado(true);
+            datos.set_aviso("".into());
+            s.mostrar_seccion(datos)
+        });
     }
 
     pub fn buscar_cie(&self, buscado: &str) {
@@ -507,6 +543,8 @@ impl App {
             if let Some(d) = elegido.filter(|d| !s.agregados.contains(d)) {
                 s.agregados.push(d.clone());
                 datos.set_agregados(claves(&s.agregados));
+                s.pendiente = true;
+                datos.set_guardado(false);
             }
             Ok(())
         });
@@ -517,6 +555,8 @@ impl App {
             if let Some(i) = lugar.parse().ok().filter(|i| *i < s.agregados.len()) {
                 s.agregados.remove(i);
                 datos.set_agregados(claves(&s.agregados));
+                s.pendiente = true;
+                datos.set_guardado(false);
             }
             Ok(())
         });
@@ -560,6 +600,10 @@ impl App {
             Datos::set_candidatos,
             Datos::set_agregados,
             Datos::set_hallados,
+            Datos::set_notas,
+            Datos::set_campos,
+            Datos::set_plantillas,
+            Datos::set_plantilla_campos,
         ] {
             renglones(&datos, ModelRc::default());
         }
@@ -572,11 +616,30 @@ impl App {
             Datos::set_texto,
             Datos::set_nota,
             Datos::set_escrito,
+            Datos::set_respuesta,
+            Datos::set_anexo,
+            Datos::set_alerta_de,
+            Datos::set_nota_titulo,
+            Datos::set_nota_fecha,
+            Datos::set_guardado_a,
+            Datos::set_plantilla_nombre,
+            Datos::set_plantilla_descripcion,
         ] {
             texto(&datos, "".into());
         }
         datos.set_ficha(Ficha::default());
         datos.set_borrador(Ficha::default());
+        datos.set_pregunta(Pregunta::default());
+        datos.set_opciones(ModelRc::default());
+        datos.set_vista_notas(VistaNotas::Lista);
+        datos.set_confirmar(Confirmar::Nada);
+        datos.set_solo_lectura(false);
+        datos.set_anexando(false);
+        datos.set_guardado(true);
+        datos.set_vista_plantillas(VistaPlantillas::Lista);
+        datos.set_molde(CampoPlantilla::default());
+        datos.set_alertas(ModelRc::default());
+        datos.set_plantilla_tocada(false);
         datos.set_descartar(false);
         datos.set_total(0);
         datos.set_archivados(false);
@@ -604,7 +667,13 @@ pub fn sesion(boveda: Boveda) -> Resultado<Sesion> {
         agregados: vec![],
         hallados: vec![],
         cie10: None,
+        notas: vec![],
+        nota: None,
+        leida: None,
+        vista: None,
+        molde: None,
         pendiente: false,
+        tocado: false,
         editor: None,
         salida: None,
         lunes: monali_nucleo::agenda::lunes(monali_nucleo::agenda::hoy(&zona)),

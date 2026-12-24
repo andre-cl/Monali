@@ -21,8 +21,18 @@ type Llave = Zeroizing<[u8; 32]>;
 const BLOQUEOS: [u32; 6] = [5, 10, 15, 30, 60, 0];
 const CONSERVAR: [u32; 4] = [5, 14, 30, 60];
 /// Lo que va antes del punto en cada acción de la bitácora.
-pub const GRUPOS: [&str; 9] =
-    ["", "auth", "cuenta", "pacientes", "expedientes", "notas", "agenda", "respaldo", "bitacora"];
+pub const GRUPOS: [&str; 10] = [
+    "",
+    "auth",
+    "cuenta",
+    "pacientes",
+    "expedientes",
+    "notas",
+    "plantillas",
+    "agenda",
+    "respaldo",
+    "bitacora",
+];
 const SUCESOS: u32 = 1000;
 /// Entre dos vistazos al reloj pasan 5 segundos. Si pasó mucho más, la computadora estuvo suspendida.
 const HUECO: Duration = Duration::from_secs(30);
@@ -377,6 +387,7 @@ impl App {
                 carpeta: (!a.carpeta.is_empty()).then(|| a.carpeta.into()),
                 automatico: a.automatico,
                 conservar: de(&CONSERVAR, a.conservar, de_fabrica.conservar),
+                plantilla: b.ajustes()?.plantilla,
             })
         });
     }
@@ -509,7 +520,12 @@ impl App {
             }
             return;
         }
-        if !self.guardar() {
+        // Un valor a medio escribir no puede dejar la sesión abierta: se pierde, y se dice.
+        let sin_guardar = {
+            let sesion = self.sesion.borrow();
+            sesion.as_ref().and_then(|s| s.nota.as_ref()).is_some_and(crate::notas::Abierta::a_medias)
+        };
+        if !self.guardar_escrito() {
             return;
         }
         self.con(|_, s| {
@@ -521,13 +537,19 @@ impl App {
             s.boveda.atestiguar(&*self.testigo);
             Ok(())
         });
-        let mut a_medias = false;
-        self.datos(|_, d| a_medias = crate::expedientes::ficha_a_medias(d));
+        let mut perdido = if sin_guardar { "campo_perdido" } else { "" };
+        self.datos(|_, d| {
+            if crate::expedientes::ficha_a_medias(d) {
+                perdido = "ficha_perdida";
+            } else if crate::plantillas::plantilla_a_medias(d) {
+                perdido = "plantilla_perdida";
+            }
+        });
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado
         self.vaciar();
         self.ir_a_acceso();
         self.avisar(match motivo {
-            _ if a_medias => "ficha_perdida",
+            _ if !perdido.is_empty() => perdido,
             Motivo::Persona => "",
             Motivo::Inactividad => "inactividad",
             Motivo::Suspension => "suspension",

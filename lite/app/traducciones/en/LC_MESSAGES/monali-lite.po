@@ -25,9 +25,6 @@ msgstr "License no."
 msgid "Teléfono"
 msgstr "Phone"
 
-msgid "Nota"
-msgstr "Note"
-
 msgid "nota.pdf"
 msgstr "note.pdf"
 
@@ -106,9 +103,6 @@ msgstr "List"
 msgid "Lista numerada"
 msgstr "Numbered list"
 
-msgid "Guardado"
-msgstr "Saved"
-
 msgid "Escribiendo…"
 msgstr "Typing…"
 
@@ -117,12 +111,6 @@ msgstr "Create PDF"
 
 msgid "Título"
 msgstr "Heading"
-
-msgid "Escribe aquí la nota…"
-msgstr "Write the note here…"
-
-msgid "Esta nota tiene tablas u otro contenido que el editor no muestra. Aquí la editas como texto, sin perder nada."
-msgstr "This note has tables or other content the editor cannot show. Edit it here as text; nothing is lost."
 
 msgid "Agenda"
 msgstr "Schedule"
@@ -910,6 +898,299 @@ msgstr "Keep editing"
 msgid "Descartar cambios"
 msgstr "Discard changes"
 
+msgid "{n} anexo"
+msgid_plural "{n} anexos"
+msgstr[0] "{n} addendum"
+msgstr[1] "{n} addenda"
+
+msgid "Escribe aquí…"
+msgstr "Write here…"
+
+msgid "Volver a las notas"
+msgstr "Back to notes"
+
+msgid "Alerta en la última nota firmada: {}"
+msgstr "Alert in the last signed note: {}"
+
+msgid "Todavía no hay notas."
+msgstr "There are no notes yet."
+
+msgid "Notas, la más nueva primero"
+msgstr "Notes, newest first"
+
+msgid "Nueva nota"
+msgstr "New note"
+
+msgid "Este texto tiene tablas u otro contenido que el editor no muestra. Aquí lo editas como Markdown, sin perder nada."
+msgstr "This text has tables or other content the editor can't show. You can edit it here as Markdown without losing anything."
+
+msgid "Ese valor no es válido para este campo, y no se guarda."
+msgstr "That value is not valid for this field and is not being saved."
+
+msgid "Esta respuesta es una alerta. Se marca en la lista de notas y en el expediente."
+msgstr "This answer is an alert. It is flagged in the list of notes and in the record."
+
+msgid "Anterior"
+msgstr "Previous"
+
+msgid "Siguiente"
+msgstr "Next"
+
+msgid "Firmar la nota"
+msgstr "Sign the note"
+
+msgid "Firmar no se puede deshacer. La nota queda como está: no podrás cambiarla ni borrarla, solo agregarle anexos con fecha. La firma permite comprobar que nadie la cambió después."
+msgstr "Signing can't be undone. The note stays as it is: you won't be able to change or delete it, only add dated addenda. The signature makes it possible to check that nobody changed it afterwards."
+
+msgid "Sí, firmar"
+msgstr "Yes, sign"
+
+msgid "Descartar el borrador"
+msgstr "Discard the draft"
+
+msgid "Se borra esta nota con todo lo que lleva escrito. No se puede recuperar."
+msgstr "This note and everything written in it will be deleted. It can't be recovered."
+
+msgid "Sí, descartar"
+msgstr "Yes, discard"
+
+msgid "Cambiar la plantilla"
+msgstr "Change the template"
+
+msgid "Otra plantilla tiene otros campos: al elegirla se borra lo que ya escribiste en esta nota."
+msgstr "Another template has other fields: choosing one deletes what you have already written in this note."
+
+msgid "Elegir otra"
+msgstr "Choose another"
+
+msgid "Campos de la nota (* obligatorio)"
+msgstr "Note fields (* required)"
+
+msgid "Cambiar plantilla"
+msgstr "Change template"
+
+msgid "Guardado {}"
+msgstr "Saved {}"
+
+msgid "Descartar"
+msgstr "Discard"
+
+msgid "Firmar"
+msgstr "Sign"
+
+msgid "¿Con qué plantilla escribes esta nota?"
+msgstr "Which template do you want for this note?"
+
+msgid "Plantillas"
+msgstr "Templates"
+
+msgid "Usar"
+msgstr "Use"
+
+msgid "Lo que dice esta nota, su lugar o su firma no son los de cuando se firmó con tu cuenta. Compárala con un respaldo."
+msgstr "This note's text, its place or its signature are not the ones from when it was signed with your account. Compare it with a backup."
+
+msgid "No se pudo comprobar la firma. No quiere decir que alguien cambiara la nota: falta un dato o la nota no abre."
+msgstr "The signature could not be checked. It doesn't mean someone changed the note: something is missing or the note can't be opened."
+
+msgid "No se pudo abrir el contenido de esta nota. Puede estar dañada: búscala en un respaldo."
+msgstr "This note's content could not be opened. It may be damaged: look for it in a backup."
+
+msgid "Contenido de la nota"
+msgstr "Note content"
+
+msgid "Anexo nuevo"
+msgstr "New addendum"
+
+msgid "Queda con la fecha de hoy. Después no se puede cambiar ni borrar."
+msgstr "It gets today's date. It can't be changed or deleted afterwards."
+
+msgid "Agregar anexo"
+msgstr "Add addendum"
+
+msgid "Escribir un anexo"
+msgstr "Write an addendum"
+
+msgid "Alerta"
+msgstr "Alert"
+
+msgid "Cada nota sigue una plantilla. Las incluidas no se cambian, pero puedes copiarlas y ajustar la copia."
+msgstr "Every note follows a template. The included ones can't be changed, but you can copy one and adjust the copy."
+
+msgid "Nueva plantilla"
+msgstr "New template"
+
+msgid "Propia, versión {}"
+msgstr "Your own, version {}"
+
+msgid "Incluida, versión {}"
+msgstr "Included, version {}"
+
+msgid "Para notas nuevas"
+msgstr "For new notes"
+
+msgid "Archivada"
+msgstr "Archived"
+
+msgid "Campos de la plantilla"
+msgstr "Template fields"
+
+msgid "Hacer una copia"
+msgstr "Make a copy"
+
+msgid "Volver a usar"
+msgstr "Use again"
+
+msgid "Usar en las notas nuevas"
+msgstr "Use for new notes"
+
+msgid "Nombre del campo"
+msgstr "Field name"
+
+msgid "Obligatorio"
+msgstr "Required"
+
+msgid "Ayuda (opcional)"
+msgstr "Help (optional)"
+
+msgid "Tipo"
+msgstr "Type"
+
+msgid "Mínimo"
+msgstr "Minimum"
+
+msgid "Máximo"
+msgstr "Maximum"
+
+msgid "Alerta desde"
+msgstr "Alert from"
+
+msgid "Alerta hasta"
+msgstr "Alert up to"
+
+msgid "Opciones, una por renglón"
+msgstr "Options, one per line"
+
+msgid "Alerta si se contesta"
+msgstr "Alert if the answer is"
+
+msgid "Nombre de la plantilla"
+msgstr "Template name"
+
+msgid "Descripción (opcional)"
+msgstr "Description (optional)"
+
+msgid "Subir"
+msgstr "Up"
+
+msgid "Bajar"
+msgstr "Down"
+
+msgid "Quitar campo"
+msgstr "Remove field"
+
+msgid "Agregar campo"
+msgstr "Add field"
+
+msgid "Guardar plantilla"
+msgstr "Save template"
+
+msgid "Volver a plantillas"
+msgstr "Back to templates"
+
+msgid "es"
+msgstr "en"
+
+msgid "Sí"
+msgstr "Yes"
+
+msgid "No"
+msgstr "No"
+
+msgid "Sin contestar"
+msgstr "Not answered"
+
+msgid "día/mes/año"
+msgstr "day/month/year"
+
+msgid "No se pudo abrir."
+msgstr "Could not be opened."
+
+msgid "(sin nombre)"
+msgstr "(no name)"
+
+msgid "No avisar"
+msgstr "No alert"
+
+msgid "Texto con formato"
+msgstr "Formatted text"
+
+msgid "Texto corto"
+msgstr "Short text"
+
+msgid "Escala"
+msgstr "Scale"
+
+msgid "Sí o no"
+msgstr "Yes or no"
+
+msgid "Una opción de varias"
+msgstr "One option of several"
+
+msgid "Fecha"
+msgstr "Date"
+
+msgid "Número"
+msgstr "Number"
+
+msgid "Hash de firma"
+msgstr "Signature hash"
+
+msgid "Anexos"
+msgstr "Addenda"
+
+msgid "Firma verificada"
+msgstr "Signature verified"
+
+msgid "La firma no verifica"
+msgstr "The signature does not verify"
+
+msgid "Firma sin comprobar"
+msgstr "Signature not checked"
+
+msgid "Propia"
+msgstr "Your own"
+
+msgid "Incluida"
+msgstr "Included"
+
+msgid "Anexo del {}"
+msgstr "Addendum from {}"
+
+msgid "{} (copia)"
+msgstr "{} (copy)"
+
+msgid "Falta contestar este campo para poder firmar."
+msgstr "This field must be answered before signing."
+
+msgid "Corrige este valor o bórralo antes de salir: así no se puede guardar."
+msgstr "Correct or delete this value before leaving: it can't be saved like this."
+
+msgid "La nota todavía está vacía."
+msgstr "The note is still empty."
+
+msgid "Esa nota ya está firmada: no se puede cambiar ni borrar."
+msgstr "That note is already signed: it can't be changed or deleted."
+
+msgid "Los anexos son para notas firmadas. Un borrador todavía se puede cambiar."
+msgstr "Addenda are for signed notes. A draft can still be changed."
+
+msgid "El anexo está vacío."
+msgstr "The addendum is empty."
+
+msgid "Las plantillas incluidas no se cambian. Haz una copia."
+msgstr "Included templates can't be changed. Make a copy."
+
 msgid "Falta el nombre de la plantilla."
 msgstr "The template needs a name."
 
@@ -928,5 +1209,65 @@ msgstr "In field {}, the minimum must be less than the maximum."
 msgid "La alerta del campo {} no es una de sus opciones."
 msgstr "The alert in field {} is not one of its options."
 
+msgid "En el campo {}, el mínimo, el máximo y las alertas deben ser números."
+msgstr "In field {}, the minimum, the maximum and the alerts must be numbers."
+
 msgid "Esa plantilla no es válida."
 msgstr "That template is not valid."
+
+msgid "Monali Lite se bloqueó con una fecha o un número a medias en una nota. Ese valor se perdió; lo demás está guardado."
+msgstr "Monali Lite locked with a half-written date or number in a note. That value was lost; everything else is saved."
+
+msgid "Monali Lite se bloqueó con una plantilla a medias. Lo que no habías guardado en ella se perdió."
+msgstr "Monali Lite locked with a half-written template. What you hadn't saved in it was lost."
+
+msgid "Se recuperó lo que estabas escribiendo la última vez. Todavía falta guardarlo."
+msgstr "What you were writing last time was recovered. It still needs to be saved."
+
+msgid "Nota firmada. Ya no se puede cambiar ni borrar."
+msgstr "Note signed. It can no longer be changed or deleted."
+
+msgid "Borrador descartado."
+msgstr "Draft discarded."
+
+msgid "Anexo agregado con la fecha de hoy."
+msgstr "Addendum added with today's date."
+
+msgid "Plantilla guardada. Las notas que ya escribiste conservan la versión con que se hicieron."
+msgstr "Template saved. The notes you already wrote keep the version they were made with."
+
+msgid "Las notas nuevas empezarán con esta plantilla."
+msgstr "New notes will start with this template."
+
+msgid "Plantilla archivada. Ya no se ofrece para notas nuevas."
+msgstr "Template archived. It is no longer offered for new notes."
+
+msgid "La plantilla se ofrece otra vez para notas nuevas."
+msgstr "The template is offered again for new notes."
+
+msgid "Texto a medias guardado"
+msgstr "Unfinished text saved"
+
+msgid "Nota firmada"
+msgstr "Note signed"
+
+msgid "Borrador de una nota descartado"
+msgstr "Note draft discarded"
+
+msgid "Anexo de una nota"
+msgstr "Addendum to a note"
+
+msgid "Plantilla nueva"
+msgstr "New template"
+
+msgid "Versión nueva de una plantilla"
+msgstr "New version of a template"
+
+msgid "Plantilla archivada, o de vuelta"
+msgstr "Template archived, or back in use"
+
+msgid "Plantilla para notas nuevas"
+msgstr "Template for new notes"
+
+msgid "Plantillas incluidas actualizadas"
+msgstr "Included templates updated"

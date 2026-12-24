@@ -17,12 +17,14 @@ pub mod expediente;
 pub mod identidad;
 pub mod llaves;
 pub mod markdown;
+pub mod notas;
 pub mod pacientes;
 pub mod pais;
 pub mod paquete;
 pub mod pdf;
 pub mod perfil;
 pub mod plantilla;
+pub mod plantillas;
 #[cfg(test)]
 mod pruebas;
 pub mod recuperacion;
@@ -72,6 +74,8 @@ pub enum Error {
     Cie(u64),
     /// Una plantilla que no es válida: por qué, y en cuál de sus campos (desde 1; 0, en ninguno en especial).
     Plantilla(&'static str, u32),
+    /// A una nota le falta este campo de su plantilla, o su valor no es válido.
+    Campo(String),
 }
 
 impl Error {
@@ -90,6 +94,7 @@ impl Error {
             Self::NoCoincide => "no_coincide",
             Self::Dato(campo) => campo,
             Self::Plantilla(codigo, _) => codigo,
+            Self::Campo(_) => "nota_campo",
             Self::NoEsta => "no_esta",
             Self::MasNueva => "mas_nueva",
             Self::BaseAjena => "base_ajena",

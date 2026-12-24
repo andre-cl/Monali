@@ -4,16 +4,18 @@ use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
 use base64::prelude::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::Resultado;
 use crate::base::{Boveda, Cita, Entrada};
 use crate::cie::Catalogo;
 use crate::esquema::MIGRACIONES;
 use crate::llaves::{self, Costo};
+use crate::notas::{Borrador, Firma};
 use crate::pacientes::Paciente;
 use crate::pais::mx;
 use crate::perfil::Perfil;
+use crate::plantilla::Plantilla;
 use crate::secciones::{Contenido, Seccion};
 use crate::testigo::{Apunte, Testigo};
 
@@ -105,13 +107,28 @@ pub fn llena(dir: &Path) -> (Boveda, Paciente) {
     let b = crear(dir).unwrap();
     let p = b.guardar_paciente(&paciente()).unwrap();
     let expediente = b.nuevo_expediente(&[&p.uid]).unwrap();
-    b.guardar_nota(&expediente, NOTA).unwrap();
+    b.guardar_nota(&en_narrativa(&b, &expediente, &json!({ "nota": NOTA }))).unwrap();
     b.agendar(&Cita { paciente: p.uid.clone(), inicio: INICIO, fin: INICIO + 3000 }).unwrap();
     (b, p)
 }
 
-/// A `llena` le agrega algo de cada cosa que se guarda: las secciones con dos versiones, un expediente de
-/// familia, alguien archivado, alguien bloqueado y la CIE-10. Devuelve el expediente individual.
+/// Una plantilla propia con un campo de cada tipo, casi todos con alerta.
+pub fn propia() -> Plantilla {
+    let opciones = json!([{ "valor": "calma", "etiqueta": "Serenísima" }, { "valor": "crisis", "etiqueta": "Zafarrancho" }]);
+    serde_json::from_value(json!({ "clave": "", "nombre": "Bitácora onírica", "campos": [
+        { "id": "relato", "tipo": "texto_enriquecido", "etiqueta": "Relato nocturno", "obligatorio": true },
+        { "id": "titulo", "tipo": "texto_corto", "etiqueta": "Título breve", "ayuda": "Sin nombres propios" },
+        { "id": "animo", "tipo": "escala", "etiqueta": "Ánimo", "min": 0, "max": 10, "alerta": { "a_lo_mas": 2 } },
+        { "id": "riesgo", "tipo": "si_no", "etiqueta": "Riesgo", "alerta": { "igual": true } },
+        { "id": "clima", "tipo": "seleccion", "etiqueta": "Clima", "opciones": opciones, "alerta": { "igual": "crisis" } },
+        { "id": "cuando", "tipo": "fecha", "etiqueta": "Cuándo" },
+        { "id": "horas", "tipo": "numero", "etiqueta": "Horas", "alerta": { "a_lo_mas": 4.5 } },
+    ]}))
+    .unwrap()
+}
+
+/// A `llena` le agrega algo de cada cosa que se guarda: las secciones con dos versiones y una a medias, una
+/// plantilla propia con dos versiones, una nota firmada con ella y con un anexo, un expediente de familia, alguien archivado, alguien bloqueado y la CIE-10. Devuelve el expediente individual.
 pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
     b.guardar_paciente(&Paciente { uid: p.uid.clone(), ..completo() }).unwrap();
     let expediente = b.ver_paciente(&p.uid).unwrap().remove(0).uid;
@@ -126,6 +143,26 @@ pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
         .unwrap();
         b.guardar_seccion(&expediente, s, &Contenido { texto: texto.into(), diagnosticos }).unwrap();
     }
+    let a_medias = Contenido { texto: "Trastabillando entre sueños".into(), ..Default::default() };
+    b.guardar_borrador(&expediente, Seccion::Historia, &a_medias).unwrap();
+    let mut plantilla = propia();
+    let primera = b.guardar_plantilla(None, plantilla.clone()).unwrap();
+    plantilla.nombre = "Bitácora onírica renovada".into();
+    b.guardar_plantilla(Some(&primera.uid), plantilla).unwrap();
+    let campos = json!({
+        "relato": "Voló sobre un **archipiélago**", "titulo": "Vuelo", "animo": 2, "riesgo": true,
+        "clima": "crisis", "cuando": "2026-02-28", "horas": 4.5,
+    });
+    let nota = Borrador {
+        uid: None,
+        expediente: &expediente,
+        plantilla: &primera.uid,
+        version: 1,
+        campos: campos.as_object().unwrap(),
+    };
+    let firmada = b.firmar_nota(&nota).unwrap();
+    b.anexar(&firmada, "Olvidó mencionar el crepúsculo").unwrap();
+    b.guardar_borrador_anexo(&firmada, "Vislumbra otro anexo").unwrap();
     let otro = |nombres: &str| {
         let p = Paciente { nombres: nombres.into(), apellidos: "Quetzalli".into(), ..paciente() };
         b.guardar_paciente(&p).unwrap()
@@ -138,9 +175,47 @@ pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
     expediente
 }
 
+/// Escribe el borrador de un expediente, en la plantilla narrativa. Si ya había una nota, la reescribe.
+pub fn escribir_nota(b: &Boveda, expediente: &str, texto: &str) -> Resultado<String> {
+    let campos = json!({ "nota": texto });
+    let nota = b.notas(expediente)?.into_iter().next();
+    b.guardar_nota(&Borrador { uid: nota.as_ref().map(|n| &*n.uid), ..en_narrativa(b, expediente, &campos) })
+}
+
+/// Una nota nueva con estos campos de la narrativa.
+pub fn en_narrativa<'a>(b: &Boveda, expediente: &'a str, campos: &'a Value) -> Borrador<'a> {
+    let narrativa = b.plantillas().unwrap().into_iter().find(|v| v.plantilla.clave == "narrativa").unwrap();
+    let campos = campos.as_object().unwrap();
+    Borrador { uid: None, expediente, plantilla: narrativa.uid.leak(), version: narrativa.numero, campos }
+}
+
+/// Lo que dice la nota narrativa de un expediente; vacío, si no tiene.
+pub fn texto_de(b: &Boveda, expediente: &str) -> String {
+    let notas = b.notas(expediente).unwrap();
+    let mut campos = notas.iter().map(|n| &n.contenido.as_ref().unwrap().campos);
+    campos.find_map(|c| c.get("nota")?.as_str()).unwrap_or_default().to_owned()
+}
+
 /// La nota del primer expediente de un paciente.
 pub fn nota_de(b: &Boveda, paciente: &str) -> String {
-    b.nota(&b.ver_paciente(paciente).unwrap()[0].uid).unwrap()
+    texto_de(b, &b.ver_paciente(paciente).unwrap()[0].uid)
+}
+
+/// Lo que `con_todo` dejó de notas y plantillas sigue completo.
+pub fn revisar_notas(b: &Boveda, expediente: &str) {
+    let notas = b.notas(expediente).unwrap();
+    let nota = notas.iter().find(|n| n.firmada.is_some()).unwrap();
+    assert_eq!(nota.firmada.unwrap().1, Firma::Verifica);
+    let contenido = nota.contenido.as_ref().unwrap();
+    assert_eq!(contenido.campos["relato"], "Voló sobre un **archipiélago**");
+    assert_eq!(contenido.alertas, ["animo", "riesgo", "clima", "horas"]);
+    assert_eq!(nota.anexos[0].texto.as_deref(), Some("Olvidó mencionar el crepúsculo"));
+    assert_eq!(b.plantilla(&nota.plantilla, nota.version).unwrap().plantilla.nombre, "Bitácora onírica");
+    let ultima = b.plantillas().unwrap().pop().unwrap();
+    assert_eq!((ultima.numero, ultima.plantilla.nombre.as_str()), (2, Some("Bitácora onírica renovada")));
+    assert_eq!(b.borrador_anexo(&nota.uid).unwrap().as_deref(), Some("Vislumbra otro anexo"));
+    let a_medias = b.borrador(expediente, Seccion::Historia).unwrap().unwrap();
+    assert_eq!(a_medias.texto, "Trastabillando entre sueños");
 }
 
 /// Un llavero de mentira en una carpeta: ninguna prueba toca el de este equipo.
@@ -265,6 +340,16 @@ pub fn nada_legible(dir: &Path) {
         "1712535455",
         "F41.1",
         "Zozobra",
+        "Trastabillando",
+        "bitacora_onirica",
+        "onírica",
+        "Relato nocturno",
+        "Sin nombres propios",
+        "Zafarrancho",
+        "archipi",
+        "2026-02-28",
+        "crepúsculo",
+        "Vislumbra",
     ] {
         secretos.push(texto.as_bytes());
     }

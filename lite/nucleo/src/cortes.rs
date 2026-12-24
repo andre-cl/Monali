@@ -10,7 +10,9 @@ use std::rc::Rc;
 use crate::base::{Boveda, Entrada, existe};
 use crate::bitacora::{Accion, Estado};
 use crate::esquema::MIGRACIONES;
+use crate::notas::Firma;
 use crate::pruebas::*;
+use crate::secciones::{Contenido, Seccion};
 use crate::{Error, Resultado, esquema, respaldo};
 
 const NUEVO: [u8; 32] = [9; 32];
@@ -103,9 +105,29 @@ const CASOS: [Caso; 10] = [
         accion: |dir| {
             let b = abre(&datos(dir), CLAVE)?;
             let p = b.pacientes()?.remove(0);
-            b.guardar_nota(&b.ver_paciente(&p.uid)?[0].uid, NOTA)
+            let e = b.ver_paciente(&p.uid)?.remove(0).uid;
+            escribir_nota(&b, &e, NOTA)?;
+            let a_medias = Contenido { texto: "Trastabillando".into(), ..Default::default() };
+            b.guardar_borrador(&e, Seccion::Historia, &a_medias)?;
+            b.guardar_seccion(&e, Seccion::Historia, &a_medias)?;
+            let campos = serde_json::json!({ "nota": NOTA, "riesgo_suicida": true });
+            let firmada = b.firmar_nota(&en_narrativa(&b, &e, &campos))?;
+            b.anexar(&firmada, "crepúsculo")?;
+            b.guardar_plantilla(None, propia()).map(drop)
         },
-        comprobar: |dir| sana(&abre(&datos(dir), CLAVE).unwrap()),
+        // Cada cosa quedó completa o no quedó: ni una nota sin firma, ni una sección sin guardar ni apartada.
+        comprobar: |dir| {
+            let b = abre(&datos(dir), CLAVE).unwrap();
+            sana(&b);
+            let e = b.ver_paciente(&b.pacientes().unwrap()[0].uid).unwrap().remove(0).uid;
+            let notas = b.notas(&e).unwrap();
+            assert!(notas.iter().all(|n| n.contenido.is_some()));
+            assert!(notas.iter().filter_map(|n| n.firmada).all(|(_, firma)| firma == Firma::Verifica));
+            let hay = notas.iter().any(|n| n.firmada.is_some());
+            let guardada = !b.versiones(&e, Seccion::Historia).unwrap().is_empty();
+            assert!(guardada || !hay, "se escriben en orden");
+            assert!(!(guardada && b.borrador(&e, Seccion::Historia).unwrap().is_some()));
+        },
     },
     Caso {
         nombre: "atestiguar",

@@ -71,11 +71,14 @@ pub struct Ajustes {
     pub automatico: bool,
     /// Cuántos respaldos se quedan en la carpeta.
     pub conservar: u32,
+    /// Con cuál empieza una nota nueva; vacía, la primera incluida.
+    #[serde(default)]
+    pub plantilla: String,
 }
 
 impl Default for Ajustes {
     fn default() -> Self {
-        Self { bloqueo: 5, carpeta: None, automatico: true, conservar: 14 }
+        Self { bloqueo: 5, carpeta: None, automatico: true, conservar: 14, plantilla: String::new() }
     }
 }
 

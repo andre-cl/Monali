@@ -321,8 +321,8 @@ mod tests {
     use crate::bitacora::Estado;
     use crate::perfil::Ajustes;
     use crate::pruebas::{
-        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, codigo, contiene, crear as nueva, llena,
-        mudo, nada_legible, nota_de,
+        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, codigo, con_todo, contiene, crear as nueva,
+        escribir_nota, llena, mudo, nada_legible, nota_de, revisar_notas,
     };
 
     fn restaurar(archivo: &Path, dir: &Path, con: Entrada<'_>) -> Resultado<Boveda> {
@@ -384,6 +384,22 @@ mod tests {
     }
 
     #[test]
+    fn un_respaldo_conserva_notas_firmas_anexos_borradores_y_plantillas() {
+        let (dir, usb, otro) =
+            (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        let (b, p) = llena(dir.path());
+        let expediente = con_todo(&b, &p);
+        let hasta = b.eventos(&Default::default(), 1).unwrap()[0].id;
+        let antes = volcado(&b, hasta);
+        let ruta = crear(&b, usb.path(), 5).unwrap();
+        nada_legible(usb.path());
+        let r = restaurar(&ruta, otro.path(), Entrada::Clave(CLAVE)).unwrap();
+        assert_eq!(volcado(&r, hasta), antes);
+        revisar_notas(&r, &expediente);
+        nada_legible(otro.path());
+    }
+
+    #[test]
     fn el_respaldo_es_ilegible_tambien_los_horarios() {
         let (dir, usb) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         let (b, p) = llena(dir.path());
@@ -406,7 +422,7 @@ mod tests {
             (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         let (b, p) = llena(dir.path());
         let larga = "ñandú ".repeat(60_000);
-        b.guardar_nota(&b.ver_paciente(&p.uid).unwrap()[0].uid, &larga).unwrap();
+        escribir_nota(&b, &b.ver_paciente(&p.uid).unwrap()[0].uid, &larga).unwrap();
         let ruta = crear(&b, usb.path(), 5).unwrap();
         assert!(fs::metadata(&ruta).unwrap().len() > 3 * TROZO as u64);
         let r = restaurar(&ruta, otro.path(), Entrada::Clave(CLAVE)).unwrap();

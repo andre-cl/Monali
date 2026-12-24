@@ -1,5 +1,5 @@
 import { CheckBox } from "std-widgets.slint";
-import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Lista, Renglones } from "piezas.slint";
+import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Lista, Renglones, Descartar } from "piezas.slint";
 import { Datos, Acciones, Pantalla, Seccion, Ficha, Fila } from "datos.slint";
 import { Textos } from "textos.slint";
 
@@ -103,19 +103,7 @@ export component Formulario inherits VerticalLayout {
     spacing: 14px;
     Titulo { text: Datos.paciente == "" ? @tr("Nuevo paciente") : @tr("Editar datos"); vertical-stretch: 0; }
     if Datos.error != "" || Datos.aviso != "": Avisos { }
-    if Datos.descartar: VerticalLayout {
-        spacing: 16px;
-        vertical-stretch: 1;
-        alignment: start;
-        Text { text: @tr("Hay cambios sin guardar. Si sales, se pierden."); font-weight: 700; wrap: word-wrap; accessible-live-region: assertive; }
-        HorizontalLayout {
-            spacing: 12px;
-            alignment: start;
-            seguir := Boton { texto: @tr("Seguir escribiendo"); pulsado => { Acciones.seguir-escribiendo(); } }
-            Boton { texto: @tr("Descartar cambios"); peligro: true; pulsado => { Acciones.descartar(); } }
-        }
-        init => { seguir.focus(); }
-    }
+    if Datos.descartar: Descartar { }
     if !Datos.descartar && Datos.parecidos.length == 0: Datos-a-escribir { vertical-stretch: 1; }
     if !Datos.descartar && Datos.parecidos.length > 0: VerticalLayout {
         spacing: 16px;
