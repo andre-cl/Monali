@@ -125,7 +125,7 @@ function reunido(): Reunido {
   const link = remoteKeypair(v2, uid(60)).publicKey
   const idRemoto = remoteKeyId(id2, uid(60))
 
-  const base = { responsable: 1, responsable_nombre: 'Mariana Sintética', rotacion_pendiente: false, creado: FECHA, acceso: [1], llaves: [] }
+  const base = { responsable: 1, rotacion_pendiente: false, creado: FECHA, acceso: [1], llaves: [] }
   const seccion = (llave: Uint8Array, id: string, version: number) => ({
     ...encryptSection(llave, id, EXP, 'historia', version, { motivo: `Versión ${version}` }), autor: 1, fecha: FECHA,
   })
@@ -214,6 +214,31 @@ function revisar(bytes: Uint8Array) {
   return { manifest, capaA, publicas, abiertos }
 }
 
+/** Una sola nota, firmada y con un anexo, sin adjuntos: la firma la privada que Lite usa en su prueba. */
+function unaNota(): Reunido {
+  const privada = new Uint8Array(32).fill(5)
+  const publica = b64e(signPublic(privada))
+  const [EXP, NOTA] = [uid(3), uid(14)]
+  const [llave, id] = [randomKey(), recordKeyId(EXP, 1)]
+  const valores = { motivo: 'Durmió **mejor**', horas: 4.5 }
+  const s = encryptNote(llave, id, EXP, NOTA, 2, PLANTILLA, valores, { templateId: 7, templateVersion: 1, complete: true })
+  const nota: NoteOut = {
+    uid: NOTA, autor: 1, autor_nombre: 'Mariana Sintética', autor_cedula: '', ...s, firmada: true, fecha_firma: FECHA,
+    sha256: sodium.to_hex(sodium.crypto_hash_sha256(b64d(s.sobre))), firma_autor: signNote(privada, EXP, NOTA, 2, s.sobre, []),
+    autor_firma_publica: publica, creada: FECHA, actualizada: FECHA, adjuntos: [],
+    anexos: [{ ...encryptAddendum(llave, id, EXP, NOTA, 'Aclaración sintética'), autor: 1, fecha: FECHA, adjuntos: [] }],
+  }
+  const exp: Expediente = {
+    uid: EXP, pacientes: [1], version_llave: 1, secciones: {}, historial: [], adjuntos: [], notas: [nota], pruebas: [], consentimientos: [], tareas: [],
+    responsable: 1, rotacion_pendiente: false, creado: FECHA, acceso: [1], llaves: [],
+  }
+  const capaA = {
+    pacientes: [], tipos: [], citas: [], pagos: [], gastos: [], salas: [], plantillas: [], yo: 1,
+    personas: [{ id: 1, nombre: 'Mariana Sintética', cedula: '', firma_publica: publica }],
+  }
+  return { uid: uid(98), capaA, sinLlave: 0, adjuntos: new Map(), plantillas: new Map(), expedientes: [{ exp, keys: new Map([[id, llave]]) }] }
+}
+
 beforeAll(() => ready)
 
 describe('paquetes entre Monali y Monali Lite', () => {
@@ -225,6 +250,31 @@ describe('paquetes entre Monali y Monali Lite', () => {
     expect(abiertos[0].notas.map((n) => n.firma)).toEqual(['ok', 'ok', 'sin'])
     expect(abiertos[0].adjuntos.map((a) => a.firma)).toEqual([true, true, true])
     if (process.env.MONALI_MUESTRA_LITE) writeFileSync(join(MUESTRAS, 'de-monali.monali'), bytes)
+  })
+
+  it('una nota que firma Monali, para que Lite la verifique', async () => {
+    const quien = { organizacion: 'Consultorio Sintético', nombre: 'Mariana Sintética' }
+    const bytes = new Uint8Array(await paquete(unaNota(), quien, FRASE, { ops: 1, mem: 8192 }).arrayBuffer())
+    const [{ notas }] = revisar(bytes).abiertos
+    expect(notas).toEqual([{ firma: 'ok', contenido: { campos: { motivo: 'Durmió **mejor**', horas: 4.5 }, alertas: ['horas'] }, anexos: ['Aclaración sintética'] }])
+    if (process.env.MONALI_MUESTRA_LITE) writeFileSync(join(MUESTRAS, 'nota-de-monali.monali'), bytes)
+  })
+
+  it('una nota firmada al usar Lite verifica en Monali, con su plantilla, sus alertas y su anexo', () => {
+    const { capaA, abiertos } = revisar(new Uint8Array(readFileSync(join(MUESTRAS, 'nota-de-lite.monali'))))
+    const [{ exp, notas }] = abiertos
+    const campos = {
+      relato: 'Voló sobre un **archipiélago**', titulo: 'Vuelo', animo: 2, riesgo: true, clima: 'crisis', cuando: '2026-02-28', horas: 4.5,
+    }
+    const alertas = ['animo', 'riesgo', 'clima', 'horas']
+    expect(notas).toEqual([{ firma: 'ok', contenido: { campos, alertas }, anexos: ['Olvidó mencionar el crepúsculo'] }])
+    const { fuente } = (capaA.plantillas as { fuente: string }[])[0]
+    expect(checkNote(JSON.parse(fuente) as TemplateDefinition, campos, true)).toEqual(alertas)
+    // En otro expediente, con otra revisión o con otro sobre, la misma firma no vale.
+    const [nota] = exp.notas
+    expect(noteSignatureStatus(nota, uid(77))).toBe('mala')
+    expect(noteSignatureStatus({ ...nota, rev: nota.rev + 1 }, exp.uid)).toBe('mala')
+    expect(noteSignatureStatus({ ...nota, sobre: nota.anexos[0].sobre }, exp.uid)).toBe('mala')
   })
 
   it('Monali abre el que escribió Lite: sobres, firmas y plantilla', () => {

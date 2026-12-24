@@ -335,10 +335,11 @@ mod tests {
     use std::process::{Command, Stdio};
 
     use super::*;
+    use crate::contenido::{self, Bytes};
     use crate::identidad::Identidad;
     use crate::llaves;
     use crate::pruebas::{
-        CLAVE, abre, archivos, codigo, en_narrativa, llena, nada_legible, propia, texto_de,
+        BARATO, CLAVE, abre, archivos, codigo, con_todo, en_narrativa, llena, nada_legible, propia, texto_de,
     };
     use crate::secciones::{self, Seccion};
 
@@ -583,6 +584,127 @@ mod tests {
             codigo(b.firmar_nota(&en_narrativa(&b, &e, &json!({ "nota": "x", "riesgo_suicida": false })))),
             "formato"
         );
+    }
+
+    const FRASE: &str = "muestra sintética sin datos reales";
+    /// La privada de quien firma en `nota-de-monali`, sintética como todo lo demás.
+    const PRIVADA: Llave = [5; 32];
+
+    fn muestra(nombre: &str) -> String {
+        format!("{}/tests/muestras/{nombre}.monali", env!("CARGO_MANIFEST_DIR"))
+    }
+
+    /// La nota de `con_todo`, firmada como la firma el programa, en un paquete que abre
+    /// `frontend/src/export/lite.test.ts` con el código de Monali. Con MONALI_MUESTRA_BASE=1 lo escribe
+    /// (`make lite-muestras`).
+    #[test]
+    fn muestra_de_una_nota_firmada_para_monali() {
+        let dir = tempfile::tempdir().unwrap();
+        let (b, p) = llena(dir.path());
+        let e = con_todo(&b, &p);
+        let nota = b.notas(&e).unwrap().into_iter().find(|n| n.firmada.is_some()).unwrap();
+        let (exp, llave) = b.llave_de(&e).unwrap();
+        let sobre = |sql: &str| b.con.query_row(sql, [&nota.uid], |f| f.get::<_, Vec<u8>>(0)).unwrap();
+        let b64 = |sql: &str| serde_json::to_value(Bytes(sobre(sql))).unwrap();
+        let fecha = "2026-11-20T18:00:00Z";
+        let publica = b64("SELECT publica FROM nota WHERE uid = ?");
+        let fuente = b.plantilla(&nota.plantilla, nota.version).unwrap().plantilla.a_fuente().unwrap();
+        let (_, firma) = nota.firmada.unwrap();
+        assert_eq!(firma, Firma::Verifica);
+        let expediente = json!({
+            "uid": e, "pacientes": [1], "creado": fecha, "secciones": {}, "historial": [], "adjuntos": [],
+            "llaves_abiertas": { (llave.key_id()): Bytes(llave.llave().to_vec()) },
+            "pruebas": [], "consentimientos": [], "tareas": [],
+            "notas": [{
+                "uid": nota.uid, "autor": 1, "plantilla": 7, "version_plantilla": 1, "rev": nota.rev,
+                "sobre": b64("SELECT sobre FROM nota WHERE uid = ?"), "con_alerta": nota.con_alerta,
+                "firmada": true, "fecha_firma": fecha, "sha256": llaves::hex(&sobre("SELECT sha256 FROM nota WHERE uid = ?")),
+                "firma_autor": b64("SELECT firma FROM nota WHERE uid = ?"), "autor_firma_publica": publica,
+                "creada": fecha, "actualizada": fecha, "adjuntos": [],
+                "anexos": [{
+                    "uid": nota.anexos[0].uid, "autor": 1, "fecha": fecha, "adjuntos": [],
+                    "sobre": b64("SELECT sobre FROM anexo WHERE nota = ?"),
+                }],
+            }],
+        });
+        let capa_a = json!({
+            "pacientes": [], "tipos": [], "citas": [], "pagos": [], "gastos": [], "salas": [], "yo": 1,
+            "personas": [{ "id": 1, "nombre": "Mariana Sintética", "firma_publica": publica }],
+            "plantillas": [{
+                "id": 11, "plantilla": 7, "clave": "bitacora_onirica", "tipo": "nota", "version": 1,
+                "propia": true, "fuente": fuente,
+            }],
+        });
+        let contenido = contenido::Contenido {
+            manifiesto: json!({ "app": "lite" }).as_object().unwrap().clone(),
+            capa_a: serde_json::from_value(capa_a).unwrap(),
+            expedientes: vec![serde_json::from_value(expediente).unwrap()],
+            adjuntos: Default::default(),
+            plantillas: Default::default(),
+            otras: Default::default(),
+        };
+        assert_eq!(exp.to_string(), e);
+        let paquete = contenido.escribir(FRASE, BARATO).unwrap();
+        if std::env::var_os("MONALI_MUESTRA_BASE").is_some() {
+            std::fs::write(muestra("nota-de-lite"), paquete).unwrap();
+        }
+    }
+
+    /// Al revés: una nota firmada con el código de Monali verifica aquí, con su lugar, su llave y su anexo.
+    #[test]
+    fn una_nota_firmada_en_monali_verifica_en_lite() {
+        let paquete = std::fs::read(muestra("nota-de-monali")).expect("falta la muestra: make lite-muestras");
+        let c = contenido::Contenido::leer(&paquete, FRASE).unwrap();
+        let (x, dir) = (&c.expedientes[0], tempfile::tempdir().unwrap());
+        let (n, llave) = (&x.notas[0], x.llave_de(&x.notas[0].sobre.0).unwrap().unwrap());
+        let (b, p) = llena(dir.path());
+        b.con.execute("UPDATE cuenta SET privada = ?", [b.cifrar(&PRIVADA, "user-private-key")]).unwrap();
+        let uid = x.uid.to_string();
+        let envuelta = b.cifrar(llave.llave(), &contexto_llave(&x.uid, 1));
+        let bytes = |b: &Option<Bytes>| b.as_ref().unwrap().0.clone();
+        let sha: Vec<u8> = {
+            let h = n.sha256.as_ref().unwrap();
+            (0..32).map(|i| u8::from_str_radix(&h[2 * i..2 * i + 2], 16).unwrap()).collect()
+        };
+        let campos = json!({});
+        let narrativa = en_narrativa(&b, &uid, &campos).plantilla;
+        b.con.execute("INSERT INTO expediente VALUES (?, 0)", [&uid]).unwrap();
+        b.con.execute("INSERT INTO integrante VALUES (?, ?)", [&uid, &p.uid]).unwrap();
+        b.con.execute("INSERT INTO llave_expediente VALUES (?, 1, ?)", params![uid, envuelta]).unwrap();
+        b.con
+            .execute(
+                "INSERT INTO nota VALUES (?, ?, ?, 1, ?, ?, ?, 0, 0, 1, ?, ?, ?)",
+                params![
+                    n.uid.to_string(),
+                    uid,
+                    narrativa,
+                    n.rev,
+                    n.sobre.0,
+                    n.con_alerta,
+                    sha,
+                    bytes(&n.firma_autor),
+                    bytes(&n.autor_firma_publica)
+                ],
+            )
+            .unwrap();
+        let a = &n.anexos[0];
+        b.con
+            .execute(
+                "INSERT INTO anexo VALUES (?, ?, 0, ?)",
+                params![a.uid.to_string(), n.uid.to_string(), a.sobre.0],
+            )
+            .unwrap();
+
+        let nota = b.notas(&uid).unwrap().remove(0);
+        assert_eq!(nota.firmada, Some((1, Firma::Verifica)));
+        let contenido = nota.contenido.unwrap();
+        assert_eq!(contenido.campos["motivo"], "Durmió **mejor**");
+        assert_eq!((contenido.alertas, nota.con_alerta), (vec!["horas".to_owned()], true));
+        assert_eq!(nota.anexos[0].texto.as_deref(), Some("Aclaración sintética"));
+        // Con otra cuenta no: la llave no es la suya.
+        let ajena = b.cifrar(Identidad::nueva().privada(), "user-private-key");
+        b.con.execute("UPDATE cuenta SET privada = ?", [ajena]).unwrap();
+        assert_eq!(firma(&b, &uid, &n.uid.to_string()), Firma::NoVerifica);
     }
 
     /// Lo que corre el proceso que se va a matar: escribe y espera. Suelto no hace nada.
