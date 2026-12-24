@@ -544,6 +544,8 @@ impl App {
                 perdido = "ficha_perdida";
             } else if crate::plantillas::plantilla_a_medias(d) {
                 perdido = "plantilla_perdida";
+            } else if crate::adjuntos::tarea_a_medias(d) {
+                perdido = "tarea_perdida";
             }
         });
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado

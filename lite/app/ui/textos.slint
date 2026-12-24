@@ -1,4 +1,4 @@
-import { Datos } from "datos.slint";
+import { Datos, Fila } from "datos.slint";
 
 // Los textos que necesita Rust. Todo lo visible vive en .slint para que se traduzca.
 export global Textos {
@@ -37,6 +37,8 @@ export global Textos {
     out property <[string]> conservar: ["5", "14", "30", "60"];
     // El orden es el de `SEXOS` en Rust.
     out property <[string]> sexos: [@tr("Sin especificar"), @tr("Femenino"), @tr("Masculino"), @tr("Otro")];
+    out property <string> elige-adjunto: @tr("Elige el archivo que quieres agregar");
+    out property <string> elige-copia: @tr("Elige dónde guardar la copia sin cifrar");
     out property <string> elige-cie: @tr("Elige el CSV de la CIE-10");
     // El orden es el de `GRUPOS` en Rust.
     out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Tareas"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
@@ -47,6 +49,18 @@ export global Textos {
         if estado == 1 { return @tr("Firma verificada"); }
         if estado == 2 { return @tr("La firma no verifica"); }
         return @tr("Firma sin comprobar");
+    }
+
+    public pure function adjuntos(cuantos: int) -> string { return cuantos == 0 ? @tr("Adjuntos") : @tr("Adjuntos ({})", cuantos); }
+
+    // De qué es un adjunto: 0, del expediente; 1, de una nota; 2, de un anexo. + 4 si está archivado.
+    public pure function lugar(numero: int) -> string {
+        return (mod(numero, 4) == 1 ? " · " + @tr("De una nota") : mod(numero, 4) == 2 ? " · " + @tr("De un anexo") : "") + (mod(floor(numero / 4), 2) == 1 ? " · " + @tr("Archivado") : "");
+    }
+
+    // En el orden de `Estado` en Rust.
+    public pure function tarea(t: Fila) -> string {
+        return (mod(t.numero, 4) == 0 ? @tr("Pendiente") : mod(t.numero, 4) == 1 ? @tr("Hecha") : @tr("Cancelada")) + (t.detalle == "" ? "" : " · " + @tr("Fecha límite: {}", t.detalle));
     }
 
     // Propia + 2 × para notas nuevas + 4 × archivada.
@@ -120,11 +134,17 @@ export global Textos {
         if codigo == "suspension" { return @tr("Monali Lite se bloqueó porque la computadora se suspendió. Lo que escribiste está guardado."); }
         if codigo == "ficha_perdida" { return @tr("Monali Lite se bloqueó con la ficha de un paciente a medias. Lo que no habías guardado en ella se perdió."); }
         if codigo == "campo_perdido" { return @tr("Monali Lite se bloqueó con una fecha o un número a medias en una nota. Ese valor se perdió; lo demás está guardado."); }
+        if codigo == "tarea_perdida" { return @tr("Monali Lite se bloqueó con una tarea a medias. Lo que no habías agregado se perdió."); }
         if codigo == "plantilla_perdida" { return @tr("Monali Lite se bloqueó con una plantilla a medias. Lo que no habías guardado en ella se perdió."); }
         if codigo == "recuperado" { return @tr("Se recuperó lo que estabas escribiendo la última vez. Todavía falta guardarlo."); }
         if codigo == "firmada" { return @tr("Nota firmada. Ya no se puede cambiar ni borrar."); }
         if codigo == "descartada" { return @tr("Borrador descartado."); }
         if codigo == "anexo" { return @tr("Anexo agregado con la fecha de hoy."); }
+        if codigo == "adjunto" { return @tr("Adjunto cifrado y guardado."); }
+        if codigo == "adjunto_archivado" { return @tr("Adjunto archivado."); }
+        if codigo == "adjunto_quitado" { return @tr("Adjunto quitado."); }
+        if codigo == "copia" { return @tr("Copia guardada. Está sin cifrar: bórrala cuando ya no la necesites."); }
+        if codigo == "tarea" { return @tr("Tarea guardada."); }
         if codigo == "plantilla" { return @tr("Plantilla guardada. Las notas que ya escribiste conservan la versión con que se hicieron."); }
         if codigo == "plantilla_defecto" { return @tr("Las notas nuevas empezarán con esta plantilla."); }
         if codigo == "plantilla_archivada" { return @tr("Plantilla archivada. Ya no se ofrece para notas nuevas."); }

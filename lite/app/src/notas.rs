@@ -25,13 +25,15 @@ const INICIO: usize = 60;
 /// La nota que se está escribiendo.
 pub struct Abierta {
     /// `None`: todavía no se guarda ni una vez.
-    uid: Option<String>,
+    pub uid: Option<String>,
     version: Version,
     campos: Map<String, Value>,
     /// Lo tecleado que no es una fecha o un número de ese campo. No se puede guardar.
     malos: BTreeMap<String, String>,
     /// El campo que está a la vista.
     lugar: usize,
+    /// Cuántos lleva.
+    pub adjuntos: i32,
 }
 
 impl Abierta {
@@ -53,7 +55,7 @@ impl Abierta {
         !self.malos.is_empty()
     }
 
-    fn borrador<'a>(&'a self, expediente: &'a str) -> Borrador<'a> {
+    pub fn borrador<'a>(&'a self, expediente: &'a str) -> Borrador<'a> {
         Borrador {
             uid: self.uid.as_deref(),
             expediente,
@@ -390,6 +392,7 @@ impl Sesion {
         datos.set_solo_lectura(false);
         datos.set_anexando(false);
         datos.set_guardado(true);
+        Self::cerrar_adjuntos(datos);
         for texto in [
             Datos::set_nota,
             Datos::set_escrito,
@@ -434,6 +437,7 @@ impl App {
         self.con_textos(|t, datos, s| {
             s.cerrar_nota(datos);
             datos.set_nota_titulo(nombre_de(t, &abierta.version.plantilla).into());
+            datos.set_adjuntos_nota(abierta.adjuntos);
             s.nota = Some(abierta);
             s.mostrar_campo(t, datos);
             datos.set_aviso("".into());
@@ -451,7 +455,7 @@ impl App {
         });
         if let Some(version) = version {
             let (campos, malos) = Default::default();
-            self.escribir_en(Abierta { uid: None, version, campos, malos, lugar: 0 });
+            self.escribir_en(Abierta { uid: None, version, campos, malos, lugar: 0, adjuntos: 0 });
         }
     }
 
@@ -469,6 +473,7 @@ impl App {
                     campos,
                     malos: BTreeMap::new(),
                     lugar: 0,
+                    adjuntos: nota.adjuntos.len() as i32,
                 });
                 return Ok(());
             }
@@ -485,8 +490,12 @@ impl App {
             datos.set_solo_lectura(true);
             // Un anexo que se quedó a medias.
             let a_medias = if nota.firmada.is_some() { s.boveda.borrador_anexo(uid)? } else { None };
-            datos.set_anexando(a_medias.is_some());
-            datos.set_aviso(if a_medias.is_some() { "recuperado" } else { "" }.into());
+            let anexando = a_medias.is_some() || !nota.por_anexar.is_empty();
+            let de_anexos: usize = nota.anexos.iter().map(|a| a.adjuntos.len()).sum();
+            datos.set_adjuntos_nota((nota.adjuntos.len() + de_anexos) as i32);
+            datos.set_adjuntos_anexo(nota.por_anexar.len() as i32);
+            datos.set_anexando(anexando);
+            datos.set_aviso(if anexando { "recuperado" } else { "" }.into());
             datos.set_anexo(a_medias.unwrap_or_default().into());
             datos.set_vista_notas(VistaNotas::Leer);
             s.leida = Some((nota, version.plantilla));
@@ -654,7 +663,7 @@ impl App {
             let version = s.boveda.plantillas()?.into_iter().find(|v| v.uid == uid).ok_or(Error::NoEsta)?;
             let Some(n) = &s.nota else { return Ok(()) };
             let (campos, malos) = Default::default();
-            let nota = Abierta { uid: n.uid.clone(), version, campos, malos, lugar: 0 };
+            let nota = Abierta { uid: n.uid.clone(), version, campos, malos, lugar: 0, adjuntos: n.adjuntos };
             if let (Some(_), Some(e)) = (&nota.uid, &s.expediente) {
                 s.boveda.guardar_nota(&nota.borrador(&e.uid))?;
             }
@@ -696,11 +705,13 @@ impl App {
     fn cancelar_anexo(&self) {
         self.con(|datos, s| {
             if let Some((n, _)) = &s.leida {
-                s.boveda.guardar_borrador_anexo(&n.uid, "")?;
+                s.boveda.descartar_anexo(&n.uid)?;
             }
             s.pendiente = false;
             datos.set_guardado(true);
             datos.set_anexo("".into());
+            datos.set_adjuntos_anexo(0);
+            datos.set_confirmar(Confirmar::Nada);
             datos.set_anexando(false);
             datos.set_aviso("".into());
             Ok(())

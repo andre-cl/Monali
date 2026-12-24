@@ -16,10 +16,10 @@ export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pac
 export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
 
 // Las del expediente.
-export enum Pestana { notas, historia, diagnosticos, medicacion, contactos, siguiente }
+export enum Pestana { notas, historia, diagnosticos, medicacion, contactos, siguiente, adjuntos, tareas }
 
-export enum VistaNotas { lista, escribir, elegir, leer }
-export enum Confirmar { nada, firmar, descartar, cambiar }
+export enum VistaNotas { lista, escribir, elegir, leer, adjuntos }
+export enum Confirmar { nada, firmar, descartar, cambiar, olvidar, quitar }
 // Cómo se contesta un campo: con el editor, en un renglón o eligiendo.
 export enum Clase { formato, renglon, opciones }
 export struct Pregunta { clase: Clase, etiqueta: string, ayuda: string, pista: string, obligatoria: bool }
@@ -102,6 +102,18 @@ export global Datos {
     in property <bool> nota-abre;
     in-out property <bool> anexando;
     in-out property <string> anexo;
+    in property <int> adjuntos-nota; // cuántos lleva la que está abierta
+    in property <int> adjuntos-anexo; // y el anexo que se está escribiendo
+    // Los del expediente o los de la nota abierta. `numero`: de qué son, un lugar en `Textos.lugar`, + 4 si está
+    // archivado, + 8 si se puede archivar o quitar.
+    in property <[Fila]> adjuntos;
+    in property <Fila> adjunto; // el que está a la vista; sin `uid`, la lista
+    in property <bool> puede-adjuntar;
+    // `numero`: su estado, un lugar en `Textos.tarea`; + 4 si no abre. `alerta`: ya se venció.
+    in property <[Fila]> tareas;
+    in property <Fila> tarea; // la que está a la vista; sin `uid`, la lista
+    in-out property <string> tarea-nueva;
+    in-out property <string> tarea-fecha;
     // Las plantillas. `numero` en la lista: propia + 2 × por defecto + 4 × archivada.
     in property <VistaPlantillas> vista-plantillas;
     in property <[Fila]> plantillas;
@@ -213,6 +225,15 @@ export global Acciones {
     callback cambiar-plantilla(string);
     callback agregar-anexo();
     callback cancelar-anexo();
+    callback ver-adjuntos();
+    callback cerrar-adjuntos();
+    callback elegir-adjunto(string); // vacío: de vuelta a la lista
+    callback elegir-archivo();
+    callback guardar-copia();
+    callback quitar-adjunto();
+    callback elegir-tarea(string); // vacío: de vuelta a la lista
+    callback agregar-tarea();
+    callback cambiar-tarea(int);
     callback abrir-plantilla(string);
     callback nueva-plantilla();
     callback editar-plantilla(bool); // `true`: una copia

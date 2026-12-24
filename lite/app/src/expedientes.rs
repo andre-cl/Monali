@@ -86,7 +86,7 @@ fn paciente(uid: String, f: &Ficha) -> Resultado<Paciente> {
 
 fn de_la_pestana(p: Pestana) -> Option<Seccion> {
     match p {
-        Pestana::Notas => None,
+        Pestana::Notas | Pestana::Adjuntos | Pestana::Tareas => None,
         Pestana::Historia => Some(Seccion::Historia),
         Pestana::Diagnosticos => Some(Seccion::Diagnosticos),
         Pestana::Medicacion => Some(Seccion::Medicacion),
@@ -437,6 +437,8 @@ impl App {
             let (expediente, secciones) = s.boveda.ver_expediente(uid)?;
             let nombres: Vec<_> = expediente.pacientes.iter().map(|p| s.nombre_de(p)).collect();
             datos.set_de_quien(nombres.join(", ").into());
+            datos.set_tarea_nueva("".into());
+            datos.set_tarea_fecha("".into());
             (s.expediente, s.secciones) = (Some(expediente), secciones);
             Ok(())
         });
@@ -464,10 +466,12 @@ impl App {
             datos.set_pestana(pestana);
             s.mostrar_seccion(datos)
         });
-        if pestana == Pestana::Notas {
-            self.ver_notas();
-        } else if a_medias {
-            self.editar_seccion();
+        match pestana {
+            Pestana::Notas => self.ver_notas(),
+            Pestana::Adjuntos => self.ver_adjuntos(),
+            Pestana::Tareas => self.ver_tareas(),
+            _ if a_medias => self.editar_seccion(),
+            _ => {}
         }
     }
 
@@ -604,6 +608,8 @@ impl App {
             Datos::set_campos,
             Datos::set_plantillas,
             Datos::set_plantilla_campos,
+            Datos::set_adjuntos,
+            Datos::set_tareas,
         ] {
             renglones(&datos, ModelRc::default());
         }
@@ -624,11 +630,15 @@ impl App {
             Datos::set_guardado_a,
             Datos::set_plantilla_nombre,
             Datos::set_plantilla_descripcion,
+            Datos::set_tarea_nueva,
+            Datos::set_tarea_fecha,
         ] {
             texto(&datos, "".into());
         }
         datos.set_ficha(Ficha::default());
         datos.set_borrador(Ficha::default());
+        datos.set_adjunto(Fila::default());
+        datos.set_tarea(Fila::default());
         datos.set_pregunta(Pregunta::default());
         datos.set_opciones(ModelRc::default());
         datos.set_vista_notas(VistaNotas::Lista);
@@ -668,6 +678,7 @@ pub fn sesion(boveda: Boveda) -> Resultado<Sesion> {
         hallados: vec![],
         cie10: None,
         notas: vec![],
+        tareas: vec![],
         nota: None,
         leida: None,
         vista: None,

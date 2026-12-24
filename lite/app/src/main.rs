@@ -1,6 +1,7 @@
 //! Ventana de Monali Lite. Aquí solo se conecta la interfaz con `monali-nucleo`.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod adjuntos;
 mod cuenta;
 mod expedientes;
 mod lienzo;
@@ -51,6 +52,8 @@ struct Sesion {
     nota: Option<notas::Abierta>,
     /// La que solo se puede leer.
     leida: Option<(monali_nucleo::notas::Nota, monali_nucleo::plantilla::Plantilla)>,
+    /// Las del expediente abierto.
+    tareas: Vec<monali_nucleo::tareas::Tarea>,
     /// La plantilla que se está viendo.
     vista: Option<monali_nucleo::plantillas::Version>,
     molde: Option<plantillas::Molde>,
@@ -396,6 +399,7 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
     cuenta::conectar(&acciones, &app);
     expedientes::conectar(&acciones, &app);
     notas::conectar(&acciones, &app);
+    adjuntos::conectar(&acciones, &app);
     plantillas::conectar(&acciones, &app);
     al!(on_ejemplo, |app| {
         app.con(|_, s| {

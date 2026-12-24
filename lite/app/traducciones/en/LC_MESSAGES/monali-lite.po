@@ -948,9 +948,6 @@ msgstr "Yes, sign"
 msgid "Descartar el borrador"
 msgstr "Discard the draft"
 
-msgid "Se borra esta nota con todo lo que lleva escrito. No se puede recuperar."
-msgstr "This note and everything written in it will be deleted. It can't be recovered."
-
 msgid "Sí, descartar"
 msgstr "Yes, discard"
 
@@ -1272,8 +1269,116 @@ msgstr "Template for new notes"
 msgid "Plantillas incluidas actualizadas"
 msgstr "Included templates updated"
 
+msgid "Adjuntos del anexo nuevo"
+msgstr "Attachments of the new addendum"
+
+msgid "Adjuntos de la nota"
+msgstr "Attachments of this note"
+
+msgid "Todavía no hay adjuntos."
+msgstr "No attachments yet."
+
+msgid "Adjuntos"
+msgstr "Attachments"
+
+msgid "Adjuntos ({})"
+msgstr "Attachments ({})"
+
+msgid "PDF, JPEG o PNG de hasta 10 MB. Se guarda una copia cifrada; el archivo original se queda sin cifrar donde está."
+msgstr "PDF, JPEG or PNG up to 10 MB. An encrypted copy is stored; the original file stays unencrypted where it is."
+
+msgid "Agregar un archivo"
+msgstr "Add a file"
+
+msgid "Volver a la nota"
+msgstr "Back to the note"
+
+msgid "La copia que guardes queda sin cifrar: la puede abrir quien use esa carpeta. Bórrala cuando ya no la necesites."
+msgstr "The copy you save is not encrypted: anyone who uses that folder can open it. Delete it when you no longer need it."
+
+msgid "Guardar una copia sin cifrar"
+msgstr "Save an unencrypted copy"
+
+msgid "Volver a la lista"
+msgstr "Back to the list"
+
+msgid "Quitar «{}»"
+msgstr "Remove “{}”"
+
+msgid "Archivar «{}»"
+msgstr "Archive “{}”"
+
+msgid "Se borra de Monali Lite y no se puede recuperar. El archivo original, si lo conservas, no se toca."
+msgstr "It is deleted from Monali Lite and cannot be recovered. The original file, if you kept it, is not touched."
+
+msgid "Se sigue viendo en la lista, marcado como archivado, y se pueden guardar copias. No se puede deshacer."
+msgstr "It stays in the list, marked as archived, and copies can still be saved. This cannot be undone."
+
+msgid "Sí, quitar"
+msgstr "Yes, remove"
+
+msgid "Marcar como hecha"
+msgstr "Mark as done"
+
+msgid "Cancelar la tarea"
+msgstr "Cancel the task"
+
+msgid "Marcar como pendiente"
+msgstr "Mark as pending"
+
+msgid "Todavía no hay tareas."
+msgstr "No tasks yet."
+
+msgid "Tareas, por fecha límite"
+msgstr "Tasks, by due date"
+
 msgid "Tareas"
 msgstr "Tasks"
+
+msgid "Vencida"
+msgstr "Overdue"
+
+msgid "Tarea nueva: qué hay que hacer"
+msgstr "New task: what needs to be done"
+
+msgid "Fecha límite (día/mes/año)"
+msgstr "Due date (day/month/year)"
+
+msgid "Agregar tarea"
+msgstr "Add task"
+
+msgid "Se borra esta nota con todo lo que lleva escrito y sus adjuntos. No se puede recuperar."
+msgstr "This note is deleted with everything written in it and its attachments. It cannot be recovered."
+
+msgid "Descartar el anexo"
+msgstr "Discard the addendum"
+
+msgid "Se borra lo que escribiste y los adjuntos que le pusiste. No se puede recuperar."
+msgstr "What you wrote and the attachments you added are deleted. They cannot be recovered."
+
+msgid "Elige el archivo que quieres agregar"
+msgstr "Choose the file to add"
+
+msgid "Elige dónde guardar la copia sin cifrar"
+msgstr "Choose where to save the unencrypted copy"
+
+msgid "De una nota"
+msgstr "From a note"
+
+msgid "De un anexo"
+msgstr "From an addendum"
+
+msgid "Pendiente"
+msgstr "Pending"
+
+msgid "Hecha"
+msgstr "Done"
+
+msgid "Cancelada"
+msgstr "Canceled"
+
+msgid "Fecha límite: {}"
+msgstr "Due: {}"
 
 msgid "Ese archivo no es un PDF, un JPEG ni un PNG."
 msgstr "That file is not a PDF, a JPEG or a PNG."
@@ -1296,6 +1401,24 @@ msgstr "This attachment does not match its signature: someone changed it. No cop
 msgid "Escribe qué hay que hacer."
 msgstr "Write what needs to be done."
 
+msgid "Monali Lite se bloqueó con una tarea a medias. Lo que no habías agregado se perdió."
+msgstr "Monali Lite locked with an unfinished task. What you had not added was lost."
+
+msgid "Adjunto cifrado y guardado."
+msgstr "Attachment encrypted and saved."
+
+msgid "Adjunto archivado."
+msgstr "Attachment archived."
+
+msgid "Adjunto quitado."
+msgstr "Attachment removed."
+
+msgid "Copia guardada. Está sin cifrar: bórrala cuando ya no la necesites."
+msgstr "Copy saved. It is not encrypted: delete it when you no longer need it."
+
+msgid "Tarea guardada."
+msgstr "Task saved."
+
 msgid "Adjunto agregado"
 msgstr "Attachment added"
 
@@ -1313,3 +1436,6 @@ msgstr "Task saved"
 
 msgid "Consulta de las tareas"
 msgstr "Tasks viewed"
+
+msgid "Adjuntos, del más viejo al más nuevo"
+msgstr "Attachments, oldest first"

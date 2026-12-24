@@ -1,4 +1,4 @@
-import { Tema, Boton, Campo, AreaTexto, Aviso, Parrafo, Lista, Renglones } from "piezas.slint";
+import { Tema, Boton, Campo, AreaTexto, Aviso, Parrafo, Lista, Renglones, Seguro } from "piezas.slint";
 import { Editor } from "editor.slint";
 import { Datos, Acciones, Confirmar, Clase, VistaNotas } from "datos.slint";
 import { Textos } from "textos.slint";
@@ -120,26 +120,6 @@ component Pregunta inherits VerticalLayout {
     }
 }
 
-// Lo que no se puede deshacer se explica y se confirma.
-component Seguro inherits VerticalLayout {
-    in property <string> titulo;
-    in property <string> texto;
-    in property <string> si;
-    in property <bool> peligro: true;
-    callback aceptado();
-    spacing: 16px;
-    alignment: start;
-    Text { text: root.titulo; font-weight: 700; font-size: 22px; wrap: word-wrap; }
-    Text { text: root.texto; wrap: word-wrap; accessible-live-region: assertive; }
-    HorizontalLayout {
-        spacing: 12px;
-        alignment: start;
-        seguir := Boton { texto: @tr("Seguir escribiendo"); pulsado => { Datos.confirmar = Confirmar.nada; } }
-        Boton { texto: root.si; peligro: root.peligro; pulsado => { root.aceptado(); } }
-    }
-    init => { seguir.focus(); }
-}
-
 export component EscribirNota inherits VerticalLayout {
     in property <bool> angosta;
     spacing: 14px;
@@ -151,7 +131,7 @@ export component EscribirNota inherits VerticalLayout {
     }
     if Datos.confirmar == Confirmar.descartar: Seguro {
         titulo: @tr("Descartar el borrador");
-        texto: @tr("Se borra esta nota con todo lo que lleva escrito. No se puede recuperar.");
+        texto: @tr("Se borra esta nota con todo lo que lleva escrito y sus adjuntos. No se puede recuperar.");
         si: @tr("Sí, descartar");
         aceptado => { Acciones.descartar-nota(); }
     }
@@ -174,6 +154,7 @@ export component EscribirNota inherits VerticalLayout {
                 abierta: Datos.campo;
                 elegido(i) => { Acciones.elegir-campo(i.to-float()); }
             }
+            Boton { texto: Textos.adjuntos(Datos.adjuntos-nota); secundario: true; pulsado => { Acciones.ver-adjuntos(); } }
             Boton { texto: @tr("Cambiar plantilla"); secundario: true; pulsado => { Acciones.pedir-plantilla(false); } }
         }
         Pregunta { angosta: root.angosta; horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
@@ -216,9 +197,15 @@ export component LeerNota inherits VerticalLayout {
     spacing: 12px;
     if Datos.confirmar == Confirmar.descartar: Seguro {
         titulo: @tr("Descartar el borrador");
-        texto: @tr("Se borra esta nota con todo lo que lleva escrito. No se puede recuperar.");
+        texto: @tr("Se borra esta nota con todo lo que lleva escrito y sus adjuntos. No se puede recuperar.");
         si: @tr("Sí, descartar");
         aceptado => { Acciones.descartar-nota(); }
+    }
+    if Datos.confirmar == Confirmar.olvidar: Seguro {
+        titulo: @tr("Descartar el anexo");
+        texto: @tr("Se borra lo que escribiste y los adjuntos que le pusiste. No se puede recuperar.");
+        si: @tr("Sí, descartar");
+        aceptado => { Acciones.cancelar-anexo(); }
     }
     if Datos.confirmar == Confirmar.nada: VerticalLayout {
         spacing: 12px;
@@ -239,7 +226,13 @@ export component LeerNota inherits VerticalLayout {
                 spacing: 12px;
                 alignment: start;
                 Boton { texto: @tr("Agregar anexo"); pulsado => { Acciones.agregar-anexo(); } }
-                Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.cancelar-anexo(); } }
+                Boton { texto: Textos.adjuntos(Datos.adjuntos-anexo); secundario: true; pulsado => { Acciones.ver-adjuntos(); } }
+                Boton {
+                    texto: @tr("Cancelar");
+                    secundario: true;
+                    // Lo escrito se puede volver a teclear; los adjuntos ya no estarían.
+                    pulsado => { if Datos.adjuntos-anexo > 0 { Datos.confirmar = Confirmar.olvidar; } else { Acciones.cancelar-anexo(); } }
+                }
             }
             init => { anexo.focus(); }
         }
@@ -248,6 +241,7 @@ export component LeerNota inherits VerticalLayout {
             alignment: start;
             vertical-stretch: 0;
             if Datos.nota-estado > 0: Boton { texto: @tr("Escribir un anexo"); pulsado => { Datos.anexando = true; } }
+            if Datos.adjuntos-nota > 0: Boton { texto: Textos.adjuntos(Datos.adjuntos-nota); secundario: true; pulsado => { Acciones.ver-adjuntos(); } }
             if Datos.nota-abre: Boton { texto: @tr("Crear PDF"); secundario: true; pulsado => { Acciones.pdf(); } }
             if Datos.nota-estado == 0: Boton { texto: @tr("Descartar"); secundario: true; pulsado => { Datos.confirmar = Confirmar.descartar; } }
         }

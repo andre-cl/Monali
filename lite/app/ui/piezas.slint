@@ -4,7 +4,7 @@ import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Italic.ttf";
 import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-BoldItalic.ttf";
 import "../../../frontend/src/pdf/fuentes/Fraunces-SemiBold.ttf";
 import { ScrollView, ListView, ComboBox } from "std-widgets.slint";
-import { Datos, Acciones, Fila } from "datos.slint";
+import { Datos, Acciones, Fila, Confirmar } from "datos.slint";
 import { Textos } from "textos.slint";
 
 // Los colores y reglas de Monali: planos enteros, esquinas rectas, sin sombras.
@@ -46,11 +46,12 @@ export component Boton inherits Rectangle {
     in property <bool> peligro; // no se puede deshacer
     in property <bool> conmutador; // se queda puesto: anuncia si está activo
     in property <bool> activo;
+    in property <length> orilla: 20px; // a cada lado del texto
     callback pulsado();
 
     property <bool> encima: zona.has-hover;
     height: 44px;
-    min-width: letras.preferred-width + 40px;
+    min-width: letras.preferred-width + 2 * root.orilla;
     background: activo ? Tema.muro-activo : secundario ? (encima ? Tema.lavanda-fuerte : Tema.lavanda) : peligro ? Tema.error : (encima ? Tema.morado-fuerte : Tema.morado);
     accessible-role: button;
     accessible-label: root.texto;
@@ -194,6 +195,7 @@ export component Renglones inherits FocusScope {
     in property <string> etiqueta;
     in property <[Fila]> filas;
     in property <string> accion; // lo que hace elegir
+    in property <string> marca: @tr("Alerta"); // lo que dice un renglón con `alerta`
     in property <int> abierta: -1; // el renglón que está a la vista en otra parte de la pantalla
     callback elegido(string);
     // Lo que dice cada renglón. Se cambia donde hace falta traducirlo.
@@ -225,7 +227,7 @@ export component Renglones inherits FocusScope {
     changed filas => { root.ir(root.actual); }
     changed abierta => { root.ir(root.abierta); }
     pure function dice(f: Fila) -> string {
-        return root.nombre(f) + (f.alerta ? ", " + @tr("Alerta") : "") + ", " + root.detalle(f);
+        return root.nombre(f) + (f.alerta ? ", " + root.marca : "") + ", " + root.detalle(f);
     }
     key-pressed(e) => {
         if e.text == Key.DownArrow { root.ir(root.actual + 1); return accept; }
@@ -254,7 +256,7 @@ export component Renglones inherits FocusScope {
             background: zona.has-hover || self.marcado || root.abierta == i ? Tema.lavanda : transparent;
             accessible-role: list-item;
             accessible-label: root.nombre(f);
-            accessible-description: (f.alerta ? @tr("Alerta") + ", " : "") + root.detalle(f);
+            accessible-description: (f.alerta ? root.marca + ", " : "") + root.detalle(f);
             accessible-item-selected: root.abierta == i;
             accessible-item-index: i;
             accessible-action-default => { root.elegido(f.uid); }
@@ -271,7 +273,7 @@ export component Renglones inherits FocusScope {
                     if self.apilado: Text { x: 0px; y: 28px; width: 100%; text: root.detalle(f); font-size: Tema.chico; color: Tema.tinta-2; accessible-role: none; overflow: elide; }
                 }
                 if !root.angosta: Text { text: root.detalle(f); vertical-alignment: center; color: Tema.tinta-2; accessible-role: none; }
-                if f.alerta: Text { text: @tr("Alerta"); vertical-alignment: center; color: Tema.error; font-weight: 700; accessible-role: none; }
+                if f.alerta: Text { text: root.marca; vertical-alignment: center; color: Tema.error; font-weight: 700; accessible-role: none; }
                 if root.accion != "": Text { text: root.accion; vertical-alignment: center; color: Tema.morado-fuerte; font-weight: 700; accessible-role: none; }
             }
             Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
@@ -392,4 +394,25 @@ export component ClaveNueva inherits VerticalLayout {
         secreto: true;
         aceptado => { root.aceptado(); }
     }
+}
+
+// Lo que no se puede deshacer se explica y se confirma.
+export component Seguro inherits VerticalLayout {
+    in property <string> titulo;
+    in property <string> texto;
+    in property <string> si;
+    in property <string> no: @tr("Seguir escribiendo");
+    in property <bool> peligro: true;
+    callback aceptado();
+    spacing: 16px;
+    alignment: start;
+    Text { text: root.titulo; font-weight: 700; font-size: 22px; wrap: word-wrap; }
+    Text { text: root.texto; wrap: word-wrap; accessible-live-region: assertive; }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        seguir := Boton { texto: root.no; pulsado => { Datos.confirmar = Confirmar.nada; } }
+        Boton { texto: root.si; peligro: root.peligro; pulsado => { root.aceptado(); } }
+    }
+    init => { seguir.focus(); }
 }

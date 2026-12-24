@@ -55,6 +55,14 @@ avisos, IA opcional y respaldos cifrados.
     comprobar. Una nota firmada en Lite verifica en Monali, y al revés.
   - Las respuestas que la plantilla marca como alerta se ven en la lista de notas, en el expediente y en la
     ficha.
+- Monali Lite: adjuntos y tareas.
+  - Archivos PDF, JPEG y PNG de hasta 10 MB en el expediente, en una nota sin firmar o en el anexo que se está
+    escribiendo. Se reconocen por su contenido, y se guardan cifrados y firmados dentro de la base, también en
+    los respaldos.
+  - Al firmar la nota o agregar el anexo, sus adjuntos ya no se pueden cambiar, quitar ni aumentar. La firma de
+    la nota cubre los suyos, igual que en Monali. Los del expediente se archivan, y eso no se deshace.
+  - Guardar una copia avisa que queda sin cifrar. Si el adjunto no corresponde a su firma, no se entrega.
+  - Tareas con fecha límite, que se marcan como hechas o canceladas. Las vencidas se distinguen en la lista.
 - Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
   sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
   plantilla y paquetes `.monali`. Los paquetes todavía no se usan en la ventana. `make lite-muestras`

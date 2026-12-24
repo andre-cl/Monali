@@ -921,6 +921,233 @@ fn una_nota_del_borrador_a_los_anexos_con_puro_teclado() {
     std::fs::remove_dir_all(&c.0).unwrap();
 }
 
+/// Los diálogos del sistema no se prueban: `adjuntar` y `copiar` reciben lo que la persona elige en ellos.
+#[test]
+fn adjuntos_y_tareas_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("adjuntos");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    let archivo = |nombre: &str, datos: &str| {
+        let ruta = c.0.join(nombre);
+        std::fs::write(&ruta, datos).unwrap();
+        ruta
+    };
+    let estudio = |nombre: &str| archivo(nombre, &format!("%PDF-1.7 {nombre} parsimonioso"));
+    const LISTA: &str = "Adjuntos, del más viejo al más nuevo";
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let expediente = con_expediente(&app);
+    app.con(|_, s| {
+        let plantillas = s.boveda.plantillas()?;
+        s.boveda.usar_por_defecto(&plantillas.iter().find(|p| p.plantilla.clave == "narrativa").unwrap().uid)
+    });
+    acciones.invoke_expediente(expediente.as_str().into());
+
+    // En el expediente: lo que no se admite se dice y no deja nada.
+    oprimir(&v, "Adjuntos");
+    assert!(d.get_puede_adjuntar());
+    recorrer(&v, "adjuntos-vacio");
+    app.adjuntar(&archivo("programa.pdf", "MZ"));
+    dice("tipo_no_permitido", "");
+    app.adjuntar(&archivo("foto.png", "%PDF-"));
+    dice("extension_no_coincide", "");
+    recorrer(&v, "adjuntos-error");
+    app.adjuntar(&archivo("vacio.pdf", ""));
+    dice("adjunto_vacio", "");
+    let grande = archivo("grande.pdf", "%PDF-");
+    std::fs::File::options().write(true).open(&grande).unwrap().set_len((10 << 20) + 1).unwrap();
+    app.adjuntar(&grande);
+    dice("adjunto_grande", "");
+    app.adjuntar(&c.0.join("no está.pdf"));
+    dice("archivo", "");
+    assert_eq!(d.get_adjuntos().row_count(), 0);
+    app.adjuntar(&estudio("Electroencefalograma.pdf"));
+    dice("", "adjunto");
+    app.adjuntar(&estudio(&format!("Un nombre {}largo.pdf", "muy, muy ".repeat(12))));
+
+    // Una copia: primero avisa que queda sin cifrar.
+    oprimir(&v, LISTA);
+    assert_eq!(enfocado(&v).as_deref(), Some("Guardar una copia sin cifrar"));
+    recorrer(&v, "adjunto");
+    let abierto = app.abrir_adjunto().unwrap();
+    assert_eq!(abierto.nombre, "Electroencefalograma.pdf");
+    app.copiar(&abierto, &c.0.join("no hay/copia.pdf"));
+    dice("archivo", "");
+    let copia = c.0.join("copia.pdf");
+    app.copiar(&abierto, &copia);
+    dice("", "copia");
+    assert_eq!(std::fs::read_to_string(&copia).unwrap(), "%PDF-1.7 Electroencefalograma.pdf parsimonioso");
+    // Archivar pregunta, con el foco en no hacerlo.
+    oprimir(&v, "Archivar");
+    assert_eq!((d.get_confirmar(), enfocado(&v).as_deref()), (Confirmar::Quitar, Some("Cancelar")));
+    captura(&v, "adjunto-archivar-al-abrir");
+    pulsar(&v, Key::Return);
+    assert_eq!((d.get_confirmar(), d.get_adjuntos().row_data(0).unwrap().numero), (Confirmar::Nada, 8));
+    oprimir(&v, "Archivar");
+    recorrer(&v, "adjunto-archivar");
+    oprimir(&v, "Sí, archivar");
+    dice("", "adjunto_archivado");
+    assert_eq!(d.get_adjuntos().row_data(0).unwrap().numero, 4);
+    recorrer(&v, "adjuntos");
+    oprimir(&v, LISTA);
+    assert!(!controles(&v, "archivado").contains("Archivar"));
+    assert!(app.abrir_adjunto().is_some());
+    oprimir(&v, "Volver a la lista");
+    assert_eq!(enfocado(&v).as_deref(), Some(LISTA));
+
+    // En una nota nueva: agregarle uno la guarda; un archivo que no se admite, no.
+    oprimir(&v, "Notas");
+    oprimir(&v, "Nueva nota");
+    oprimir(&v, "Adjuntos");
+    assert_eq!(d.get_vista_notas(), VistaNotas::Adjuntos);
+    app.adjuntar(&archivo("programa.pdf", "MZ"));
+    oprimir(&v, "Volver a las notas");
+    assert_eq!(d.get_notas().row_count(), 0);
+    oprimir(&v, "Nueva nota");
+    escribir(&v, "Trajo un estudio");
+    oprimir(&v, "Adjuntos");
+    recorrer(&v, "nota-adjuntos-vacio");
+    app.adjuntar(&estudio("Polisomnografía.pdf"));
+    app.adjuntar(&estudio("Equivocado.pdf"));
+    dice("", "adjunto");
+    recorrer(&v, "nota-adjuntos");
+    ir(&v, LISTA);
+    pulsar(&v, Key::DownArrow);
+    pulsar(&v, Key::Return);
+    oprimir(&v, "Quitar");
+    recorrer(&v, "nota-adjunto-quitar");
+    oprimir(&v, "Cancelar");
+    oprimir(&v, "Quitar");
+    oprimir(&v, "Sí, quitar");
+    dice("", "adjunto_quitado");
+    assert_eq!(nombres(d.get_adjuntos()), ["Polisomnografía.pdf"]);
+    oprimir(&v, "Volver a la nota");
+    assert_eq!((d.get_vista_notas(), d.get_escrito().as_str()), (VistaNotas::Escribir, "Trajo un estudio"));
+    recorrer(&v, "nota-con-adjuntos");
+    // Desde la pestaña se ven los de las notas, pero no se archivan.
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Adjuntos");
+    let numeros: Vec<i32> = d.get_adjuntos().iter().map(|f| f.numero).collect();
+    assert_eq!(numeros, [4, 8, 1]);
+    oprimir(&v, "Notas");
+    oprimir(&v, "Notas, la más nueva primero");
+    assert_eq!(d.get_adjuntos_nota(), 1);
+
+    // Firmada: se ven y se copian, nada más.
+    oprimir(&v, "Siguiente");
+    pulsar(&v, Key::DownArrow);
+    oprimir(&v, "Firmar");
+    oprimir(&v, "Sí, firmar");
+    dice("", "firmada");
+    assert_eq!(d.get_nota_estado(), 1);
+    recorrer(&v, "nota-firmada-con-adjuntos");
+    oprimir(&v, "Adjuntos (1)");
+    assert!(!d.get_puede_adjuntar());
+    recorrer(&v, "nota-firmada-adjuntos");
+    oprimir(&v, LISTA);
+    assert!(!controles(&v, "firmado").contains("Quitar"));
+    assert!(app.abrir_adjunto().is_some());
+    oprimir(&v, "Volver a la lista");
+    oprimir(&v, "Volver a la nota");
+
+    // El anexo lleva los suyos desde antes de agregarse, y no se pierden al salir.
+    oprimir(&v, "Escribir un anexo");
+    escribir(&v, "Llegó la carta");
+    recorrer(&v, "nota-firmada-anexo");
+    oprimir(&v, "Adjuntos");
+    app.adjuntar(&estudio("Carta escolar.pdf"));
+    dice("", "adjunto");
+    recorrer(&v, "anexo-adjuntos");
+    oprimir(&v, "Volver a la nota");
+    assert_eq!((d.get_anexo().as_str(), d.get_adjuntos_anexo()), ("Llegó la carta", 1));
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Notas, la más nueva primero");
+    dice("", "recuperado");
+    recorrer(&v, "nota-anexo-con-adjuntos");
+    pregunta_sin_peligro_con_aviso(&v);
+    oprimir(&v, "Agregar anexo");
+    dice("", "anexo");
+    assert_eq!((d.get_nota_estado(), d.get_adjuntos_nota(), d.get_anexando()), (1, 2, false));
+    // Cancelar otro se lleva sus adjuntos.
+    oprimir(&v, "Escribir un anexo");
+    oprimir(&v, "Adjuntos");
+    app.adjuntar(&estudio("Trámite.pdf"));
+    oprimir(&v, "Volver a la nota");
+    oprimir(&v, "Cancelar");
+    recorrer(&v, "anexo-descartar");
+    oprimir(&v, "Sí, descartar");
+    assert_eq!((d.get_anexando(), d.get_confirmar()), (false, Confirmar::Nada));
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Adjuntos");
+    assert_eq!(d.get_adjuntos().row_count(), 4);
+
+    // Las tareas.
+    oprimir(&v, "Tareas");
+    assert_eq!(enfocado(&v).as_deref(), Some("Tarea nueva: qué hay que hacer"));
+    recorrer(&v, "tareas-vacia");
+    oprimir(&v, "Agregar tarea");
+    dice("tarea_vacia", "");
+    teclear_en(&v, "Tarea nueva: qué hay que hacer", "Registro de sueño");
+    teclear_en(&v, "Fecha límite (día/mes/año)", "31/02/2026");
+    oprimir(&v, "Agregar tarea");
+    dice("fecha", "");
+    reemplazar(&v, "Fecha límite (día/mes/año)", "28/02/2020");
+    pulsar(&v, Key::Return);
+    dice("", "tarea");
+    assert!(d.get_tarea_nueva().is_empty() && d.get_tarea_fecha().is_empty());
+    teclear_en(&v, "Tarea nueva: qué hay que hacer", "Caminata vespertina");
+    pulsar(&v, Key::Return);
+    let filas: Vec<_> = d.get_tareas().iter().map(|f| (f.nombre.to_string(), f.numero, f.alerta)).collect();
+    assert_eq!(filas, [("Registro de sueño".into(), 0, true), ("Caminata vespertina".into(), 0, false)]);
+    recorrer(&v, "tareas");
+    for (boton, estado) in [("Marcar como hecha", 1), ("Marcar como pendiente", 0), ("Cancelar la tarea", 2)]
+    {
+        oprimir(&v, "Tareas, por fecha límite");
+        assert!(enfocado(&v).unwrap().starts_with("Marcar"));
+        if estado == 1 {
+            recorrer(&v, "tarea");
+        }
+        oprimir(&v, boton);
+        dice("", "tarea");
+        let fila = d.get_tareas().row_data(0).unwrap();
+        assert_eq!((fila.numero, fila.alerta), (estado, estado == 0));
+    }
+    recorrer(&v, "tareas-cancelada");
+
+    // Bloquear dice qué se perdió y no deja nada en la ventana ni, legible, en el disco.
+    teclear_en(&v, "Tarea nueva: qué hay que hacer", "a medias");
+    acciones.invoke_bloquear();
+    dice("", "tarea_perdida");
+    assert_eq!((d.get_tareas().row_count(), d.get_adjuntos().row_count()), (0, 0));
+    assert!(d.get_tarea_nueva().is_empty() && d.get_tarea() == Fila::default());
+    let secretos = [
+        "encefalograma",
+        "Polisomnogr",
+        "Carta escolar",
+        "parsimonioso",
+        "%PDF",
+        "Trajo un",
+        "Registro de sue",
+        "vespertina",
+    ];
+    nada_legible(&[c.de("datos")], &secretos);
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Cancelar un anexo con adjuntos pregunta; con un Intro de más todo sigue ahí.
+fn pregunta_sin_peligro_con_aviso(v: &Ventana) {
+    let d = v.global::<Datos>();
+    oprimir(v, "Cancelar");
+    assert_eq!((d.get_confirmar(), enfocado(v).as_deref()), (Confirmar::Olvidar, Some("Seguir escribiendo")));
+    captura(v, "anexo-descartar-al-abrir");
+    pulsar(v, Key::Return);
+    assert_eq!((d.get_confirmar(), d.get_adjuntos_anexo()), (Confirmar::Nada, 1));
+}
+
 /// La carpeta de datos, copiada con el programa abierto y a medio escribir, es lo que queda si se cae.
 #[test]
 fn si_el_programa_se_cae_se_recupera_lo_escrito() {
@@ -1441,6 +1668,7 @@ fn una_carpeta_regresada_se_ve_en_la_bitacora() {
 fn no_falta_ninguna_traduccion() {
     let ui = [
         include_str!("../ui/acceso.slint"),
+        include_str!("../ui/adjuntos.slint"),
         include_str!("../ui/ajustes.slint"),
         include_str!("../ui/bitacora.slint"),
         include_str!("../ui/datos.slint"),
