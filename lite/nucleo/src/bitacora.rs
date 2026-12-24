@@ -27,6 +27,7 @@ pub enum Accion {
     Perfil,
     Ajustes,
     Migrar,
+    Cie10,
     Respaldar,
     RespaldoFallido,
     Restaurar,
@@ -39,15 +40,42 @@ pub enum Accion {
     PacienteAlta,
     PacienteEditar,
     PacienteVer,
+    PacienteListar,
+    PacienteParecido,
+    PacienteArchivar,
+    PacienteDesarchivar,
+    PacienteBloquear,
     ExpedienteAlta,
+    ExpedienteVer,
+    ExpedienteSeccion,
+    ExpedienteHistorial,
     ExpedientePdf,
+    /// Lo que se lleva escrito de una sección, sin versión todavía.
+    ExpedienteBorrador,
+    Adjuntar,
+    AdjuntoDescarga,
+    AdjuntoArchivar,
+    /// Uno de algo que todavía no se firma. En Monali esos se archivan.
+    AdjuntoQuitar,
+    TareaListar,
+    TareaGuardar,
     NotaBorrador,
+    NotaListar,
+    NotaFirmada,
+    NotaDescartar,
+    NotaAnexo,
+    PlantillaAlta,
+    PlantillaVersion,
+    PlantillaArchivar,
+    PlantillaPredeterminada,
+    /// Las incluidas cambiaron con el programa.
+    PlantillaIncluida,
     CitaAlta,
     AgendaVer,
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 24] = [
+const ACCIONES: [(Accion, &str, bool); 49] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -57,6 +85,7 @@ const ACCIONES: [(Accion, &str, bool); 24] = [
     (Accion::Perfil, "cuenta.perfil", true),
     (Accion::Ajustes, "cuenta.ajustes", true),
     (Accion::Migrar, "cuenta.migrar", true),
+    (Accion::Cie10, "cuenta.cie10", true),
     (Accion::Respaldar, "respaldo.crear", false),
     (Accion::RespaldoFallido, "respaldo.error", false),
     (Accion::Restaurar, "respaldo.restaurar", false),
@@ -67,9 +96,33 @@ const ACCIONES: [(Accion, &str, bool); 24] = [
     (Accion::PacienteAlta, "pacientes.alta", true),
     (Accion::PacienteEditar, "pacientes.editar", true),
     (Accion::PacienteVer, "pacientes.ver", false),
+    (Accion::PacienteListar, "pacientes.listar", false),
+    (Accion::PacienteParecido, "pacientes.posible_duplicado", false),
+    (Accion::PacienteArchivar, "pacientes.archivar", true),
+    (Accion::PacienteDesarchivar, "pacientes.desarchivar", true),
+    (Accion::PacienteBloquear, "pacientes.bloqueo", true),
     (Accion::ExpedienteAlta, "expedientes.alta", true),
+    (Accion::ExpedienteVer, "expedientes.ver", false),
+    (Accion::ExpedienteSeccion, "expedientes.seccion", true),
+    (Accion::ExpedienteHistorial, "expedientes.historial", false),
     (Accion::ExpedientePdf, "expedientes.pdf", false),
+    (Accion::ExpedienteBorrador, "expedientes.borrador", true),
+    (Accion::Adjuntar, "expedientes.adjunto", true),
+    (Accion::AdjuntoDescarga, "expedientes.adjunto_descarga", false),
+    (Accion::AdjuntoArchivar, "expedientes.adjunto_archivar", true),
+    (Accion::AdjuntoQuitar, "expedientes.adjunto_quitar", true),
+    (Accion::TareaListar, "tareas.listar", false),
+    (Accion::TareaGuardar, "tareas.guardar", true),
     (Accion::NotaBorrador, "notas.borrador", true),
+    (Accion::NotaListar, "notas.listar", false),
+    (Accion::NotaFirmada, "notas.firmada", true),
+    (Accion::NotaDescartar, "notas.borrar_borrador", true),
+    (Accion::NotaAnexo, "notas.anexo", true),
+    (Accion::PlantillaAlta, "plantillas.alta", true),
+    (Accion::PlantillaVersion, "plantillas.version", true),
+    (Accion::PlantillaArchivar, "plantillas.archivar", true),
+    (Accion::PlantillaPredeterminada, "plantillas.predeterminada", true),
+    (Accion::PlantillaIncluida, "plantillas.incluida", true),
     (Accion::CitaAlta, "agenda.alta", true),
     (Accion::AgendaVer, "agenda.listar", false),
 ];
@@ -359,7 +412,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (b, p) = llena(dir.path());
         a_mano(dir.path(), "DELETE FROM evento WHERE id > 4");
-        b.nota(&p.uid).unwrap();
+        b.ver_paciente(&p.uid).unwrap();
         assert_eq!(b.verificar_bitacora().unwrap(), Estado::Cortada(5));
     }
 

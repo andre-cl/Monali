@@ -1,9 +1,11 @@
 //! Lógica de Monali Lite, sin interfaz.
 
 mod adivinar;
+pub mod adjuntos;
 pub mod agenda;
 pub mod base;
 pub mod bitacora;
+pub mod cie;
 pub mod clave;
 pub mod contenido;
 #[cfg(test)]
@@ -16,18 +18,24 @@ pub mod expediente;
 pub mod identidad;
 pub mod llaves;
 pub mod markdown;
+pub mod notas;
+pub mod pacientes;
 pub mod pais;
 pub mod paquete;
 pub mod pdf;
 pub mod perfil;
 pub mod plantilla;
+pub mod plantillas;
 #[cfg(test)]
 mod pruebas;
 pub mod recuperacion;
 pub mod respaldo;
+pub mod secciones;
 pub mod sobre;
 mod sodio;
+pub mod tareas;
 pub mod testigo;
+mod tipos;
 
 /// Todo lo que puede fallar. La interfaz traduce `codigo()`; aquí no hay textos visibles.
 #[derive(Debug)]
@@ -51,8 +59,10 @@ pub enum Error {
     /// Se adivina con pocos intentos.
     ClaveDebil,
     NoCoincide,
-    /// Un campo del perfil no es válido: `nombre`, `cedula` o `zona`.
+    /// Un dato no es válido, o no se puede hacer eso con él; el código dice cuál.
     Dato(&'static str),
+    /// El paciente o el expediente no existe, o está bloqueado: se responde lo mismo.
+    NoEsta,
     /// La base la escribió una versión más nueva de Lite. No se toca.
     MasNueva,
     /// El archivo no es una base de Lite, o es del prototipo. No se toca.
@@ -63,6 +73,12 @@ pub enum Error {
     SinCarpeta,
     /// Un respaldo que no abre: `formato`, `version` o `danado`.
     Respaldo(&'static str),
+    /// El CSV de la CIE-10 trae un error en esta línea, o no tiene las columnas (0).
+    Cie(u64),
+    /// Una plantilla que no es válida: por qué, y en cuál de sus campos (desde 1; 0, en ninguno en especial).
+    Plantilla(&'static str, u32),
+    /// A una nota le falta este campo de su plantilla, o su valor no es válido.
+    Campo(String),
 }
 
 impl Error {
@@ -80,6 +96,9 @@ impl Error {
             Self::ClaveDebil => "clave_debil",
             Self::NoCoincide => "no_coincide",
             Self::Dato(campo) => campo,
+            Self::Plantilla(codigo, _) => codigo,
+            Self::Campo(_) => "nota_campo",
+            Self::NoEsta => "no_esta",
             Self::MasNueva => "mas_nueva",
             Self::BaseAjena => "base_ajena",
             Self::Alterada => "alterada",
@@ -87,6 +106,8 @@ impl Error {
             Self::Respaldo("formato") => "respaldo_formato",
             Self::Respaldo("version") => "respaldo_version",
             Self::Respaldo(_) => "respaldo_danado",
+            Self::Cie(0) => "cie_columnas",
+            Self::Cie(_) => "cie_linea",
         }
     }
 }

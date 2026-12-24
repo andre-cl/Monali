@@ -3454,18 +3454,22 @@ name = "monali-nucleo"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
+ "csv",
  "jiff",
  "libsodium-sys-stable",
+ "memchr",
  "pulldown-cmark",
  "rusqlite",
  "serde",
  "serde_json",
+ "serde_yaml",
  "tempfile",
  "typst",
  "typst-layout",
  "typst-pdf",
  "unicode-normalization",
  "zeroize",
+ "zip",
 ]
 
 [[package]]

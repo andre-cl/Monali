@@ -22,6 +22,12 @@ export component Editor inherits Rectangle {
             vista.content-y = vista.visible-height - 32px - (Datos.cursor.y + Datos.cursor.alto) * 1px;
         }
     }
+    // Otro texto: se empieza desde arriba.
+    public function empezar() {
+        vista.content-y = 0px;
+        entrada.focus();
+        root.sincronizar();
+    }
     public function formato(comando: string) {
         Acciones.movido(entrada.text, entrada.anchor-position-byte-offset, entrada.cursor-position-byte-offset);
         Acciones.formato(comando);
@@ -56,10 +62,11 @@ export component Editor inherits Rectangle {
                 opacity: 0;
                 entrada := TextInput {
                     // Con altura 0 iría más rápido, pero Slint dejaría de dar el texto al lector de pantalla.
-                    width: hoja.width; height: 1px;
+                    width: max(1px, hoja.width - Datos.cursor.x * 1px); height: 1px;
                     x: 0px; y: 0px;
                     text <=> Datos.escrito;
                     single-line: false;
+                    read-only: Datos.solo-lectura;
                     font-size: Tema.texto;
                     accessible-label: root.etiqueta;
                     edited => { Acciones.escrito(self.text, self.cursor-position-byte-offset); root.sincronizar(); }
@@ -103,9 +110,9 @@ export component Editor inherits Rectangle {
                 componiendo := Text { text: entrada.preedit-text; color: Tema.tinta; accessible-role: none; }
                 Rectangle { y: parent.height - 1px; height: 1px; background: Tema.tinta; }
             }
-            if Datos.escrito == "" && Datos.tramos.length == 0: Text {
+            if Datos.escrito == "" && Datos.tramos.length == 0 && !Datos.solo-lectura: Text {
                 x: 0px; y: 0px;
-                text: @tr("Escribe aquí la nota…");
+                text: @tr("Escribe aquí…");
                 color: Tema.tinta-3;
                 accessible-role: none;
             }

@@ -1,16 +1,26 @@
 //! Lo que comparten las pruebas: los vectores de `spec/`, sus formatos y una bóveda sintética.
 
 use std::cell::{Cell, RefCell};
+use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 use base64::prelude::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::Resultado;
-use crate::base::{Boveda, Cita, Entrada, Paciente};
+use crate::adjuntos::{Adjunto, Destino};
+use crate::base::{Boveda, Cita, Entrada};
+use crate::cie::Catalogo;
 use crate::esquema::MIGRACIONES;
 use crate::llaves::{self, Costo};
+use crate::notas::{Borrador, Firma};
+use crate::pacientes::Paciente;
+use crate::pais::mx;
 use crate::perfil::Perfil;
+use crate::plantilla::Plantilla;
+use crate::secciones::{Contenido, Seccion};
+use crate::tareas::{Estado, Tarea};
 use crate::testigo::{Apunte, Testigo};
 
 pub const CLAVE: &str = "girasol tranvía cuaderno lluvia 41";
@@ -18,6 +28,14 @@ pub const OTRA: &str = "77 pingüinos leen bajo un alero";
 pub const KIT: [u8; 32] = [7; 32];
 pub const BARATO: Costo = Costo { ops: 1, mem: 8192 };
 pub const NOTA: &str = "Duró **50** minutos: pingüino, acción, 😀. Refiere insomnio";
+/// El texto de cada sección de `con_todo`, en el orden de `Seccion::TODAS`.
+pub const SECCIONES: [&str; 5] = [
+    "Creció en Tepoztlán con su abuela",
+    "Descartar hipotiroidismo",
+    "Sertralina 50 mg",
+    "Eulalia Contacto, 55 8765 4321",
+    "Preguntar por la mudanza",
+];
 /// Un horario que no se confunde con otra cosa al buscarlo en un archivo.
 pub const INICIO: i64 = 0x6a5b_4c3d;
 
@@ -62,20 +80,222 @@ pub fn paciente() -> Paciente {
         nombres: "Zoraida".into(),
         apellidos: "Ñúñez Prueba".into(),
         telefono: "5512345678".into(),
+        ..Paciente::default()
     }
+}
+
+/// Con todos los campos.
+pub fn completo() -> Paciente {
+    Paciente {
+        fecha_nacimiento: Some(jiff::civil::date(1956, 12, 31)),
+        sexo: "F".into(),
+        telefono: "55 1234 5678".into(),
+        email: "zoraida@ejemplo.mx".into(),
+        domicilio: "Calle Inventada 7".into(),
+        liga: "https://ejemplo.mx/sala-zoraida".into(),
+        pais: mx::Ficha { curp: "GODE561231HDFRRN00".into() },
+        ..paciente()
+    }
+}
+
+pub fn codigo<T>(r: Resultado<T>) -> &'static str {
+    r.err().map_or("", |e| e.codigo())
 }
 
 pub fn crear(dir: &Path) -> Resultado<Boveda> {
     Boveda::crear_con(dir, CLAVE, &KIT, &perfil(), &mudo(), BARATO, MIGRACIONES)
 }
 
-/// Una bóveda con un paciente, su nota y una cita.
+/// Una bóveda con un paciente, su expediente con una nota, y una cita.
 pub fn llena(dir: &Path) -> (Boveda, Paciente) {
-    let (b, p) = (crear(dir).unwrap(), paciente());
-    b.guardar_paciente(&p).unwrap();
-    b.guardar_nota(&p.uid, NOTA).unwrap();
+    let b = crear(dir).unwrap();
+    let p = b.guardar_paciente(&paciente()).unwrap();
+    let expediente = b.nuevo_expediente(&[&p.uid]).unwrap();
+    b.guardar_nota(&en_narrativa(&b, &expediente, &json!({ "nota": NOTA }))).unwrap();
     b.agendar(&Cita { paciente: p.uid.clone(), inicio: INICIO, fin: INICIO + 3000 }).unwrap();
     (b, p)
+}
+
+/// Una plantilla propia con un campo de cada tipo, casi todos con alerta.
+pub fn propia() -> Plantilla {
+    let opciones = json!([{ "valor": "calma", "etiqueta": "Serenísima" }, { "valor": "crisis", "etiqueta": "Zafarrancho" }]);
+    serde_json::from_value(json!({ "clave": "", "nombre": "Bitácora onírica", "campos": [
+        { "id": "relato", "tipo": "texto_enriquecido", "etiqueta": "Relato nocturno", "obligatorio": true },
+        { "id": "titulo", "tipo": "texto_corto", "etiqueta": "Título breve", "ayuda": "Sin nombres propios" },
+        { "id": "animo", "tipo": "escala", "etiqueta": "Ánimo", "min": 0, "max": 10, "alerta": { "a_lo_mas": 2 } },
+        { "id": "riesgo", "tipo": "si_no", "etiqueta": "Riesgo", "alerta": { "igual": true } },
+        { "id": "clima", "tipo": "seleccion", "etiqueta": "Clima", "opciones": opciones, "alerta": { "igual": "crisis" } },
+        { "id": "cuando", "tipo": "fecha", "etiqueta": "Cuándo" },
+        { "id": "horas", "tipo": "numero", "etiqueta": "Horas", "alerta": { "a_lo_mas": 4.5 } },
+    ]}))
+    .unwrap()
+}
+
+/// Agrega un PDF sintético que se llama y dice esto.
+pub fn adjunta(b: &Boveda, destino: Destino<'_>, nombre: &str, dice: &str) -> Resultado<String> {
+    let dir = tempfile::tempdir().unwrap();
+    let ruta = dir.path().join(nombre);
+    std::fs::write(&ruta, format!("%PDF-1.7 {dice}")).unwrap();
+    b.adjuntar(destino, &ruta)
+}
+
+/// Los adjuntos de `con_todo`, por nombre, y lo que dicen. El segundo está archivado.
+const ADJUNTOS: [(&str, &str); 7] = [
+    ("Electroencefalograma.pdf", "Ondas parsimoniosas"),
+    ("Radiografía.pdf", "Escoliosis leve"),
+    ("Genograma.pdf", "Tres generaciones de relojeros"),
+    ("Polisomnografía.pdf", "Apnea intermitente"),
+    ("Autorretrato.pdf", "Lápiz sobre papel de estraza"),
+    ("Carta escolar.pdf", "Ausencias frecuentes"),
+    ("Constancia laboral.pdf", "Turno nocturno"),
+];
+const TAREAS: [(&str, Option<jiff::civil::Date>, Estado); 3] = [
+    ("Registro de sueño quincenal", Some(jiff::civil::date(2026, 1, 31)), Estado::Pendiente),
+    ("Respiración diafragmática", None, Estado::Hecha),
+    ("Caminata vespertina", None, Estado::Cancelada),
+];
+
+/// A `llena` le agrega algo de cada cosa que se guarda: las secciones con dos versiones y una a medias, una
+/// plantilla propia con dos versiones, una nota firmada con ella y con un anexo, adjuntos en cada lugar donde
+/// caben, tareas, un expediente de familia, alguien archivado, alguien bloqueado y la CIE-10. Devuelve el
+/// expediente individual.
+pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
+    b.guardar_paciente(&Paciente { uid: p.uid.clone(), ..completo() }).unwrap();
+    let expediente = b.ver_paciente(&p.uid).unwrap().remove(0).uid;
+    let ansiedad: Vec<_> = Catalogo::cie11().buscar("6B00", 1).into_iter().cloned().collect();
+    for (s, texto) in Seccion::TODAS.into_iter().zip(SECCIONES) {
+        let diagnosticos = if s == Seccion::Diagnosticos { ansiedad.clone() } else { vec![] };
+        b.guardar_seccion(
+            &expediente,
+            s,
+            &Contenido { texto: "borrador huidizo".into(), ..Default::default() },
+        )
+        .unwrap();
+        b.guardar_seccion(&expediente, s, &Contenido { texto: texto.into(), diagnosticos }).unwrap();
+    }
+    let a_medias = Contenido { texto: "Trastabillando entre sueños".into(), ..Default::default() };
+    b.guardar_borrador(&expediente, Seccion::Historia, &a_medias).unwrap();
+    let mut plantilla = propia();
+    let primera = b.guardar_plantilla(None, plantilla.clone()).unwrap();
+    plantilla.nombre = "Bitácora onírica renovada".into();
+    b.guardar_plantilla(Some(&primera.uid), plantilla).unwrap();
+    let campos = json!({
+        "relato": "Voló sobre un **archipiélago**", "titulo": "Vuelo", "animo": 2, "riesgo": true,
+        "clima": "crisis", "cuando": "2026-02-28", "horas": 4.5,
+    });
+    let [suelto, archivado, de_borrador, uno, dos, de_anexo, por_anexar] = ADJUNTOS;
+    let mas = |destino: Destino<'_>, (nombre, dice): (&str, &str)| adjunta(b, destino, nombre, dice).unwrap();
+    mas(Destino::Expediente(&expediente), suelto);
+    let archivado = mas(Destino::Expediente(&expediente), archivado);
+    b.quitar_adjunto(&archivado).unwrap();
+    mas(Destino::Nota(&b.notas(&expediente).unwrap()[0].uid), de_borrador);
+    let nota = Borrador {
+        uid: None,
+        expediente: &expediente,
+        plantilla: &primera.uid,
+        version: 1,
+        campos: campos.as_object().unwrap(),
+    };
+    let uid = b.guardar_nota(&nota).unwrap();
+    mas(Destino::Nota(&uid), uno);
+    mas(Destino::Nota(&uid), dos);
+    let firmada = b.firmar_nota(&Borrador { uid: Some(&uid), ..nota }).unwrap();
+    mas(Destino::Anexo(&firmada), de_anexo);
+    b.anexar(&firmada, "Olvidó mencionar el crepúsculo").unwrap();
+    mas(Destino::Anexo(&firmada), por_anexar);
+    for (descripcion, fecha_limite, estado) in TAREAS {
+        let (uid, descripcion) = (String::new(), Some(descripcion.to_owned()));
+        let expediente = expediente.clone();
+        b.guardar_tarea(&Tarea { uid, expediente, descripcion, fecha_limite, estado }).unwrap();
+    }
+    b.guardar_borrador_anexo(&firmada, "Vislumbra otro anexo").unwrap();
+    let otro = |nombres: &str| {
+        let p = Paciente { nombres: nombres.into(), apellidos: "Quetzalli".into(), ..paciente() };
+        b.guardar_paciente(&p).unwrap()
+    };
+    let (archivado, bloqueado) = (otro("Teodomira"), otro("Hermenegildo"));
+    b.nuevo_expediente(&[&p.uid, &archivado.uid]).unwrap();
+    b.archivar(&archivado.uid, true).unwrap();
+    b.bloquear_paciente(&bloqueado.uid, "Carta notariada").unwrap();
+    b.importar_cie10("clave,descripcion\nF41.1,Zozobra sintética\n".as_bytes()).unwrap();
+    expediente
+}
+
+/// Escribe el borrador de un expediente, en la plantilla narrativa. Si ya había una nota, la reescribe.
+pub fn escribir_nota(b: &Boveda, expediente: &str, texto: &str) -> Resultado<String> {
+    let campos = json!({ "nota": texto });
+    let nota = b.notas(expediente)?.into_iter().next();
+    b.guardar_nota(&Borrador { uid: nota.as_ref().map(|n| &*n.uid), ..en_narrativa(b, expediente, &campos) })
+}
+
+/// Una nota nueva con estos campos de la narrativa.
+pub fn en_narrativa<'a>(b: &Boveda, expediente: &'a str, campos: &'a Value) -> Borrador<'a> {
+    let narrativa = b.plantillas().unwrap().into_iter().find(|v| v.plantilla.clave == "narrativa").unwrap();
+    let campos = campos.as_object().unwrap();
+    Borrador { uid: None, expediente, plantilla: narrativa.uid.leak(), version: narrativa.numero, campos }
+}
+
+/// Lo que dice la nota narrativa de un expediente; vacío, si no tiene.
+pub fn texto_de(b: &Boveda, expediente: &str) -> String {
+    let notas = b.notas(expediente).unwrap();
+    let mut campos = notas.iter().map(|n| &n.contenido.as_ref().unwrap().campos);
+    campos.find_map(|c| c.get("nota")?.as_str()).unwrap_or_default().to_owned()
+}
+
+/// La nota del primer expediente de un paciente.
+pub fn nota_de(b: &Boveda, paciente: &str) -> String {
+    texto_de(b, &b.ver_paciente(paciente).unwrap()[0].uid)
+}
+
+/// Los nombres, ordenados.
+pub fn nombres(adjuntos: &[Adjunto]) -> Vec<&str> {
+    let mut nombres: Vec<_> = adjuntos.iter().map(|a| a.nombre.as_deref().unwrap_or("no abre")).collect();
+    nombres.sort_unstable();
+    nombres
+}
+
+/// Lo que dice un adjunto, si su firma verifica.
+pub fn dice(b: &Boveda, adjunto: &str) -> Resultado<String> {
+    let (abierto, dir) = (b.abrir_adjunto(adjunto)?, tempfile::tempdir().unwrap());
+    let ruta = dir.path().join(&abierto.nombre);
+    b.descargar(&abierto, &ruta)?;
+    let texto = String::from_utf8(std::fs::read(ruta).unwrap()).unwrap();
+    Ok(texto.strip_prefix("%PDF-1.7 ").unwrap().to_owned())
+}
+
+/// Lo que `con_todo` dejó de notas, plantillas, adjuntos y tareas sigue completo.
+pub fn revisar_notas(b: &Boveda, expediente: &str) {
+    let notas = b.notas(expediente).unwrap();
+    let nota = notas.iter().find(|n| n.firmada.is_some()).unwrap();
+    assert_eq!(nota.firmada.unwrap().1, Firma::Verifica);
+    let contenido = nota.contenido.as_ref().unwrap();
+    assert_eq!(contenido.campos["relato"], "Voló sobre un **archipiélago**");
+    assert_eq!(contenido.alertas, ["animo", "riesgo", "clima", "horas"]);
+    assert_eq!(nota.anexos[0].texto.as_deref(), Some("Olvidó mencionar el crepúsculo"));
+    assert_eq!(b.plantilla(&nota.plantilla, nota.version).unwrap().plantilla.nombre, "Bitácora onírica");
+    let ultima = b.plantillas().unwrap().pop().unwrap();
+    assert_eq!((ultima.numero, ultima.plantilla.nombre.as_str()), (2, Some("Bitácora onírica renovada")));
+    assert_eq!(b.borrador_anexo(&nota.uid).unwrap().as_deref(), Some("Vislumbra otro anexo"));
+    let a_medias = b.borrador(expediente, Seccion::Historia).unwrap().unwrap();
+    assert_eq!(a_medias.texto, "Trastabillando entre sueños");
+
+    let adjuntos = b.adjuntos(expediente).unwrap();
+    assert_eq!(adjuntos.len(), ADJUNTOS.len());
+    for (nombre, texto) in ADJUNTOS {
+        let a = adjuntos.iter().find(|a| a.nombre.as_deref() == Some(nombre)).unwrap();
+        assert_eq!(dice(b, &a.uid).unwrap(), texto);
+        assert_eq!(a.archivado.is_some(), nombre == ADJUNTOS[1].0);
+    }
+    let borrador = notas.iter().find(|n| n.firmada.is_none()).unwrap();
+    assert_eq!(nombres(&borrador.adjuntos), ["Genograma.pdf"]);
+    assert_eq!(nombres(&nota.adjuntos), ["Autorretrato.pdf", "Polisomnografía.pdf"]);
+    assert_eq!(nombres(&nota.anexos[0].adjuntos), ["Carta escolar.pdf"]);
+    assert_eq!(nombres(&nota.por_anexar), ["Constancia laboral.pdf"]);
+    let tareas = b.tareas(expediente).unwrap();
+    let tareas: Vec<_> =
+        tareas.iter().map(|t| (t.descripcion.as_deref().unwrap(), t.fecha_limite, t.estado)).collect();
+    assert_eq!(tareas[0], TAREAS[0]);
+    assert!(tareas.len() == 3 && TAREAS.iter().all(|t| tareas.contains(t)));
 }
 
 /// Un llavero de mentira en una carpeta: ninguna prueba toca el de este equipo.
@@ -134,6 +354,53 @@ impl Testigo for Llavero {
     }
 }
 
+/// Corre `prueba` en otro proceso, con la carpeta en MONALI_PRUEBA_HIJO, hasta que llama a `listo`. Lo mata sin
+/// dejarlo cerrar nada.
+pub fn matar_a_medias(prueba: &str, dir: &Path) {
+    let mut hijo = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", prueba])
+        .env("MONALI_PRUEBA_HIJO", dir)
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let listo = dir.join("listo");
+    let desde = std::time::Instant::now();
+    while !listo.exists() && desde.elapsed().as_secs() < 30 && hijo.try_wait().unwrap().is_none() {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert_eq!(codigo(abre(dir, CLAVE)), "en_uso", "el hijo la tiene abierta");
+    hijo.kill().unwrap(); // en Linux y macOS, SIGKILL: no alcanza a cerrar nada
+    hijo.wait().unwrap();
+    assert!(archivos(dir).iter().any(|(n, d)| n.ends_with("-wal") && !d.is_empty()), "sin cerrar");
+}
+
+/// Otra prueba que lanza un proceso le presta por un instante los candados de esta, hasta que arranca.
+pub fn insistir(mut intento: Result<(), TryLockError>, archivo: &File) -> Result<(), TryLockError> {
+    for _ in 0..20 {
+        if !matches!(intento, Err(TryLockError::WouldBlock)) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        intento = archivo.try_lock();
+    }
+    intento
+}
+
+/// Lo último que hace el hijo de `matar_a_medias`: avisa y espera.
+pub fn listo(dir: &Path) -> ! {
+    std::fs::write(dir.join("listo"), "").unwrap();
+    loop {
+        std::thread::park();
+    }
+}
+
+/// Quita los candados de la base, como haría quien edita el archivo.
+pub fn sin_candados(b: &Boveda) {
+    let mut consulta = b.con.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger'").unwrap();
+    let nombres = consulta.query_map([], |f| f.get(0)).unwrap().collect::<Result<Vec<String>, _>>().unwrap();
+    nombres.iter().for_each(|n| b.con.execute_batch(&format!("DROP TRIGGER {n}")).unwrap());
+}
+
 pub fn abre(dir: &Path, clave: &str) -> Resultado<Boveda> {
     Boveda::abrir(dir, Entrada::Clave(clave))
 }
@@ -154,7 +421,7 @@ pub fn archivos(dir: &Path) -> Vec<(String, Vec<u8>)> {
 }
 
 pub fn contiene(bytes: &[u8], buscado: &[u8]) -> bool {
-    bytes.windows(buscado.len()).any(|v| v == buscado)
+    memchr::memmem::find(bytes, buscado).is_some()
 }
 
 /// Ningún archivo de la carpeta trae la contraseña, el kit, el perfil, un nombre ni texto clínico.
@@ -177,6 +444,58 @@ pub fn nada_legible(dir: &Path) {
         &p.apellidos,
         &p.telefono,
         "insomnio",
+        // Lo que agrega `con_todo`.
+        "1234 5678",
+        "1956-12-31",
+        "zoraida@",
+        "Calle Inventada",
+        "sala-zoraida",
+        "GODE561231",
+        "Quetzalli",
+        "Teodomira",
+        "Hermenegildo",
+        "notariada",
+        "huidizo",
+        "Tepoztl",
+        "hipotiroidismo",
+        "Sertralina",
+        "Eulalia",
+        "8765 4321",
+        "mudanza",
+        "6B00",
+        "ansiedad generalizada",
+        "1712535455",
+        "F41.1",
+        "Zozobra",
+        "Trastabillando",
+        "bitacora_onirica",
+        "onírica",
+        "Relato nocturno",
+        "Sin nombres propios",
+        "Zafarrancho",
+        "archipi",
+        "2026-02-28",
+        "crepúsculo",
+        "Vislumbra",
+        "%PDF",
+        "application/pdf",
+        "encefalograma",
+        "parsimoniosas",
+        "Radiograf",
+        "Escoliosis",
+        "Genograma",
+        "relojeros",
+        "Polisomnogr",
+        "Apnea",
+        "Autorretrato",
+        "estraza",
+        "Carta escolar",
+        "Ausencias",
+        "Constancia laboral",
+        "Turno nocturno",
+        "quincenal",
+        "diafragm",
+        "vespertina",
     ] {
         secretos.push(texto.as_bytes());
     }

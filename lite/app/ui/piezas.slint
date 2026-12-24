@@ -3,8 +3,8 @@ import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Bold.ttf";
 import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Italic.ttf";
 import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-BoldItalic.ttf";
 import "../../../frontend/src/pdf/fuentes/Fraunces-SemiBold.ttf";
-import { ScrollView, ComboBox } from "std-widgets.slint";
-import { Datos, Acciones } from "datos.slint";
+import { ScrollView, ListView, ComboBox } from "std-widgets.slint";
+import { Datos, Acciones, Fila, Confirmar } from "datos.slint";
 import { Textos } from "textos.slint";
 
 // Los colores y reglas de Monali: planos enteros, esquinas rectas, sin sombras.
@@ -43,14 +43,16 @@ export component Titulo inherits Text {
 export component Boton inherits Rectangle {
     in property <string> texto;
     in property <bool> secundario;
+    in property <bool> peligro; // no se puede deshacer
     in property <bool> conmutador; // se queda puesto: anuncia si está activo
     in property <bool> activo;
+    in property <length> orilla: 20px; // a cada lado del texto
     callback pulsado();
 
     property <bool> encima: zona.has-hover;
     height: 44px;
-    min-width: letras.preferred-width + 40px;
-    background: activo ? Tema.muro-activo : secundario ? (encima ? Tema.lavanda-fuerte : Tema.lavanda) : (encima ? Tema.morado-fuerte : Tema.morado);
+    min-width: letras.preferred-width + 2 * root.orilla;
+    background: activo ? Tema.muro-activo : secundario ? (encima ? Tema.lavanda-fuerte : Tema.lavanda) : peligro ? Tema.error : (encima ? Tema.morado-fuerte : Tema.morado);
     accessible-role: button;
     accessible-label: root.texto;
     accessible-checkable: root.conmutador;
@@ -119,9 +121,10 @@ export component Campo inherits VerticalLayout {
     }
 }
 
-// Texto simple: las notas que el editor con formato no sabe mostrar.
+// Texto simple de varios renglones, para escribir o solo para leer.
 export component AreaTexto inherits Rectangle {
     in property <string> etiqueta;
+    in property <bool> solo-lectura;
     in-out property <string> texto <=> entrada.text;
     callback editado();
 
@@ -140,9 +143,18 @@ export component AreaTexto inherits Rectangle {
             width: parent.width - 32px;
             height: max(self.preferred-height, vista.visible-height - 32px);
             single-line: false;
+            read-only: root.solo-lectura;
             wrap: word-wrap;
             color: Tema.tinta;
             font-size: Tema.texto;
+            // El renglón del cursor siempre a la vista, también al recorrerlo con las flechas.
+            cursor-position-changed(p) => {
+                if p.y + vista.content-y < 0px {
+                    vista.content-y = -p.y;
+                } else if p.y + 56px + vista.content-y > vista.visible-height {
+                    vista.content-y = min(0px, vista.visible-height - p.y - 56px);
+                }
+            }
             page-height: vista.visible-height;
             selection-background-color: Tema.lavanda-fuerte;
             selection-foreground-color: Tema.tinta;
@@ -177,6 +189,100 @@ export component Destino inherits Rectangle {
     if foco.has-focus: Rectangle { border-width: 3px; border-color: Tema.muro-texto; }
 }
 
+// Una lista de la que se elige. Es una sola parada del tabulador: adentro se recorre con las flechas, e Intro
+// elige.
+export component Renglones inherits FocusScope {
+    in property <string> etiqueta;
+    in property <[Fila]> filas;
+    in property <string> accion; // lo que hace elegir
+    in property <string> marca: @tr("Alerta"); // lo que dice un renglón con `alerta`
+    in property <int> abierta: -1; // el renglón que está a la vista en otra parte de la pantalla
+    callback elegido(string);
+    // Lo que dice cada renglón. Se cambia donde hace falta traducirlo.
+    pure callback nombre(Fila) -> string;
+    pure callback detalle(Fila) -> string;
+    nombre(f) => { f.nombre }
+    detalle(f) => { f.detalle }
+
+    in property <bool> apilada; // el detalle, siempre abajo del nombre
+
+    property <length> alto: 52px;
+    property <bool> angosta: root.apilada || self.width < 440px;
+    property <int> marcada;
+    property <int> actual: clamp(marcada, 0, max(0, filas.length - 1));
+    function ir(i: int) {
+        root.marcada = clamp(i, 0, max(0, root.filas.length - 1));
+        if root.marcada * root.alto + lista.content-y < 0px {
+            lista.content-y = -root.marcada * root.alto;
+        } else if (root.marcada + 1) * root.alto + lista.content-y > lista.visible-height {
+            lista.content-y = lista.visible-height - (root.marcada + 1) * root.alto;
+        }
+    }
+
+    vertical-stretch: 1;
+    min-height: root.alto;
+    focus-on-click: false; // si no, se queda con el primer clic
+    accessible-role: list;
+    accessible-label: root.etiqueta;
+    changed filas => { root.ir(root.actual); }
+    changed abierta => { root.ir(root.abierta); }
+    pure function dice(f: Fila) -> string {
+        return root.nombre(f) + (f.alerta ? ", " + root.marca : "") + ", " + root.detalle(f);
+    }
+    key-pressed(e) => {
+        if e.text == Key.DownArrow { root.ir(root.actual + 1); return accept; }
+        if e.text == Key.UpArrow { root.ir(root.actual - 1); return accept; }
+        if e.text == Key.PageDown { root.ir(root.actual + max(1, floor(lista.visible-height / root.alto))); return accept; }
+        if e.text == Key.PageUp { root.ir(root.actual - max(1, floor(lista.visible-height / root.alto))); return accept; }
+        if e.text == Key.Home { root.ir(0); return accept; }
+        if e.text == Key.End { root.ir(root.filas.length - 1); return accept; }
+        if (e.text == Key.Return || e.text == Key.Space) && root.filas.length > 0 {
+            root.elegido(root.filas[root.actual].uid);
+            return accept;
+        }
+        reject
+    }
+    // El lector de pantalla no sabe en qué renglón van las flechas: se lo dice este texto.
+    Text {
+        opacity: 0;
+        text: root.has-focus && root.filas.length > 0 ? root.dice(root.filas[root.actual]) : "";
+        accessible-live-region: polite;
+    }
+    lista := ListView {
+        accessible-role: none; // ya lo dice el de afuera
+        for f[i] in root.filas: renglon := Rectangle {
+            property <bool> marcado: root.has-focus && root.actual == i;
+            height: root.alto;
+            background: zona.has-hover || self.marcado || root.abierta == i ? Tema.lavanda : transparent;
+            accessible-role: list-item;
+            accessible-label: root.nombre(f);
+            accessible-description: (f.alerta ? root.marca + ", " : "") + root.detalle(f);
+            accessible-item-selected: root.abierta == i;
+            accessible-item-index: i;
+            accessible-action-default => { root.elegido(f.uid); }
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 24px;
+                spacing: 16px;
+                // Hasta dos renglones: el nombre, o el nombre y su detalle si la lista es angosta.
+                Rectangle {
+                    property <bool> apilado: root.angosta && root.detalle(f) != "";
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    clip: true;
+                    Text { x: 0px; y: parent.apilado ? 4px : max(2px, (root.alto - self.preferred-height) / 2); width: 100%; height: parent.apilado ? 24px : root.alto - 2 * self.y; text: root.nombre(f); wrap: parent.apilado ? no-wrap : word-wrap; font-weight: 700; accessible-role: none; overflow: elide; }
+                    if self.apilado: Text { x: 0px; y: 28px; width: 100%; text: root.detalle(f); font-size: Tema.chico; color: Tema.tinta-2; accessible-role: none; overflow: elide; }
+                }
+                if !root.angosta: Text { text: root.detalle(f); vertical-alignment: center; color: Tema.tinta-2; accessible-role: none; }
+                if f.alerta: Text { text: root.marca; vertical-alignment: center; color: Tema.error; font-weight: 700; accessible-role: none; }
+                if root.accion != "": Text { text: root.accion; vertical-alignment: center; color: Tema.morado-fuerte; font-weight: 700; accessible-role: none; }
+            }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
+            zona := TouchArea { mouse-cursor: pointer; clicked => { root.elegido(f.uid); } }
+            if renglon.marcado: Rectangle { border-width: 2px; border-color: Tema.morado; }
+        }
+    }
+}
+
 // Qué salió mal, o qué se hizo y qué sigue.
 export component Aviso inherits Rectangle {
     in property <string> texto;
@@ -209,12 +315,28 @@ export component Parrafo inherits Text {
     vertical-stretch: 0;
 }
 
+// Se quiso salir con cambios sin guardar.
+export component Descartar inherits VerticalLayout {
+    spacing: 16px;
+    vertical-stretch: 1;
+    alignment: start;
+    Text { text: @tr("Hay cambios sin guardar. Si sales, se pierden."); font-weight: 700; wrap: word-wrap; accessible-live-region: assertive; }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        seguir := Boton { texto: @tr("Seguir escribiendo"); pulsado => { Acciones.seguir-escribiendo(); } }
+        Boton { texto: @tr("Descartar cambios"); peligro: true; pulsado => { Acciones.descartar(); } }
+    }
+    init => { seguir.focus(); }
+}
+
 export component Lista inherits VerticalLayout {
     in property <string> etiqueta;
     in property <[string]> opciones;
     in-out property <int> elegida <=> caja.current-index;
     in-out property <string> valor <=> caja.current-value;
     callback cambio(int);
+    forward-focus: caja;
     spacing: 6px;
     vertical-stretch: 0;
     Text { text: root.etiqueta; font-weight: 700; accessible-role: none; }
@@ -272,4 +394,25 @@ export component ClaveNueva inherits VerticalLayout {
         secreto: true;
         aceptado => { root.aceptado(); }
     }
+}
+
+// Lo que no se puede deshacer se explica y se confirma.
+export component Seguro inherits VerticalLayout {
+    in property <string> titulo;
+    in property <string> texto;
+    in property <string> si;
+    in property <string> no: @tr("Seguir escribiendo");
+    in property <bool> peligro: true;
+    callback aceptado();
+    spacing: 16px;
+    alignment: start;
+    Text { text: root.titulo; font-weight: 700; font-size: 22px; wrap: word-wrap; }
+    Text { text: root.texto; wrap: word-wrap; accessible-live-region: assertive; }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        seguir := Boton { texto: root.no; pulsado => { Datos.confirmar = Confirmar.nada; } }
+        Boton { texto: root.si; peligro: root.peligro; pulsado => { root.aceptado(); } }
+    }
+    init => { seguir.focus(); }
 }

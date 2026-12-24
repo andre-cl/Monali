@@ -1,0 +1,157 @@
+import { Tema, Titulo, Boton, Campo, AreaTexto, Avisos, Parrafo, Lista, Renglones } from "piezas.slint";
+import { Notas, EscribirNota, LeerNota, ElegirPlantilla } from "notas.slint";
+import { Adjuntos, Tareas } from "adjuntos.slint";
+import { Datos, Acciones, Pestana, VistaNotas } from "datos.slint";
+
+component Parte inherits Boton {
+    in property <Pestana> pestana;
+    secundario: true;
+    conmutador: true;
+    orilla: 12px;
+    activo: Datos.pestana == root.pestana;
+    pulsado => { Acciones.pestana(root.pestana); }
+}
+
+// La licencia de la OMS pide citarla donde se use la CIE-11.
+component Cita inherits Text {
+    text: @tr("CIE-11, Organización Mundial de la Salud 2019, https://icd.who.int/browse11. Licencia CC BY-ND 3.0 IGO.");
+    font-size: Tema.chico;
+    color: Tema.tinta-2;
+    wrap: word-wrap;
+    vertical-stretch: 0;
+}
+
+component BuscarCie inherits VerticalLayout {
+    spacing: 10px;
+    Lista {
+        etiqueta: @tr("Catálogo");
+        opciones: [@tr("CIE-11"), @tr("CIE-10")];
+        elegida <=> Datos.catalogo;
+        cambio => { Acciones.buscar-cie(buscado.texto); }
+    }
+    buscado := Campo { etiqueta: @tr("Buscar por clave o nombre"); cambio(t) => { Acciones.buscar-cie(t); } }
+    if Datos.claves == 0: Parrafo { text: @tr("La CIE-10 no viene incluida. Impórtala de un CSV en UTF-8 con las columnas clave y descripcion."); }
+    if Datos.hallados.length > 0: Renglones {
+        etiqueta: @tr("Resultados");
+        accion: @tr("Agregar");
+        filas: Datos.hallados;
+        elegido(codigo) => { Acciones.agregar(codigo); }
+    }
+    if Datos.hallados.length == 0: Rectangle { vertical-stretch: 1; }
+    if Datos.catalogo == 0: Cita { }
+    if Datos.catalogo == 1: HorizontalLayout {
+        alignment: start;
+        Boton { texto: Datos.claves == 0 ? @tr("Importar la CIE-10") : @tr("Importar otra CIE-10"); secundario: true; pulsado => { Acciones.importar-cie(); } }
+    }
+}
+
+component EditarSeccion inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 24px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 10px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
+            if Datos.pestana == Pestana.diagnosticos: VerticalLayout {
+                spacing: 6px;
+                vertical-stretch: 1;
+                Text { text: @tr("Diagnósticos agregados"); font-weight: 700; vertical-stretch: 0; }
+                if Datos.agregados.length == 0: Parrafo { text: @tr("Sin diagnósticos registrados."); vertical-stretch: 1; }
+                if Datos.agregados.length > 0: Renglones {
+                    etiqueta: @tr("Diagnósticos agregados");
+                    accion: @tr("Quitar");
+                    filas: Datos.agregados;
+                    elegido(codigo) => { Acciones.quitar(codigo); }
+                }
+            }
+            Text { text: @tr("Texto"); font-weight: 700; vertical-stretch: 0; accessible-role: none; }
+            texto := AreaTexto { etiqueta: @tr("Texto"); texto <=> Datos.texto; vertical-stretch: 1; min-height: 72px; editado => { Acciones.editado(); } }
+        }
+        if Datos.pestana == Pestana.diagnosticos: BuscarCie { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+    }
+    Parrafo { text: @tr("Si cambias de pantalla o la app se bloquea, lo que llevas se guarda como versión nueva."); font-size: Tema.chico; }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Guardar versión nueva"); pulsado => { Acciones.guardar-seccion(); } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.cancelar-seccion(); } }
+    }
+    init => { texto.focus(); }
+}
+
+component VerSeccion inherits VerticalLayout {
+    spacing: 16px;
+    if Datos.versiones.length == 0: Parrafo { text: @tr("Aún no hay nada aquí."); vertical-stretch: 1; }
+    if Datos.versiones.length > 0: Lista {
+        etiqueta: @tr("Versión (la más nueva primero)");
+        opciones: Datos.versiones;
+        elegida <=> Datos.version;
+        cambio(i) => { Acciones.version(i); }
+    }
+    if Datos.versiones.length > 0: AreaTexto { etiqueta: @tr("Contenido de esta versión"); texto: Datos.leido; solo-lectura: true; vertical-stretch: 1; }
+    if Datos.pestana == Pestana.diagnosticos: Cita { }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Editar"); pulsado => { Acciones.editar-seccion(); } }
+    }
+}
+
+export component Expediente inherits VerticalLayout {
+    in property <bool> angosta; // los botones del editor no caben en un renglón
+    padding: 40px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    spacing: 16px;
+    // Una nota abierta usa toda la pantalla: ni las pestañas ni nada más.
+    property <bool> una-nota: Datos.pestana == Pestana.notas && Datos.vista-notas != VistaNotas.lista;
+    property <bool> una-seccion: Datos.pestana != Pestana.notas && Datos.pestana != Pestana.adjuntos && Datos.pestana != Pestana.tareas;
+    HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 0;
+        Titulo { text: Datos.de-quien; horizontal-stretch: 1; wrap: no-wrap; overflow: elide; vertical-alignment: center; }
+        if root.una-nota: Boton { texto: @tr("Volver a las notas"); secundario: true; pulsado => { Acciones.pestana(Pestana.notas); } }
+        if !root.una-nota: Boton { texto: @tr("Volver a la ficha"); secundario: true; pulsado => { Acciones.paciente(Datos.paciente); } }
+    }
+    if Datos.alerta-de != "" && !root.una-nota: Text {
+        text: @tr("Alerta en la última nota firmada: {}", Datos.alerta-de);
+        color: Tema.error;
+        font-weight: 700;
+        wrap: word-wrap;
+        vertical-stretch: 0;
+    }
+    // En dos renglones: en la ventana más chica no caben en uno.
+    if !root.una-nota: VerticalLayout {
+        spacing: 6px;
+        vertical-stretch: 0;
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Parte { texto: @tr("Notas"); pestana: Pestana.notas; }
+            Parte { texto: @tr("Historia clínica"); pestana: Pestana.historia; }
+            Parte { texto: @tr("Diagnósticos"); pestana: Pestana.diagnosticos; }
+            Parte { texto: @tr("Adjuntos"); pestana: Pestana.adjuntos; }
+            Parte { texto: @tr("Tareas"); pestana: Pestana.tareas; }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Parte { texto: @tr("Medicación"); pestana: Pestana.medicacion; }
+            Parte { texto: @tr("Contactos de emergencia"); pestana: Pestana.contactos; }
+            Parte { texto: @tr("Siguiente sesión"); pestana: Pestana.siguiente; }
+        }
+    }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.pestana == Pestana.notas && Datos.vista-notas == VistaNotas.lista: Notas { vertical-stretch: 1; }
+    if Datos.pestana == Pestana.notas && Datos.vista-notas == VistaNotas.escribir: EscribirNota { angosta: root.angosta; vertical-stretch: 1; }
+    if Datos.pestana == Pestana.notas && Datos.vista-notas == VistaNotas.elegir: ElegirPlantilla { vertical-stretch: 1; }
+    if Datos.pestana == Pestana.notas && Datos.vista-notas == VistaNotas.leer: LeerNota { vertical-stretch: 1; }
+    if Datos.pestana == Pestana.adjuntos || (Datos.pestana == Pestana.notas && Datos.vista-notas == VistaNotas.adjuntos): Adjuntos { vertical-stretch: 1; }
+    if Datos.pestana == Pestana.tareas: Tareas { vertical-stretch: 1; }
+    if root.una-seccion && Datos.editando: EditarSeccion { vertical-stretch: 1; }
+    if root.una-seccion && !Datos.editando: VerSeccion { vertical-stretch: 1; }
+}

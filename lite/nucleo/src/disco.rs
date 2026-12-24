@@ -41,6 +41,25 @@ pub(crate) fn escribir(ruta: &Path, datos: &[u8]) -> Resultado<()> {
     mover(&nuevo, ruta)
 }
 
+/// Escribe un archivo en una carpeta de la persona. Si algo falla no deja nada a medias, y lo que hubiera con ese
+/// nombre sigue como estaba.
+pub(crate) fn entregar(ruta: &Path, datos: &[u8]) -> Resultado<()> {
+    // Un nombre que no pueda ser de otro archivo suyo.
+    let parcial = con_final(ruta, &format!(".{}", crate::llaves::uid()));
+    let hecho = File::create_new(&parcial).map_err(Into::into).and_then(|mut archivo| {
+        archivo.write_all(datos)?;
+        paso("entregar: escrito")?;
+        archivo.sync_all()?;
+        drop(archivo);
+        paso("entregar: archivo aparte")?;
+        mover(&parcial, ruta)
+    });
+    if hecho.is_err() {
+        let _ = borrar(&parcial); // si la USB ya no está, tampoco se puede borrar
+    }
+    hecho
+}
+
 /// Borra el archivo si está.
 pub(crate) fn borrar(ruta: &Path) -> Resultado<()> {
     match fs::remove_file(ruta) {

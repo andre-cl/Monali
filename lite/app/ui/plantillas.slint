@@ -1,0 +1,153 @@
+import { CheckBox } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Campo, AreaTexto, Avisos, Parrafo, Lista, Renglones, Descartar } from "piezas.slint";
+import { Editor } from "editor.slint";
+import { Datos, Acciones, Pantalla, VistaPlantillas } from "datos.slint";
+import { Textos } from "textos.slint";
+
+component Todas inherits VerticalLayout {
+    spacing: 14px;
+    Parrafo { text: @tr("Cada nota sigue una plantilla. Las incluidas no se cambian, pero puedes copiarlas y ajustar la copia."); }
+    lista := Renglones {
+        etiqueta: @tr("Plantillas");
+        accion: @tr("Ver");
+        filas: Datos.plantillas;
+        detalle(f) => { return Textos.plantilla(f.numero); }
+        elegido(uid) => { Acciones.abrir-plantilla(uid); }
+    }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Nueva plantilla"); pulsado => { Acciones.nueva-plantilla(); } }
+    }
+}
+
+component Ver inherits VerticalLayout {
+    spacing: 14px;
+    Text {
+        text: (Datos.plantilla-propia ? @tr("Propia, versión {}", Datos.plantilla-version) : @tr("Incluida, versión {}", Datos.plantilla-version))
+            + (Datos.plantilla-defecto ? " · " + @tr("Para notas nuevas") : "") + (Datos.plantilla-archivada ? " · " + @tr("Archivada") : "");
+        color: Tema.tinta-2;
+        vertical-stretch: 0;
+    }
+    Editor { etiqueta: @tr("Campos de la plantilla"); vertical-stretch: 1; min-height: 80px; }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        if Datos.plantilla-propia: Boton { texto: @tr("Editar"); pulsado => { Acciones.editar-plantilla(false); } }
+        Boton { texto: @tr("Hacer una copia"); secundario: Datos.plantilla-propia; pulsado => { Acciones.editar-plantilla(true); } }
+        if Datos.plantilla-propia && !Datos.plantilla-archivada: Boton { texto: @tr("Archivar"); secundario: true; pulsado => { Acciones.archivar-plantilla(true); } }
+        if Datos.plantilla-archivada: Boton { texto: @tr("Volver a usar"); secundario: true; pulsado => { Acciones.archivar-plantilla(false); } }
+    }
+    if !Datos.plantilla-defecto && !Datos.plantilla-archivada: HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Usar en las notas nuevas"); secundario: true; pulsado => { Acciones.plantilla-por-defecto(); } }
+    }
+}
+
+component Medio inherits Campo {
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    cambio => { Acciones.tocar-plantilla(); }
+}
+
+component UnCampo inherits VerticalLayout {
+    property <int> campo: Datos.plantilla-campo;
+    changed campo => { etiqueta.focus(); }
+    // En el orden de `Textos.tipos`.
+    property <bool> escala: Datos.molde.tipo == 2;
+    property <bool> si-no: Datos.molde.tipo == 3;
+    property <bool> varias: Datos.molde.tipo == 4;
+    property <bool> numero: Datos.molde.tipo == 6;
+    spacing: 10px;
+    HorizontalLayout {
+        spacing: 12px;
+        etiqueta := Medio { etiqueta: @tr("Nombre del campo"); texto <=> Datos.molde.etiqueta; }
+        VerticalLayout {
+            alignment: end;
+            CheckBox { height: 44px; text: @tr("Obligatorio"); checked <=> Datos.molde.obligatorio; toggled => { Acciones.tocar-plantilla(); } }
+        }
+    }
+    Medio { etiqueta: @tr("Ayuda (opcional)"); texto <=> Datos.molde.ayuda; }
+    Lista { etiqueta: @tr("Tipo"); opciones: Textos.tipos; elegida <=> Datos.molde.tipo; cambio => { Acciones.tipo-molde(); } }
+    if root.escala: HorizontalLayout {
+        spacing: 12px;
+        Medio { etiqueta: @tr("Mínimo"); texto <=> Datos.molde.min; }
+        Medio { etiqueta: @tr("Máximo"); texto <=> Datos.molde.max; }
+    }
+    if root.escala || root.numero: HorizontalLayout {
+        spacing: 12px;
+        Medio { etiqueta: @tr("Alerta desde"); texto <=> Datos.molde.al-menos; }
+        Medio { etiqueta: @tr("Alerta hasta"); texto <=> Datos.molde.a-lo-mas; }
+    }
+    if root.varias: VerticalLayout {
+        spacing: 6px;
+        vertical-stretch: 1;
+        Text { text: @tr("Opciones, una por renglón"); font-weight: 700; vertical-stretch: 0; accessible-role: none; }
+        AreaTexto { etiqueta: @tr("Opciones, una por renglón"); texto <=> Datos.molde.opciones; vertical-stretch: 1; min-height: 72px; editado => { Acciones.opciones-molde(); } }
+    }
+    if root.varias || root.si-no: Lista { etiqueta: @tr("Alerta si se contesta"); opciones: Datos.alertas; elegida <=> Datos.molde.alerta; cambio => { Acciones.tocar-plantilla(); } }
+    if !root.varias: Rectangle { vertical-stretch: 1; }
+}
+
+component Hacer inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        nombre := Medio { etiqueta: @tr("Nombre de la plantilla"); texto <=> Datos.plantilla-nombre; }
+        Medio { etiqueta: @tr("Descripción (opcional)"); texto <=> Datos.plantilla-descripcion; }
+    }
+    HorizontalLayout {
+        spacing: 20px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            width: 200px;
+            spacing: 8px;
+            Renglones {
+                etiqueta: @tr("Campos de la plantilla");
+                filas: Datos.plantilla-campos;
+                abierta: Datos.plantilla-campo;
+                elegido(i) => { Acciones.elegir-molde(i.to-float()); }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                vertical-stretch: 0;
+                Boton { texto: @tr("Subir"); secundario: true; horizontal-stretch: 1; pulsado => { Acciones.mover-molde(-1); } }
+                Boton { texto: @tr("Bajar"); secundario: true; horizontal-stretch: 1; pulsado => { Acciones.mover-molde(1); } }
+            }
+            Boton { texto: @tr("Quitar campo"); secundario: true; pulsado => { Acciones.quitar-molde(); } }
+            Boton { texto: @tr("Agregar campo"); secundario: true; pulsado => { Acciones.agregar-molde(); } }
+        }
+        UnCampo { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Guardar plantilla"); pulsado => { Acciones.guardar-plantilla(); } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.ir(Pantalla.plantillas); } }
+    }
+    init => { nombre.focus(); }
+}
+
+export component Plantillas inherits VerticalLayout {
+    padding: 40px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    spacing: 14px;
+    // Al escribir una, el nombre ya está en su campo.
+    if Datos.vista-plantillas != VistaPlantillas.editar || Datos.descartar: HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 0;
+        Titulo { text: Datos.vista-plantillas == VistaPlantillas.lista ? @tr("Plantillas") : Datos.plantilla-nombre; horizontal-stretch: 1; wrap: no-wrap; overflow: elide; vertical-alignment: center; }
+        if Datos.vista-plantillas == VistaPlantillas.ver: Boton { texto: @tr("Volver a plantillas"); secundario: true; pulsado => { Acciones.ir(Pantalla.plantillas); } }
+    }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.descartar: Descartar { }
+    if !Datos.descartar && Datos.vista-plantillas == VistaPlantillas.lista: Todas { vertical-stretch: 1; }
+    if !Datos.descartar && Datos.vista-plantillas == VistaPlantillas.ver: Ver { vertical-stretch: 1; }
+    if !Datos.descartar && Datos.vista-plantillas == VistaPlantillas.editar: Hacer { vertical-stretch: 1; }
+}

@@ -12,13 +12,20 @@ use rusqlite::{Connection, Transaction};
 
 use crate::disco::{asegurar, borrar, con_final, mover, paso};
 use crate::sodio::Llave;
-use crate::{Error, Resultado};
+use crate::{Error, Resultado, notas, plantillas};
 
 /// Recibe la llave de la bóveda, por si tiene que abrir sobres. La tabla `cuenta` se lee antes de migrar:
 /// quien la cambie debe seguir leyendo las versiones anteriores.
 pub(crate) type Migracion = fn(&Transaction<'_>, &Llave) -> Resultado<()>;
 
-pub(crate) const MIGRACIONES: &[Migracion] = &[|tx, _| Ok(tx.execute_batch(include_str!("esquema/v1.sql"))?)];
+pub(crate) const MIGRACIONES: &[Migracion] = &[
+    |tx, _| Ok(tx.execute_batch(include_str!("esquema/v1.sql"))?),
+    |tx, llave| {
+        tx.execute_batch(include_str!("esquema/v2.sql"))?;
+        plantillas::sembrar(tx, llave)?;
+        notas::con_plantilla(tx, llave)
+    },
+];
 
 /// Marca de las bases de Lite (`PRAGMA application_id`): «MnLt».
 const MARCA: u32 = 0x4d6e_4c74;
@@ -115,7 +122,8 @@ mod tests {
     use super::*;
     use crate::base::{Boveda, Entrada};
     use crate::pruebas::{
-        BARATO, CLAVE, INICIO, KIT, NOTA, abre, archivos, crear, llena, mudo, nada_legible, perfil,
+        BARATO, CLAVE, INICIO, KIT, NOTA, SECCIONES, abre, archivos, con_todo, crear, llena, mudo,
+        nada_legible, nota_de, perfil, revisar_notas,
     };
 
     fn muestra(version: usize) -> PathBuf {
@@ -127,18 +135,16 @@ mod tests {
         consulta.query_map([], |f| Ok((f.get(0)?, f.get(1)?))).unwrap().collect::<Result<_, _>>().unwrap()
     }
 
-    /// Una versión 2 inventada: rehace una tabla con relaciones y usa la llave, como lo haría una real.
-    pub(crate) const FUTURA: Migracion = |tx, llave| {
-        tx.execute_batch(
-            "CREATE TABLE paciente2 (uid TEXT PRIMARY KEY, sobre BLOB NOT NULL, marca BLOB NOT NULL) STRICT",
-        )?;
+    /// Una versión 3 inventada que usa la llave.
+    const FUTURA: Migracion = |tx, llave| {
+        tx.execute_batch("ALTER TABLE paciente ADD COLUMN marca BLOB")?;
         let marca = crate::sobre::cifrar(llave, "lite:boveda", b"marca", "prueba");
-        tx.execute("INSERT INTO paciente2 SELECT uid, sobre, ? FROM paciente", [marca])?;
-        Ok(tx.execute_batch("DROP TABLE paciente; ALTER TABLE paciente2 RENAME TO paciente")?)
+        tx.execute("UPDATE paciente SET marca = ?", [marca])?;
+        Ok(())
     };
 
-    fn abrir_v2(dir: &Path, segunda: Migracion) -> Resultado<Boveda> {
-        let migraciones = [MIGRACIONES[0], segunda];
+    fn abrir_v3(dir: &Path, tercera: Migracion) -> Resultado<Boveda> {
+        let migraciones = [MIGRACIONES, &[tercera]].concat();
         Boveda::abrir_con(dir, Entrada::Clave(CLAVE), File::create(dir.join("candado"))?, &migraciones)
     }
 
@@ -147,7 +153,9 @@ mod tests {
         // Con MONALI_MUESTRA_BASE=1 escribe la de la versión actual (`make lite-muestras`).
         if std::env::var_os("MONALI_MUESTRA_BASE").is_some() {
             let dir = tempfile::tempdir().unwrap();
-            copiar(&llena(dir.path()).0.con, &muestra(MIGRACIONES.len())).unwrap();
+            let (b, p) = llena(dir.path());
+            con_todo(&b, &p);
+            copiar(&b.con, &muestra(MIGRACIONES.len())).unwrap();
         }
         for version in 1..=MIGRACIONES.len() {
             let dir = tempfile::tempdir().unwrap();
@@ -156,9 +164,29 @@ mod tests {
             assert_eq!(super::version(&ruta, MIGRACIONES.len()).unwrap(), version);
             let b = abre(dir.path(), CLAVE).unwrap();
             let p = b.pacientes().unwrap().remove(0);
-            assert_eq!((p.nombres.as_str(), b.nota(&p.uid).unwrap().as_str()), ("Zoraida", NOTA));
+            assert_eq!((p.nombres.as_str(), nota_de(&b, &p.uid).as_str()), ("Zoraida", NOTA));
             assert_eq!(b.citas(INICIO, INICIO + 1).unwrap().len(), 1);
             assert!(b.perfil().unwrap() == perfil());
+            // Las fechas que la versión 1 no guardaba salen de la bitácora.
+            let expediente = &b.ver_paciente(&p.uid).unwrap()[0];
+            assert!(p.alta > 1_700_000_000_000 && expediente.creado >= p.alta);
+            assert_eq!(expediente.pacientes, std::slice::from_ref(&p.uid));
+            // La nota sin plantilla de la versión 1 queda en la narrativa, como borrador, con su fecha.
+            let notas = b.notas(&expediente.uid).unwrap();
+            let sin_firmar = notas.iter().find(|n| n.firmada.is_none()).unwrap();
+            let narrativa = b.plantilla(&sin_firmar.plantilla, sin_firmar.version).unwrap();
+            assert_eq!(
+                (narrativa.plantilla.clave.as_str(), sin_firmar.creada >= p.alta),
+                ("narrativa", true)
+            );
+            assert_eq!((notas.len() as i64, expediente.notas), (version as i64, version as i64));
+            if version > 1 {
+                let (_, secciones) = b.ver_expediente(&expediente.uid).unwrap();
+                assert!(secciones.values().map(|v| v.contenido.texto.as_str()).eq(SECCIONES));
+                assert_eq!(b.pacientes().unwrap().len(), 2, "el bloqueado no sale");
+                assert_eq!(b.cie10().unwrap().total(), 1);
+                revisar_notas(&b, &expediente.uid);
+            }
 
             // Quien cambie una versión ya publicada tendría bases con dos esquemas distintos.
             let nueva = tempfile::tempdir().unwrap();
@@ -172,15 +200,15 @@ mod tests {
     fn migrar_conserva_todo_y_deja_una_copia_de_antes() {
         let dir = tempfile::tempdir().unwrap();
         let p = llena(dir.path()).1;
-        let b = abrir_v2(dir.path(), FUTURA).unwrap();
-        assert_eq!(b.nota(&p.uid).unwrap(), NOTA);
+        let b = abrir_v3(dir.path(), FUTURA).unwrap();
+        assert_eq!(nota_de(&b, &p.uid), NOTA);
         let marca: Vec<u8> = b.con.query_row("SELECT marca FROM paciente", [], |f| f.get(0)).unwrap();
         assert_eq!(crate::sobre::abrir(&b.llave, &marca, "prueba").unwrap(), b"marca");
         let relaciones: bool = b.con.query_row("PRAGMA foreign_keys", [], |f| f.get(0)).unwrap();
         assert!(relaciones);
         let acciones: Vec<_> =
-            b.eventos(&Default::default(), 3).unwrap().into_iter().map(|e| (e.accion, e.datos)).collect();
-        assert_eq!(acciones[2], ("cuenta.migrar".to_owned(), r#"{"a":2,"de":1}"#.to_owned()));
+            b.eventos(&Default::default(), 4).unwrap().into_iter().map(|e| (e.accion, e.datos)).collect();
+        assert_eq!(acciones[3], ("cuenta.migrar".to_owned(), r#"{"a":3,"de":2}"#.to_owned()));
         assert!(matches!(b.verificar_bitacora().unwrap(), crate::bitacora::Estado::Integra(_)));
         nada_legible(dir.path());
         drop(b);
@@ -188,7 +216,7 @@ mod tests {
         assert_eq!(abre(dir.path(), CLAVE).unwrap_err().codigo(), "mas_nueva");
         let copia = &copias(dir.path()).unwrap()[0];
         fs::copy(copia, dir.path().join("expedientes.sqlite3")).unwrap();
-        assert_eq!(abre(dir.path(), CLAVE).unwrap().nota(&p.uid).unwrap(), NOTA);
+        assert_eq!(nota_de(&abre(dir.path(), CLAVE).unwrap(), &p.uid), NOTA);
         assert!(!archivos(dir.path()).iter().any(|(n, _)| n.ends_with(".parcial")));
     }
 
@@ -201,8 +229,66 @@ mod tests {
             (|tx, _| Ok(tx.execute_batch("DELETE FROM paciente")?), "alterada"),
         ];
         for (mala, codigo) in casos {
-            assert_eq!(abrir_v2(dir.path(), mala).unwrap_err().codigo(), codigo);
-            assert_eq!(abre(dir.path(), CLAVE).unwrap().nota(&p.uid).unwrap(), NOTA);
+            assert_eq!(abrir_v3(dir.path(), mala).unwrap_err().codigo(), codigo);
+            assert_eq!(nota_de(&abre(dir.path(), CLAVE).unwrap(), &p.uid), NOTA);
+        }
+    }
+
+    /// Todas las filas de todas las tablas.
+    fn contenido(con: &Connection) -> Vec<(String, Vec<Vec<rusqlite::types::Value>>)> {
+        let mut consulta =
+            con.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").unwrap();
+        let tablas =
+            consulta.query_map([], |f| f.get(0)).unwrap().collect::<Result<Vec<String>, _>>().unwrap();
+        let filas = |tabla: &str| {
+            let mut consulta = con.prepare(&format!("SELECT * FROM {tabla}")).unwrap();
+            let n = consulta.column_count();
+            let filas = consulta.query_map([], |f| (0..n).map(|i| f.get(i)).collect()).unwrap();
+            filas.collect::<Result<_, _>>().unwrap()
+        };
+        tablas.into_iter().map(|t| (t.clone(), filas(&t))).collect()
+    }
+
+    /// Si una nota de la versión 1 no puede pasar a la 2, la base se queda en la 1, idéntica.
+    #[test]
+    fn una_nota_que_no_se_puede_migrar_deja_la_base_como_estaba() {
+        // Un candado que no deja escribir la nota nueva: la migración falla a la mitad.
+        let sin_escribir: Migracion = |tx, llave| {
+            tx.execute_batch(include_str!("esquema/v2.sql"))?;
+            plantillas::sembrar(tx, llave)?;
+            tx.execute_batch(
+                "CREATE TRIGGER no_cabe BEFORE INSERT ON nota BEGIN SELECT RAISE(ABORT, 'no'); END",
+            )?;
+            notas::con_plantilla(tx, llave)
+        };
+        let casos: [(&str, Migracion, &str); 2] =
+            [("DELETE FROM llave_expediente", MIGRACIONES[1], "alterada"), ("", sin_escribir, "base")];
+        for (dano, segunda, codigo) in casos {
+            let dir = tempfile::tempdir().unwrap();
+            let ruta = dir.path().join("expedientes.sqlite3");
+            fs::copy(muestra(1), &ruta).unwrap();
+            let con = Connection::open(&ruta).unwrap();
+            con.execute_batch(dano).unwrap();
+            let antes = (esquema(&con), contenido(&con));
+            drop(con);
+            for _ in 0..2 {
+                let candado = File::create(dir.path().join("candado")).unwrap();
+                let migraciones = [MIGRACIONES[0], segunda];
+                let error =
+                    Boveda::abrir_con(dir.path(), Entrada::Clave(CLAVE), candado, &migraciones).unwrap_err();
+                assert_eq!(error.codigo(), codigo);
+                // Lo que mira el programa anterior: la versión en la cabecera, el esquema y las filas.
+                assert_eq!(version(&ruta, 1).unwrap(), 1);
+                let con = Connection::open(&ruta).unwrap();
+                assert!((esquema(&con), contenido(&con)) == antes, "{codigo}: la base cambió");
+                let sana: String = con.query_row("PRAGMA integrity_check", [], |f| f.get(0)).unwrap();
+                assert_eq!(sana, "ok");
+            }
+            // Si lo que falló fue el programa y no la base, uno corregido la migra completa.
+            if dano.is_empty() {
+                let b = abre(dir.path(), CLAVE).unwrap();
+                assert_eq!(nota_de(&b, &b.pacientes().unwrap()[0].uid), NOTA);
+            }
         }
     }
 
@@ -210,8 +296,8 @@ mod tests {
     fn la_cabecera_dice_la_version_aunque_el_wal_siga_ahi() {
         let dir = tempfile::tempdir().unwrap();
         drop(llena(dir.path()));
-        let b = abrir_v2(dir.path(), FUTURA).unwrap();
-        assert_eq!(version(&dir.path().join("expedientes.sqlite3"), 2).unwrap(), 2);
+        let b = abrir_v3(dir.path(), FUTURA).unwrap();
+        assert_eq!(version(&dir.path().join("expedientes.sqlite3"), 3).unwrap(), 3);
         drop(b);
     }
 

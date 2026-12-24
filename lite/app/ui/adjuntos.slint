@@ -1,0 +1,118 @@
+import { Tema, Boton, Campo, Parrafo, Renglones, Seguro } from "piezas.slint";
+import { Datos, Acciones, Confirmar, Pestana } from "datos.slint";
+import { Textos } from "textos.slint";
+
+component Todos inherits VerticalLayout {
+    in property <bool> de-nota;
+    spacing: 12px;
+    if root.de-nota: Text {
+        text: Datos.anexando ? @tr("Adjuntos del anexo nuevo") : @tr("Adjuntos de la nota");
+        font-weight: 700;
+        font-size: 20px;
+        wrap: word-wrap;
+        vertical-stretch: 0;
+    }
+    if Datos.adjuntos.length == 0: Parrafo { text: @tr("Todavía no hay adjuntos."); vertical-stretch: 1; }
+    if Datos.adjuntos.length > 0: lista := Renglones {
+        etiqueta: @tr("Adjuntos, del más viejo al más nuevo");
+        accion: @tr("Abrir");
+        apilada: true;
+        filas: Datos.adjuntos;
+        detalle(f) => { return f.detalle + Textos.lugar(f.numero); }
+        elegido(uid) => { Acciones.elegir-adjunto(uid); }
+        init => { self.focus(); }
+    }
+    if Datos.puede-adjuntar: Parrafo {
+        text: @tr("PDF, JPEG o PNG de hasta 10 MB. Se guarda una copia cifrada; el archivo original se queda sin cifrar donde está.");
+        font-size: Tema.chico;
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        if Datos.puede-adjuntar: Boton {
+            texto: @tr("Agregar un archivo");
+            pulsado => { Acciones.elegir-archivo(); }
+            init => { if Datos.adjuntos.length == 0 { self.focus(); } }
+        }
+        if root.de-nota: Boton { texto: @tr("Volver a la nota"); secundario: true; pulsado => { Acciones.cerrar-adjuntos(); } }
+    }
+}
+
+component Uno inherits VerticalLayout {
+    in property <bool> de-nota;
+    spacing: 16px;
+    alignment: start;
+    Text { text: Datos.adjunto.nombre; font-weight: 700; font-size: 20px; wrap: word-wrap; }
+    Parrafo { text: Datos.adjunto.detalle + Textos.lugar(Datos.adjunto.numero); }
+    Parrafo { text: @tr("La copia que guardes queda sin cifrar: la puede abrir quien use esa carpeta. Bórrala cuando ya no la necesites."); }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        copia := Boton { texto: @tr("Guardar una copia sin cifrar"); pulsado => { Acciones.guardar-copia(); } }
+        if Datos.adjunto.numero >= 8: Boton { texto: root.de-nota ? @tr("Quitar") : @tr("Archivar"); secundario: true; pulsado => { Datos.confirmar = Confirmar.quitar; } }
+        Boton { texto: @tr("Volver a la lista"); secundario: true; pulsado => { Acciones.elegir-adjunto(""); } }
+    }
+    init => { copia.focus(); }
+}
+
+// Los del expediente, o los de la nota abierta.
+export component Adjuntos inherits VerticalLayout {
+    property <bool> de-nota: Datos.pestana == Pestana.notas;
+    if Datos.adjunto.uid == "": Todos { de-nota: root.de-nota; vertical-stretch: 1; }
+    if Datos.adjunto.uid != "" && Datos.confirmar != Confirmar.quitar: Uno { de-nota: root.de-nota; vertical-stretch: 1; }
+    if Datos.adjunto.uid != "" && Datos.confirmar == Confirmar.quitar: Seguro {
+        vertical-stretch: 1;
+        titulo: root.de-nota ? @tr("Quitar «{}»", Datos.adjunto.nombre) : @tr("Archivar «{}»", Datos.adjunto.nombre);
+        texto: root.de-nota ? @tr("Se borra de Monali Lite y no se puede recuperar. El archivo original, si lo conservas, no se toca.") : @tr("Se sigue viendo en la lista, marcado como archivado, y se pueden guardar copias. No se puede deshacer.");
+        si: root.de-nota ? @tr("Sí, quitar") : @tr("Sí, archivar");
+        no: @tr("Cancelar");
+        aceptado => { Acciones.quitar-adjunto(); }
+    }
+}
+
+component UnaTarea inherits VerticalLayout {
+    property <int> estado: Datos.tarea.numero;
+    spacing: 16px;
+    alignment: start;
+    Text { text: Datos.tarea.nombre; font-weight: 700; font-size: 20px; wrap: word-wrap; }
+    Parrafo { text: Textos.tarea(Datos.tarea); }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        if root.estado == 0: Boton { texto: @tr("Marcar como hecha"); pulsado => { Acciones.cambiar-tarea(1); } init => { self.focus(); } }
+        if root.estado == 0: Boton { texto: @tr("Cancelar la tarea"); secundario: true; pulsado => { Acciones.cambiar-tarea(2); } }
+        if root.estado == 1 || root.estado == 2: Boton { texto: @tr("Marcar como pendiente"); pulsado => { Acciones.cambiar-tarea(0); } init => { self.focus(); } }
+        Boton { texto: @tr("Volver a la lista"); secundario: true; pulsado => { Acciones.elegir-tarea(""); } }
+    }
+}
+
+export component Tareas inherits VerticalLayout {
+    if Datos.tarea.uid != "": UnaTarea { vertical-stretch: 1; }
+    if Datos.tarea.uid == "": VerticalLayout {
+        spacing: 12px;
+        vertical-stretch: 1;
+        if Datos.tareas.length == 0: Parrafo { text: @tr("Todavía no hay tareas."); vertical-stretch: 1; }
+        if Datos.tareas.length > 0: Renglones {
+            etiqueta: @tr("Tareas, por fecha límite");
+            accion: @tr("Abrir");
+            marca: @tr("Vencida");
+            apilada: true;
+            filas: Datos.tareas;
+            detalle(f) => { return Textos.tarea(f); }
+            elegido(uid) => { Acciones.elegir-tarea(uid); }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            vertical-stretch: 0;
+            que := Campo { etiqueta: @tr("Tarea nueva: qué hay que hacer"); texto <=> Datos.tarea-nueva; horizontal-stretch: 1; aceptado => { Acciones.agregar-tarea(); } }
+            Campo { width: 260px; etiqueta: @tr("Fecha límite (día/mes/año)"); texto <=> Datos.tarea-fecha; aceptado => { Acciones.agregar-tarea(); } }
+        }
+        HorizontalLayout {
+            alignment: start;
+            vertical-stretch: 0;
+            Boton { texto: @tr("Agregar tarea"); pulsado => { Acciones.agregar-tarea(); } }
+        }
+        init => { que.focus(); }
+    }
+}

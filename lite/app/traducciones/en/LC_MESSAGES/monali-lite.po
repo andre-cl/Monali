@@ -25,9 +25,6 @@ msgstr "License no."
 msgid "Teléfono"
 msgstr "Phone"
 
-msgid "Nota"
-msgstr "Note"
-
 msgid "nota.pdf"
 msgstr "note.pdf"
 
@@ -91,14 +88,8 @@ msgstr "Open"
 msgid "Pacientes"
 msgstr "Patients"
 
-msgid "Todavía no hay pacientes. Carga los de ejemplo para probar."
-msgstr "There are no patients yet. Load the sample ones to try it out."
-
 msgid "Cargar datos de ejemplo"
 msgstr "Load sample data"
-
-msgid "Buscar por nombre"
-msgstr "Search by name"
 
 msgid "Negritas"
 msgstr "Bold"
@@ -112,9 +103,6 @@ msgstr "List"
 msgid "Lista numerada"
 msgstr "Numbered list"
 
-msgid "Guardado"
-msgstr "Saved"
-
 msgid "Escribiendo…"
 msgstr "Typing…"
 
@@ -123,12 +111,6 @@ msgstr "Create PDF"
 
 msgid "Título"
 msgstr "Heading"
-
-msgid "Escribe aquí la nota…"
-msgstr "Write the note here…"
-
-msgid "Esta nota tiene tablas u otro contenido que el editor no muestra. Aquí la editas como texto, sin perder nada."
-msgstr "This note has tables or other content the editor cannot show. Edit it here as text; nothing is lost."
 
 msgid "Agenda"
 msgstr "Schedule"
@@ -580,3 +562,880 @@ msgid "{n} evento"
 msgid_plural "{n} eventos"
 msgstr[0] "{n} event"
 msgstr[1] "{n} events"
+
+msgid "Ese archivo no es un CSV en UTF-8 con las columnas clave y descripcion, o está vacío. No se importó nada."
+msgstr "That file is not a UTF-8 CSV with the columns clave and descripcion, or it is empty. Nothing was imported."
+
+msgid "La línea {} de ese archivo tiene un dato que falta, es demasiado largo o está repetido. No se importó nada."
+msgstr "Line {} of that file has a value that is missing, too long or repeated. Nothing was imported."
+
+msgid "Catálogo CIE-10 importado"
+msgstr "ICD-10 catalog imported"
+
+msgid "CIE-11"
+msgstr "ICD-11"
+
+msgid "CIE-10"
+msgstr "ICD-10"
+
+msgid "CIE-11, Organización Mundial de la Salud 2019, https://icd.who.int/browse11. Licencia CC BY-ND 3.0 IGO."
+msgstr "ICD-11, World Health Organization 2019, https://icd.who.int/browse11. Licensed under CC BY-ND 3.0 IGO."
+
+msgid "Catálogo"
+msgstr "Catalog"
+
+msgid "Buscar por clave o nombre"
+msgstr "Search by code or name"
+
+msgid "La CIE-10 no viene incluida. Impórtala de un CSV en UTF-8 con las columnas clave y descripcion."
+msgstr "ICD-10 is not included. Import it from a UTF-8 CSV with the columns clave and descripcion."
+
+msgid "Resultados"
+msgstr "Results"
+
+msgid "Agregar"
+msgstr "Add"
+
+msgid "Importar la CIE-10"
+msgstr "Import ICD-10"
+
+msgid "Importar otra CIE-10"
+msgstr "Import another ICD-10"
+
+msgid "Diagnósticos agregados"
+msgstr "Diagnoses added"
+
+msgid "Sin diagnósticos registrados."
+msgstr "No diagnoses recorded."
+
+msgid "Quitar"
+msgstr "Remove"
+
+msgid "Texto"
+msgstr "Text"
+
+msgid "Si cambias de pantalla o la app se bloquea, lo que llevas se guarda como versión nueva."
+msgstr "If you change screens or the app locks, what you have so far is saved as a new version."
+
+msgid "Guardar versión nueva"
+msgstr "Save new version"
+
+msgid "Aún no hay nada aquí."
+msgstr "Nothing here yet."
+
+msgid "Versión (la más nueva primero)"
+msgstr "Version (newest first)"
+
+msgid "Contenido de esta versión"
+msgstr "Contents of this version"
+
+msgid "Editar"
+msgstr "Edit"
+
+msgid "Volver a la ficha"
+msgstr "Back to details"
+
+msgid "Historia clínica"
+msgstr "Clinical history"
+
+msgid "Diagnósticos"
+msgstr "Diagnoses"
+
+msgid "Medicación"
+msgstr "Medication"
+
+msgid "Contactos de emergencia"
+msgstr "Emergency contacts"
+
+msgid "Siguiente sesión"
+msgstr "Next session"
+
+msgid "Nuevo paciente"
+msgstr "New patient"
+
+msgid "Todavía no hay pacientes. Da de alta el primero, o carga los de ejemplo para probar."
+msgstr "There are no patients yet. Add the first one, or load the sample ones to try it out."
+
+msgid "Buscar por nombre, teléfono o CURP"
+msgstr "Search by name, phone or CURP"
+
+msgid "Ver archivados"
+msgstr "Show archived"
+
+msgid "Solo los nombres y los apellidos son obligatorios. Escribe la fecha como 24/12/1990."
+msgstr "Only first and last names are required. Write the date as day/month/year, like 24/12/1990."
+
+msgid "Nombres"
+msgstr "First names"
+
+msgid "Apellidos"
+msgstr "Last names"
+
+msgid "Fecha de nacimiento"
+msgstr "Date of birth"
+
+msgid "Sexo"
+msgstr "Sex"
+
+msgid "Correo"
+msgstr "Email"
+
+msgid "CURP"
+msgstr "CURP"
+
+msgid "Enlace fijo (https)"
+msgstr "Fixed link (https)"
+
+msgid "Domicilio"
+msgstr "Address"
+
+msgid "Dar de alta"
+msgstr "Add patient"
+
+msgid "Editar datos"
+msgstr "Edit details"
+
+msgid "Ya hay pacientes que podrían ser la misma persona. Todavía no se guardó nada."
+msgstr "Some existing patients could be the same person. Nothing has been saved yet."
+
+msgid "Pacientes parecidos"
+msgstr "Similar patients"
+
+msgid "Ver"
+msgstr "View"
+
+msgid "Archivado"
+msgstr "Archived"
+
+msgid "Corregir datos"
+msgstr "Correct details"
+
+msgid "Crear de todos modos"
+msgstr "Create anyway"
+
+msgid "Volver a pacientes"
+msgstr "Back to patients"
+
+msgid "Bloquear por solicitud ARCO"
+msgstr "Block due to an ARCO request"
+
+msgid "Si la persona pidió cancelar sus datos (ARCO), aquí dejan de verse su ficha, sus citas y todos sus expedientes, también los de pareja o familia. Siguen guardados y cifrados, porque la ley pide conservarlos un tiempo, y también están en los respaldos que ya hiciste."
+msgstr "If the person asked to have their data cancelled (ARCO), their details, appointments and all their records, including couple or family ones, are no longer shown here. They stay stored and encrypted, because the law requires keeping them for a time, and they are also in the backups you already made."
+
+msgid "No se puede deshacer."
+msgstr "This cannot be undone."
+
+msgid "Motivo (queda cifrado)"
+msgstr "Reason (stored encrypted)"
+
+msgid "Sí, bloquear para siempre"
+msgstr "Yes, block forever"
+
+msgid "Alta"
+msgstr "Added"
+
+msgid "Nacimiento"
+msgstr "Born"
+
+msgid "Enlace fijo"
+msgstr "Fixed link"
+
+msgid "Archivar no borra nada: el expediente se conserva y puedes volver a activarlo."
+msgstr "Archiving deletes nothing: the record is kept and you can make it active again."
+
+msgid "Sí, archivar"
+msgstr "Yes, archive"
+
+msgid "Archivar"
+msgstr "Archive"
+
+msgid "Volver a activos"
+msgstr "Make active again"
+
+msgid "Bloquear (ARCO)"
+msgstr "Block (ARCO)"
+
+msgid "Sin expediente todavía."
+msgstr "No record yet."
+
+msgid "Individual, desde {}"
+msgstr "Individual, since {}"
+
+msgid "Con {}, desde {}"
+msgstr "With {}, since {}"
+
+msgid "Abrir expediente"
+msgstr "Open record"
+
+msgid "Expediente de pareja o familia"
+msgstr "Couple or family record"
+
+msgid "Un solo expediente para {} y las personas que elijas. Cada una conserva su ficha y verá el expediente en ella."
+msgstr "A single record for {} and the people you choose. Each one keeps their own details, and the record appears in all of them."
+
+msgid "Pacientes que puedes agregar"
+msgstr "Patients you can add"
+
+msgid "Elegidos"
+msgstr "Chosen"
+
+msgid "Todavía nadie."
+msgstr "No one yet."
+
+msgid "Sin especificar"
+msgstr "Not specified"
+
+msgid "Femenino"
+msgstr "Female"
+
+msgid "Masculino"
+msgstr "Male"
+
+msgid "Otro"
+msgstr "Other"
+
+msgid "Elige el CSV de la CIE-10"
+msgstr "Choose the ICD-10 CSV"
+
+msgid "Faltan los nombres o los apellidos."
+msgstr "First or last names are missing."
+
+msgid "El correo no es válido."
+msgstr "The email is not valid."
+
+msgid "El enlace fijo debe empezar con https://."
+msgstr "The fixed link must start with https://."
+
+msgid "La CURP no tiene el formato correcto."
+msgstr "The CURP is not in the right format."
+
+msgid "La fecha de nacimiento de la CURP no existe."
+msgstr "The date of birth in the CURP does not exist."
+
+msgid "El dígito verificador de la CURP no coincide: revisa que esté bien copiada."
+msgstr "The CURP check digit does not match: make sure it was copied correctly."
+
+msgid "Vuelve a activar al paciente antes de editarlo."
+msgstr "Make the patient active again before editing."
+
+msgid "Este paciente ya tiene su expediente individual."
+msgstr "This patient already has an individual record."
+
+msgid "Ese paciente o expediente ya no está."
+msgstr "That patient or record is no longer there."
+
+msgid "Monali Lite se bloqueó con la ficha de un paciente a medias. Lo que no habías guardado en ella se perdió."
+msgstr "Monali Lite locked while a patient's details were half filled in. Anything you had not saved there was lost."
+
+msgid "Paciente dado de alta."
+msgstr "Patient added."
+
+msgid "Paciente archivado."
+msgstr "Patient archived."
+
+msgid "El paciente está otra vez entre los activos."
+msgstr "The patient is active again."
+
+msgid "Paciente bloqueado."
+msgstr "Patient blocked."
+
+msgid "Expediente abierto."
+msgstr "Record opened."
+
+msgid "Datos guardados."
+msgstr "Details saved."
+
+msgid "No cambió nada: no hizo falta una versión nueva."
+msgstr "Nothing changed: no new version was needed."
+
+msgid "Versión nueva guardada."
+msgstr "New version saved."
+
+msgid "CIE-10 importada: {} claves."
+msgstr "ICD-10 imported: {} codes."
+
+msgid "Consulta de la lista de pacientes"
+msgstr "Patient list viewed"
+
+msgid "Aviso de un posible paciente duplicado"
+msgstr "Possible duplicate patient warning"
+
+msgid "Paciente archivado"
+msgstr "Patient archived"
+
+msgid "Paciente de vuelta entre los activos"
+msgstr "Patient made active again"
+
+msgid "Paciente bloqueado por solicitud ARCO"
+msgstr "Patient blocked due to an ARCO request"
+
+msgid "Consulta de un expediente"
+msgstr "Record viewed"
+
+msgid "Versión nueva de una sección"
+msgstr "New version of a section"
+
+msgid "Consulta de una versión anterior"
+msgstr "Earlier version viewed"
+
+msgid "Consulta de las notas"
+msgstr "Notes viewed"
+
+msgid "{n} nota"
+msgid_plural "{n} notas"
+msgstr[0] "{n} note"
+msgstr[1] "{n} notes"
+
+msgid "Lista de pacientes"
+msgstr "Patient list"
+
+msgid "Hay cambios sin guardar. Si sales, se pierden."
+msgstr "There are unsaved changes. If you leave, they will be lost."
+
+msgid "Seguir escribiendo"
+msgstr "Keep editing"
+
+msgid "Descartar cambios"
+msgstr "Discard changes"
+
+msgid "{n} anexo"
+msgid_plural "{n} anexos"
+msgstr[0] "{n} addendum"
+msgstr[1] "{n} addenda"
+
+msgid "Escribe aquí…"
+msgstr "Write here…"
+
+msgid "Volver a las notas"
+msgstr "Back to notes"
+
+msgid "Alerta en la última nota firmada: {}"
+msgstr "Alert in the last signed note: {}"
+
+msgid "Todavía no hay notas."
+msgstr "There are no notes yet."
+
+msgid "Notas, la más nueva primero"
+msgstr "Notes, newest first"
+
+msgid "Nueva nota"
+msgstr "New note"
+
+msgid "Este texto tiene tablas u otro contenido que el editor no muestra. Aquí lo editas como Markdown, sin perder nada."
+msgstr "This text has tables or other content the editor can't show. You can edit it here as Markdown without losing anything."
+
+msgid "Ese valor no es válido para este campo, y no se guarda."
+msgstr "That value is not valid for this field and is not being saved."
+
+msgid "Esta respuesta es una alerta. Se marca en la lista de notas y en el expediente."
+msgstr "This answer is an alert. It is flagged in the list of notes and in the record."
+
+msgid "Anterior"
+msgstr "Previous"
+
+msgid "Siguiente"
+msgstr "Next"
+
+msgid "Firmar la nota"
+msgstr "Sign the note"
+
+msgid "Firmar no se puede deshacer. La nota queda como está: no podrás cambiarla ni borrarla, solo agregarle anexos con fecha. La firma permite comprobar que nadie la cambió después."
+msgstr "Signing can't be undone. The note stays as it is: you won't be able to change or delete it, only add dated addenda. The signature makes it possible to check that nobody changed it afterwards."
+
+msgid "Sí, firmar"
+msgstr "Yes, sign"
+
+msgid "Descartar el borrador"
+msgstr "Discard the draft"
+
+msgid "Sí, descartar"
+msgstr "Yes, discard"
+
+msgid "Cambiar la plantilla"
+msgstr "Change the template"
+
+msgid "Otra plantilla tiene otros campos: al elegirla se borra lo que ya escribiste en esta nota."
+msgstr "Another template has other fields: choosing one deletes what you have already written in this note."
+
+msgid "Elegir otra"
+msgstr "Choose another"
+
+msgid "Campos de la nota (* obligatorio)"
+msgstr "Note fields (* required)"
+
+msgid "Cambiar plantilla"
+msgstr "Change template"
+
+msgid "Guardado {}"
+msgstr "Saved {}"
+
+msgid "Descartar"
+msgstr "Discard"
+
+msgid "Firmar"
+msgstr "Sign"
+
+msgid "¿Con qué plantilla escribes esta nota?"
+msgstr "Which template do you want for this note?"
+
+msgid "Plantillas"
+msgstr "Templates"
+
+msgid "Usar"
+msgstr "Use"
+
+msgid "Lo que dice esta nota, su lugar o su firma no son los de cuando se firmó con tu cuenta. Compárala con un respaldo."
+msgstr "This note's text, its place or its signature are not the ones from when it was signed with your account. Compare it with a backup."
+
+msgid "No se pudo comprobar la firma. No quiere decir que alguien cambiara la nota: falta un dato o la nota no abre."
+msgstr "The signature could not be checked. It doesn't mean someone changed the note: something is missing or the note can't be opened."
+
+msgid "No se pudo abrir el contenido de esta nota. Puede estar dañada: búscala en un respaldo."
+msgstr "This note's content could not be opened. It may be damaged: look for it in a backup."
+
+msgid "Contenido de la nota"
+msgstr "Note content"
+
+msgid "Anexo nuevo"
+msgstr "New addendum"
+
+msgid "Queda con la fecha de hoy. Después no se puede cambiar ni borrar."
+msgstr "It gets today's date. It can't be changed or deleted afterwards."
+
+msgid "Agregar anexo"
+msgstr "Add addendum"
+
+msgid "Escribir un anexo"
+msgstr "Write an addendum"
+
+msgid "Alerta"
+msgstr "Alert"
+
+msgid "Cada nota sigue una plantilla. Las incluidas no se cambian, pero puedes copiarlas y ajustar la copia."
+msgstr "Every note follows a template. The included ones can't be changed, but you can copy one and adjust the copy."
+
+msgid "Nueva plantilla"
+msgstr "New template"
+
+msgid "Propia, versión {}"
+msgstr "Your own, version {}"
+
+msgid "Incluida, versión {}"
+msgstr "Included, version {}"
+
+msgid "Para notas nuevas"
+msgstr "For new notes"
+
+msgid "Archivada"
+msgstr "Archived"
+
+msgid "Campos de la plantilla"
+msgstr "Template fields"
+
+msgid "Hacer una copia"
+msgstr "Make a copy"
+
+msgid "Volver a usar"
+msgstr "Use again"
+
+msgid "Usar en las notas nuevas"
+msgstr "Use for new notes"
+
+msgid "Nombre del campo"
+msgstr "Field name"
+
+msgid "Obligatorio"
+msgstr "Required"
+
+msgid "Ayuda (opcional)"
+msgstr "Help (optional)"
+
+msgid "Tipo"
+msgstr "Type"
+
+msgid "Mínimo"
+msgstr "Minimum"
+
+msgid "Máximo"
+msgstr "Maximum"
+
+msgid "Alerta desde"
+msgstr "Alert from"
+
+msgid "Alerta hasta"
+msgstr "Alert up to"
+
+msgid "Opciones, una por renglón"
+msgstr "Options, one per line"
+
+msgid "Alerta si se contesta"
+msgstr "Alert if the answer is"
+
+msgid "Nombre de la plantilla"
+msgstr "Template name"
+
+msgid "Descripción (opcional)"
+msgstr "Description (optional)"
+
+msgid "Subir"
+msgstr "Up"
+
+msgid "Bajar"
+msgstr "Down"
+
+msgid "Quitar campo"
+msgstr "Remove field"
+
+msgid "Agregar campo"
+msgstr "Add field"
+
+msgid "Guardar plantilla"
+msgstr "Save template"
+
+msgid "Volver a plantillas"
+msgstr "Back to templates"
+
+msgid "es"
+msgstr "en"
+
+msgid "Sí"
+msgstr "Yes"
+
+msgid "No"
+msgstr "No"
+
+msgid "Sin contestar"
+msgstr "Not answered"
+
+msgid "día/mes/año"
+msgstr "day/month/year"
+
+msgid "No se pudo abrir."
+msgstr "Could not be opened."
+
+msgid "(sin nombre)"
+msgstr "(no name)"
+
+msgid "No avisar"
+msgstr "No alert"
+
+msgid "Texto con formato"
+msgstr "Formatted text"
+
+msgid "Texto corto"
+msgstr "Short text"
+
+msgid "Escala"
+msgstr "Scale"
+
+msgid "Sí o no"
+msgstr "Yes or no"
+
+msgid "Una opción de varias"
+msgstr "One option of several"
+
+msgid "Fecha"
+msgstr "Date"
+
+msgid "Número"
+msgstr "Number"
+
+msgid "Hash de firma"
+msgstr "Signature hash"
+
+msgid "Anexos"
+msgstr "Addenda"
+
+msgid "Firma verificada"
+msgstr "Signature verified"
+
+msgid "La firma no verifica"
+msgstr "The signature does not verify"
+
+msgid "Firma sin comprobar"
+msgstr "Signature not checked"
+
+msgid "Propia"
+msgstr "Your own"
+
+msgid "Incluida"
+msgstr "Included"
+
+msgid "Anexo del {}"
+msgstr "Addendum from {}"
+
+msgid "{} (copia)"
+msgstr "{} (copy)"
+
+msgid "Falta contestar este campo para poder firmar."
+msgstr "This field must be answered before signing."
+
+msgid "Corrige este valor o bórralo antes de salir: así no se puede guardar."
+msgstr "Correct or delete this value before leaving: it can't be saved like this."
+
+msgid "La nota todavía está vacía."
+msgstr "The note is still empty."
+
+msgid "Esa nota ya está firmada: no se puede cambiar ni borrar."
+msgstr "That note is already signed: it can't be changed or deleted."
+
+msgid "Los anexos son para notas firmadas. Un borrador todavía se puede cambiar."
+msgstr "Addenda are for signed notes. A draft can still be changed."
+
+msgid "El anexo está vacío."
+msgstr "The addendum is empty."
+
+msgid "Las plantillas incluidas no se cambian. Haz una copia."
+msgstr "Included templates can't be changed. Make a copy."
+
+msgid "Falta el nombre de la plantilla."
+msgstr "The template needs a name."
+
+msgid "Falta el nombre del campo {}."
+msgstr "Field {} needs a name."
+
+msgid "Al campo {} le faltan sus opciones."
+msgstr "Field {} needs its options."
+
+msgid "El campo {} tiene dos opciones iguales."
+msgstr "Field {} has two identical options."
+
+msgid "En el campo {}, el mínimo debe ser menor que el máximo."
+msgstr "In field {}, the minimum must be less than the maximum."
+
+msgid "La alerta del campo {} no es una de sus opciones."
+msgstr "The alert in field {} is not one of its options."
+
+msgid "En el campo {}, el mínimo, el máximo y las alertas deben ser números."
+msgstr "In field {}, the minimum, the maximum and the alerts must be numbers."
+
+msgid "Esa plantilla no es válida."
+msgstr "That template is not valid."
+
+msgid "Monali Lite se bloqueó con una fecha o un número a medias en una nota. Ese valor se perdió; lo demás está guardado."
+msgstr "Monali Lite locked with a half-written date or number in a note. That value was lost; everything else is saved."
+
+msgid "Monali Lite se bloqueó con una plantilla a medias. Lo que no habías guardado en ella se perdió."
+msgstr "Monali Lite locked with a half-written template. What you hadn't saved in it was lost."
+
+msgid "Se recuperó lo que estabas escribiendo la última vez. Todavía falta guardarlo."
+msgstr "What you were writing last time was recovered. It still needs to be saved."
+
+msgid "Nota firmada. Ya no se puede cambiar ni borrar."
+msgstr "Note signed. It can no longer be changed or deleted."
+
+msgid "Borrador descartado."
+msgstr "Draft discarded."
+
+msgid "Anexo agregado con la fecha de hoy."
+msgstr "Addendum added with today's date."
+
+msgid "Plantilla guardada. Las notas que ya escribiste conservan la versión con que se hicieron."
+msgstr "Template saved. The notes you already wrote keep the version they were made with."
+
+msgid "Las notas nuevas empezarán con esta plantilla."
+msgstr "New notes will start with this template."
+
+msgid "Plantilla archivada. Ya no se ofrece para notas nuevas."
+msgstr "Template archived. It is no longer offered for new notes."
+
+msgid "La plantilla se ofrece otra vez para notas nuevas."
+msgstr "The template is offered again for new notes."
+
+msgid "Texto a medias guardado"
+msgstr "Unfinished text saved"
+
+msgid "Nota firmada"
+msgstr "Note signed"
+
+msgid "Borrador de una nota descartado"
+msgstr "Note draft discarded"
+
+msgid "Anexo de una nota"
+msgstr "Addendum to a note"
+
+msgid "Plantilla nueva"
+msgstr "New template"
+
+msgid "Versión nueva de una plantilla"
+msgstr "New version of a template"
+
+msgid "Plantilla archivada, o de vuelta"
+msgstr "Template archived, or back in use"
+
+msgid "Plantilla para notas nuevas"
+msgstr "Template for new notes"
+
+msgid "Plantillas incluidas actualizadas"
+msgstr "Included templates updated"
+
+msgid "Adjuntos del anexo nuevo"
+msgstr "Attachments of the new addendum"
+
+msgid "Adjuntos de la nota"
+msgstr "Attachments of this note"
+
+msgid "Todavía no hay adjuntos."
+msgstr "No attachments yet."
+
+msgid "Adjuntos"
+msgstr "Attachments"
+
+msgid "Adjuntos ({})"
+msgstr "Attachments ({})"
+
+msgid "PDF, JPEG o PNG de hasta 10 MB. Se guarda una copia cifrada; el archivo original se queda sin cifrar donde está."
+msgstr "PDF, JPEG or PNG up to 10 MB. An encrypted copy is stored; the original file stays unencrypted where it is."
+
+msgid "Agregar un archivo"
+msgstr "Add a file"
+
+msgid "Volver a la nota"
+msgstr "Back to the note"
+
+msgid "La copia que guardes queda sin cifrar: la puede abrir quien use esa carpeta. Bórrala cuando ya no la necesites."
+msgstr "The copy you save is not encrypted: anyone who uses that folder can open it. Delete it when you no longer need it."
+
+msgid "Guardar una copia sin cifrar"
+msgstr "Save an unencrypted copy"
+
+msgid "Volver a la lista"
+msgstr "Back to the list"
+
+msgid "Quitar «{}»"
+msgstr "Remove “{}”"
+
+msgid "Archivar «{}»"
+msgstr "Archive “{}”"
+
+msgid "Se borra de Monali Lite y no se puede recuperar. El archivo original, si lo conservas, no se toca."
+msgstr "It is deleted from Monali Lite and cannot be recovered. The original file, if you kept it, is not touched."
+
+msgid "Se sigue viendo en la lista, marcado como archivado, y se pueden guardar copias. No se puede deshacer."
+msgstr "It stays in the list, marked as archived, and copies can still be saved. This cannot be undone."
+
+msgid "Sí, quitar"
+msgstr "Yes, remove"
+
+msgid "Marcar como hecha"
+msgstr "Mark as done"
+
+msgid "Cancelar la tarea"
+msgstr "Cancel the task"
+
+msgid "Marcar como pendiente"
+msgstr "Mark as pending"
+
+msgid "Todavía no hay tareas."
+msgstr "No tasks yet."
+
+msgid "Tareas, por fecha límite"
+msgstr "Tasks, by due date"
+
+msgid "Tareas"
+msgstr "Tasks"
+
+msgid "Vencida"
+msgstr "Overdue"
+
+msgid "Tarea nueva: qué hay que hacer"
+msgstr "New task: what needs to be done"
+
+msgid "Fecha límite (día/mes/año)"
+msgstr "Due date (day/month/year)"
+
+msgid "Agregar tarea"
+msgstr "Add task"
+
+msgid "Se borra esta nota con todo lo que lleva escrito y sus adjuntos. No se puede recuperar."
+msgstr "This note is deleted with everything written in it and its attachments. It cannot be recovered."
+
+msgid "Descartar el anexo"
+msgstr "Discard the addendum"
+
+msgid "Se borra lo que escribiste y los adjuntos que le pusiste. No se puede recuperar."
+msgstr "What you wrote and the attachments you added are deleted. They cannot be recovered."
+
+msgid "Elige el archivo que quieres agregar"
+msgstr "Choose the file to add"
+
+msgid "Elige dónde guardar la copia sin cifrar"
+msgstr "Choose where to save the unencrypted copy"
+
+msgid "De una nota"
+msgstr "From a note"
+
+msgid "De un anexo"
+msgstr "From an addendum"
+
+msgid "Pendiente"
+msgstr "Pending"
+
+msgid "Hecha"
+msgstr "Done"
+
+msgid "Cancelada"
+msgstr "Canceled"
+
+msgid "Fecha límite: {}"
+msgstr "Due: {}"
+
+msgid "Ese archivo no es un PDF, un JPEG ni un PNG."
+msgstr "That file is not a PDF, a JPEG or a PNG."
+
+msgid "El nombre de ese archivo no termina como corresponde a lo que contiene (.pdf, .jpg, .jpeg o .png)."
+msgstr "The end of that file's name does not match what it contains (.pdf, .jpg, .jpeg or .png)."
+
+msgid "Ese archivo está vacío."
+msgstr "That file is empty."
+
+msgid "Ese archivo pasa de 10 MB."
+msgstr "That file is over 10 MB."
+
+msgid "Ese adjunto ya está archivado."
+msgstr "That attachment is already archived."
+
+msgid "Este adjunto no corresponde a su firma: alguien lo cambió. No se guardó la copia; búscalo en un respaldo."
+msgstr "This attachment does not match its signature: someone changed it. No copy was saved; look for it in a backup."
+
+msgid "Escribe qué hay que hacer."
+msgstr "Write what needs to be done."
+
+msgid "Monali Lite se bloqueó con una tarea a medias. Lo que no habías agregado se perdió."
+msgstr "Monali Lite locked with an unfinished task. What you had not added was lost."
+
+msgid "Adjunto cifrado y guardado."
+msgstr "Attachment encrypted and saved."
+
+msgid "Adjunto archivado."
+msgstr "Attachment archived."
+
+msgid "Adjunto quitado."
+msgstr "Attachment removed."
+
+msgid "Copia guardada. Está sin cifrar: bórrala cuando ya no la necesites."
+msgstr "Copy saved. It is not encrypted: delete it when you no longer need it."
+
+msgid "Tarea guardada."
+msgstr "Task saved."
+
+msgid "Adjunto agregado"
+msgstr "Attachment added"
+
+msgid "Copia sin cifrar de un adjunto"
+msgstr "Unencrypted copy of an attachment"
+
+msgid "Adjunto archivado"
+msgstr "Attachment archived"
+
+msgid "Adjunto quitado de algo sin firmar"
+msgstr "Attachment removed from something unsigned"
+
+msgid "Tarea guardada"
+msgstr "Task saved"
+
+msgid "Consulta de las tareas"
+msgstr "Tasks viewed"
+
+msgid "Adjuntos, del más viejo al más nuevo"
+msgstr "Attachments, oldest first"

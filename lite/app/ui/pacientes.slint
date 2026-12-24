@@ -1,0 +1,282 @@
+import { CheckBox } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Lista, Renglones, Descartar } from "piezas.slint";
+import { Datos, Acciones, Pantalla, Seccion, Ficha, Fila } from "datos.slint";
+import { Textos } from "textos.slint";
+
+export component Pacientes inherits VerticalLayout {
+    padding: 40px;
+    spacing: 16px;
+    HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 0;
+        Titulo { text: @tr("Pacientes"); horizontal-stretch: 1; }
+        nuevo := Boton { texto: @tr("Nuevo paciente"); pulsado => { Acciones.nuevo-paciente(); } }
+    }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.respaldo-urge && Datos.total > 0: Rectangle {
+        height: 72px;
+        vertical-stretch: 0;
+        background: Tema.lavanda;
+        HorizontalLayout {
+            padding: 14px; padding-left: 16px;
+            spacing: 16px;
+            Text { text: @tr("Hay cambios que no están en ningún respaldo."); wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+            Boton { texto: @tr("Ver respaldos"); pulsado => { Datos.seccion = Seccion.respaldos; Acciones.ir(Pantalla.ajustes); } }
+        }
+    }
+    if Datos.total == 0: VerticalLayout {
+        vertical-stretch: 1;
+        spacing: 16px;
+        alignment: start;
+        Text { text: @tr("Todavía no hay pacientes. Da de alta el primero, o carga los de ejemplo para probar."); wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            Boton { texto: @tr("Cargar datos de ejemplo"); secundario: true; pulsado => { Acciones.ejemplo(); } }
+        }
+    }
+    if Datos.total > 0: VerticalLayout {
+        spacing: 16px;
+        buscado := Campo { etiqueta: @tr("Buscar por nombre, teléfono o CURP"); cambio(t) => { Acciones.buscar(t); } }
+        HorizontalLayout {
+            spacing: 16px;
+            vertical-stretch: 0;
+            Text { text: @tr("{n} paciente" | "{n} pacientes" % Datos.pacientes.length); color: Tema.tinta-2; vertical-alignment: center; accessible-live-region: polite; horizontal-stretch: 1; }
+            CheckBox {
+                text: @tr("Ver archivados");
+                checked <=> Datos.archivados;
+                toggled => { Acciones.buscar(buscado.texto); }
+            }
+        }
+        if Datos.pacientes.length > 0: Renglones {
+            etiqueta: @tr("Lista de pacientes");
+            filas: Datos.pacientes;
+            elegido(uid) => { Acciones.paciente(uid); }
+        }
+        if Datos.pacientes.length == 0: Rectangle { vertical-stretch: 1; }
+    }
+}
+
+component Datos-a-escribir inherits VerticalLayout {
+    function guardar() { Acciones.guardar-paciente(false); }
+    spacing: 14px;
+    alignment: start;
+    Parrafo { text: @tr("Solo los nombres y los apellidos son obligatorios. Escribe la fecha como 24/12/1990."); }
+    // Cada mitad mide lo mismo, sin importar lo que traiga.
+    HorizontalLayout {
+        spacing: 16px;
+        nombres := Campo { etiqueta: @tr("Nombres"); texto <=> Datos.borrador.nombres; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        apellidos := Campo { etiqueta: @tr("Apellidos"); texto <=> Datos.borrador.apellidos; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        nacimiento := Campo { etiqueta: @tr("Fecha de nacimiento"); texto <=> Datos.borrador.nacimiento; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        sexo := Lista { etiqueta: @tr("Sexo"); opciones: Textos.sexos; elegida <=> Datos.borrador.sexo; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; }
+        telefono := Campo { etiqueta: @tr("Teléfono"); texto <=> Datos.borrador.telefono; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        email := Campo { etiqueta: @tr("Correo"); texto <=> Datos.borrador.email; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        curp := Campo { etiqueta: @tr("CURP"); texto <=> Datos.borrador.curp; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        domicilio := Campo { etiqueta: @tr("Domicilio"); texto <=> Datos.borrador.domicilio; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        liga := Campo { etiqueta: @tr("Enlace fijo (https)"); texto <=> Datos.borrador.liga; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        Boton { texto: Datos.paciente == "" ? @tr("Dar de alta") : @tr("Guardar"); pulsado => { root.guardar(); } }
+        Boton {
+            texto: @tr("Cancelar");
+            secundario: true;
+            pulsado => { if Datos.paciente == "" { Acciones.ir(Pantalla.pacientes); } else { Acciones.paciente(Datos.paciente); } }
+        }
+    }
+    init => { nombres.focus(); }
+}
+
+export component Formulario inherits VerticalLayout {
+    padding: 40px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    spacing: 14px;
+    Titulo { text: Datos.paciente == "" ? @tr("Nuevo paciente") : @tr("Editar datos"); vertical-stretch: 0; }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.descartar: Descartar { }
+    if !Datos.descartar && Datos.parecidos.length == 0: Datos-a-escribir { vertical-stretch: 1; }
+    if !Datos.descartar && Datos.parecidos.length > 0: VerticalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        Text { text: @tr("Ya hay pacientes que podrían ser la misma persona. Todavía no se guardó nada."); font-weight: 700; wrap: word-wrap; vertical-stretch: 0; accessible-live-region: polite; }
+        Renglones {
+            etiqueta: @tr("Pacientes parecidos");
+            accion: @tr("Ver");
+            filas: Datos.parecidos;
+            detalle(f) => { return f.numero == 1 ? @tr("Archivado") + (f.detalle == "" ? "" : " · " + f.detalle) : f.detalle; }
+            elegido(uid) => { Acciones.paciente(uid); }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            vertical-stretch: 0;
+            corregir := Boton { texto: @tr("Corregir datos"); pulsado => { Acciones.corregir-paciente(); } }
+            Boton { texto: @tr("Crear de todos modos"); secundario: true; pulsado => { Acciones.guardar-paciente(true); } }
+        }
+        init => { corregir.focus(); }
+    }
+}
+
+component Dato inherits HorizontalLayout {
+    in property <string> etiqueta;
+    in property <string> valor;
+    spacing: 8px;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    Text { text: root.etiqueta; color: Tema.tinta-2; }
+    Text { text: root.valor == "" ? "—" : root.valor; overflow: elide; horizontal-stretch: 1; }
+}
+
+export component FichaPaciente inherits VerticalLayout {
+    in-out property <bool> archivando;
+    in-out property <bool> bloqueando;
+    padding: 40px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 16px;
+        vertical-stretch: 0;
+        Titulo { text: Datos.nombre; horizontal-stretch: 1; wrap: no-wrap; overflow: elide; vertical-alignment: center; }
+        volver := Boton { texto: @tr("Volver a pacientes"); secundario: true; pulsado => { Acciones.ir(Pantalla.pacientes); } }
+    }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if root.bloqueando: VerticalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        alignment: start;
+        Text { text: @tr("Bloquear por solicitud ARCO"); font-weight: 700; font-size: 22px; }
+        Parrafo { text: @tr("Si la persona pidió cancelar sus datos (ARCO), aquí dejan de verse su ficha, sus citas y todos sus expedientes, también los de pareja o familia. Siguen guardados y cifrados, porque la ley pide conservarlos un tiempo, y también están en los respaldos que ya hiciste."); }
+        Text { text: @tr("No se puede deshacer."); font-weight: 700; }
+        motivo := Campo { etiqueta: @tr("Motivo (queda cifrado)"); }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Boton { texto: @tr("Sí, bloquear para siempre"); peligro: true; pulsado => { Acciones.bloquear-paciente(motivo.texto); } }
+            Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { root.bloqueando = false; volver.focus(); } }
+        }
+        init => { motivo.focus(); }
+    }
+    if !root.bloqueando: VerticalLayout {
+        spacing: 14px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 6px;
+            vertical-stretch: 0;
+            HorizontalLayout {
+                spacing: 24px;
+                Dato { etiqueta: @tr("Alta"); valor: Datos.alta + (Datos.archivado ? " · " + @tr("Archivado") : ""); }
+                Dato { etiqueta: @tr("Nacimiento"); valor: Datos.ficha.nacimiento; }
+            }
+            HorizontalLayout {
+                spacing: 24px;
+                Dato { etiqueta: @tr("Teléfono"); valor: Datos.ficha.telefono; }
+                Dato { etiqueta: @tr("Sexo"); valor: Textos.sexos[Datos.ficha.sexo]; }
+            }
+            Dato { etiqueta: @tr("Correo"); valor: Datos.ficha.email; }
+            Dato { etiqueta: @tr("CURP"); valor: Datos.ficha.curp; }
+            Dato { etiqueta: @tr("Domicilio"); valor: Datos.ficha.domicilio; }
+            Dato { etiqueta: @tr("Enlace fijo"); valor: Datos.ficha.liga; }
+        }
+        if root.archivando: VerticalLayout {
+            spacing: 12px;
+            vertical-stretch: 0;
+            Text { text: @tr("Archivar no borra nada: el expediente se conserva y puedes volver a activarlo."); wrap: word-wrap; accessible-live-region: polite; }
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                si := Boton { texto: @tr("Sí, archivar"); pulsado => { root.archivando = false; Acciones.archivar(true); volver.focus(); } }
+                Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { root.archivando = false; volver.focus(); } }
+            }
+            init => { si.focus(); }
+        }
+        if !root.archivando: HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            vertical-stretch: 0;
+            if !Datos.archivado: Boton { texto: @tr("Editar datos"); secundario: true; pulsado => { Acciones.editar-paciente(); } }
+            if !Datos.archivado: Boton { texto: @tr("Archivar"); secundario: true; pulsado => { root.archivando = true; } }
+            if Datos.archivado: Boton { texto: @tr("Volver a activos"); secundario: true; pulsado => { Acciones.archivar(false); volver.focus(); } }
+            Boton { texto: @tr("Bloquear (ARCO)"); secundario: true; pulsado => { root.bloqueando = true; } }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            background: Tema.lavanda;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                Text { text: @tr("Expedientes"); font-weight: 700; font-size: 20px; vertical-stretch: 0; }
+                if Datos.expedientes.length == 0: Text { text: @tr("Sin expediente todavía."); vertical-stretch: 1; }
+                if Datos.expedientes.length > 0: Renglones {
+                    etiqueta: @tr("Expedientes");
+                    accion: @tr("Abrir");
+                    filas: Datos.expedientes;
+                    nombre(f) => { return f.nombre == "" ? @tr("Individual, desde {}", f.detalle) : @tr("Con {}, desde {}", f.nombre, f.detalle); }
+                    detalle(f) => { return @tr("{n} nota" | "{n} notas" % f.numero); }
+                    elegido(uid) => { Acciones.expediente(uid); }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    vertical-stretch: 0;
+                    if !Datos.tiene-individual: Boton { texto: @tr("Abrir expediente"); pulsado => { Acciones.abrir-expediente(false); } }
+                    // Sobre la lavanda, el botón secundario no se distinguiría.
+                    Boton { texto: @tr("Expediente de pareja o familia"); pulsado => { Acciones.familia(); } }
+                }
+            }
+        }
+    }
+    init => { volver.focus(); }
+}
+
+export component Familia inherits VerticalLayout {
+    padding: 40px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    spacing: 14px;
+    Titulo { text: @tr("Expediente de pareja o familia"); vertical-stretch: 0; }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    Parrafo { text: @tr("Un solo expediente para {} y las personas que elijas. Cada una conserva su ficha y verá el expediente en ella.", Datos.nombre); }
+    buscado := Campo { etiqueta: @tr("Buscar por nombre, teléfono o CURP"); cambio(t) => { Acciones.candidatos(t); } }
+    HorizontalLayout {
+        spacing: 24px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            spacing: 6px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
+            Text { text: @tr("Pacientes"); font-weight: 700; vertical-stretch: 0; }
+            if Datos.candidatos.length > 0: Renglones { etiqueta: @tr("Pacientes que puedes agregar"); accion: @tr("Agregar"); filas: Datos.candidatos; elegido(uid) => { Acciones.elegir(uid); } }
+            if Datos.candidatos.length == 0: Rectangle { vertical-stretch: 1; }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
+            Text { text: @tr("Elegidos"); font-weight: 700; vertical-stretch: 0; }
+            if Datos.elegidos.length > 0: Renglones { etiqueta: @tr("Elegidos"); accion: @tr("Quitar"); filas: Datos.elegidos; elegido(uid) => { Acciones.elegir(uid); } }
+            if Datos.elegidos.length == 0: Parrafo { text: @tr("Todavía nadie."); vertical-stretch: 1; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        if Datos.elegidos.length > 0: Boton { texto: @tr("Abrir expediente"); pulsado => { Acciones.abrir-expediente(true); } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.paciente(Datos.paciente); } }
+    }
+    init => { buscado.focus(); }
+}

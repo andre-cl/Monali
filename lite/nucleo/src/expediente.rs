@@ -18,14 +18,40 @@ const REMOTA: &str = ":remota:";
 /// Un lugar del expediente donde va un sobre.
 #[derive(Clone, Copy)]
 pub enum Parte<'a> {
-    Seccion { nombre: &'a str, version: u32 },
-    Nota { uid: &'a Uid, rev: u32 },
-    Anexo { nota: &'a Uid, uid: &'a Uid },
-    Tarea { uid: &'a Uid, rev: u32 },
-    AdjuntoContenido { uid: &'a Uid, de: Padre<'a> },
-    AdjuntoMeta { uid: &'a Uid, de: Padre<'a> },
-    Resultado { uid: &'a Uid },
-    Consentimiento { uid: &'a Uid },
+    Seccion {
+        nombre: &'a str,
+        version: u32,
+    },
+    Nota {
+        uid: &'a Uid,
+        rev: u32,
+    },
+    Anexo {
+        nota: &'a Uid,
+        uid: &'a Uid,
+    },
+    Tarea {
+        uid: &'a Uid,
+        rev: u32,
+    },
+    AdjuntoContenido {
+        uid: &'a Uid,
+        de: Padre<'a>,
+    },
+    AdjuntoMeta {
+        uid: &'a Uid,
+        de: Padre<'a>,
+    },
+    Resultado {
+        uid: &'a Uid,
+    },
+    Consentimiento {
+        uid: &'a Uid,
+    },
+    /// Una sección o un anexo que todavía se está escribiendo. Solo existe en Lite.
+    Borrador {
+        lugar: &'a str,
+    },
 }
 
 /// De qué cuelga un adjunto.
@@ -57,6 +83,7 @@ impl Parte<'_> {
             Self::AdjuntoMeta { uid, de } => format!("{}adjunto:{uid}:meta", de.prefijo()),
             Self::Resultado { uid } => format!("prueba:{uid}"),
             Self::Consentimiento { uid } => format!("consentimiento:{uid}"),
+            Self::Borrador { lugar } => format!("borrador:{lugar}"),
         };
         format!("record:{expediente}:{lugar}")
     }

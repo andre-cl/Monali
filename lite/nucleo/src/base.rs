@@ -16,14 +16,13 @@ use zeroize::Zeroizing;
 use crate::bitacora::{self, Accion, Bitacora, Estado, Evento, Filtro};
 use crate::disco::{asegurar, borrar, mover, paso, solo_mio};
 use crate::esquema::{self, MIGRACIONES, Migracion};
-use crate::expediente::{LlaveExpediente, Parte};
 use crate::identidad::Identidad;
 use crate::llaves::{self, COSTO, Costo, Uid};
 use crate::paquete::{MEM, OPS};
 use crate::perfil::{Ajustes, Perfil};
 use crate::sodio::{Llave, SAL};
 use crate::testigo::{Cotejo, Testigo};
-use crate::{Error, Resultado, clave, sobre};
+use crate::{Error, Resultado, clave, plantillas, sobre};
 
 const ARCHIVO: &str = "expedientes.sqlite3";
 /// La base del prototipo: tenía otra jerarquía de llaves y no se convierte.
@@ -33,24 +32,9 @@ const NUEVA: &str = "nueva.sqlite3";
 pub(crate) const COPIA: &str = "copia.sqlite3";
 pub(crate) const RESTAURADA: &str = "restaurada.sqlite3";
 
-const LLAVE: &str = "lite:boveda";
+pub(crate) const LLAVE: &str = "lite:boveda";
 const PERFIL: &str = "perfil";
-const AJUSTES: &str = "ajustes";
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Paciente {
-    #[serde(skip)]
-    pub uid: String,
-    pub nombres: String,
-    pub apellidos: String,
-    pub telefono: String,
-}
-
-impl Paciente {
-    pub fn nombre(&self) -> String {
-        format!("{} {}", self.nombres, self.apellidos)
-    }
-}
+pub(crate) const AJUSTES: &str = "ajustes";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cita {
@@ -190,7 +174,10 @@ pub(crate) fn estrenar(dir: &Path) -> Resultado<File> {
 
 fn candado(dir: &Path) -> Resultado<File> {
     let archivo = File::create(dir.join("candado"))?;
-    match archivo.try_lock() {
+    let intento = archivo.try_lock();
+    #[cfg(test)]
+    let intento = crate::pruebas::insistir(intento, &archivo);
+    match intento {
         Ok(()) => Ok(archivo),
         Err(TryLockError::WouldBlock) => Err(Error::EnUso),
         Err(TryLockError::Error(e)) => Err(e.into()),
@@ -317,7 +304,13 @@ impl Boveda {
                 boveda.registrar(Accion::Migrar, "", &datos)?;
             }
             let kit = matches!(entrada, Entrada::Kit(_));
-            boveda.registrar(Accion::Entrar, "", if kit { &[("kit", 1)] } else { &[] })
+            boveda.registrar(Accion::Entrar, "", if kit { &[("kit", 1)] } else { &[] })?;
+            // Un programa más nuevo puede traer otras plantillas sin que cambie el esquema.
+            let nuevas = plantillas::sembrar(&boveda.con, &boveda.llave)?;
+            if nuevas == 0 {
+                return Ok(());
+            }
+            boveda.registrar(Accion::PlantillaIncluida, "", &[("nuevas", nuevas)])
         })?;
         Ok(boveda)
     }
@@ -413,7 +406,7 @@ impl Boveda {
         })
     }
 
-    fn guardar(&self, nombre: &str, dato: &impl Serialize) -> Resultado<()> {
+    pub(crate) fn guardar(&self, nombre: &str, dato: &impl Serialize) -> Resultado<()> {
         self.con.execute(
             "INSERT INTO ajuste VALUES (?1, ?2) ON CONFLICT (nombre) DO UPDATE SET sobre = ?2",
             params![nombre, self.cifrar_json(dato, &format!("lite:{nombre}"))?],
@@ -421,133 +414,47 @@ impl Boveda {
         Ok(())
     }
 
-    fn leer<T: DeserializeOwned>(&self, nombre: &str) -> Resultado<Option<T>> {
+    pub(crate) fn leer<T: DeserializeOwned>(&self, nombre: &str) -> Resultado<Option<T>> {
         let consulta = "SELECT sobre FROM ajuste WHERE nombre = ?";
         let sobre: Option<Vec<u8>> = self.con.query_row(consulta, [nombre], |f| f.get(0)).optional()?;
         sobre.map(|s| self.abrir_json(&s, &format!("lite:{nombre}"))).transpose()
     }
 
-    fn cifrar(&self, claro: &[u8], contexto: &str) -> Vec<u8> {
+    pub(crate) fn cifrar(&self, claro: &[u8], contexto: &str) -> Vec<u8> {
         sobre::cifrar(&self.llave, LLAVE, claro, contexto)
     }
 
-    fn cifrar_json(&self, dato: &impl Serialize, contexto: &str) -> Resultado<Vec<u8>> {
+    pub(crate) fn cifrar_json(&self, dato: &impl Serialize, contexto: &str) -> Resultado<Vec<u8>> {
         let json = Zeroizing::new(serde_json::to_vec(dato).map_err(|_| Error::Cripto("formato"))?);
         Ok(self.cifrar(&json, contexto))
     }
 
-    fn abrir_json<T: DeserializeOwned>(&self, sobre: &[u8], contexto: &str) -> Resultado<T> {
+    pub(crate) fn abrir_json<T: DeserializeOwned>(&self, sobre: &[u8], contexto: &str) -> Resultado<T> {
         let claro = Zeroizing::new(sobre::abrir(&self.llave, sobre, contexto)?);
         serde_json::from_slice(&claro).map_err(|_| Error::Cripto("formato"))
-    }
-
-    pub fn guardar_paciente(&self, p: &Paciente) -> Resultado<()> {
-        self.juntos(|| {
-            let sobre = self.cifrar_json(p, &format!("lite:paciente:{}", p.uid))?;
-            let cambiados =
-                self.con.execute("UPDATE paciente SET sobre = ?2 WHERE uid = ?1", params![p.uid, sobre])?;
-            if cambiados > 0 {
-                return self.registrar(Accion::PacienteEditar, &p.uid, &[]);
-            }
-            self.con.execute("INSERT INTO paciente VALUES (?, ?)", params![p.uid, sobre])?;
-            self.registrar(Accion::PacienteAlta, &p.uid, &[])
-        })
-    }
-
-    /// Todos, por apellido. Se abren en memoria: la búsqueda por nombre no puede hacerse en SQL.
-    pub fn pacientes(&self) -> Resultado<Vec<Paciente>> {
-        let mut consulta = self.con.prepare("SELECT uid, sobre FROM paciente")?;
-        let filas = consulta.query_map([], |f| Ok((f.get::<_, String>(0)?, f.get::<_, Vec<u8>>(1)?)))?;
-        let mut out = vec![];
-        for fila in filas {
-            let (uid, dato) = fila?;
-            let p: Paciente = self.abrir_json(&dato, &format!("lite:paciente:{uid}"))?;
-            out.push(Paciente { uid, ..p });
-        }
-        out.sort_by_cached_key(|p| simple(&format!("{} {}", p.apellidos, p.nombres)));
-        Ok(out)
-    }
-
-    /// El expediente del paciente con su llave más reciente.
-    ///
-    /// shortcut: uno por paciente y con una sola nota; cuando haya varios, quien llama dirá cuál.
-    fn expediente(&self, paciente: &str) -> Resultado<Option<(Uid, LlaveExpediente)>> {
-        let fila = self.con.query_row(
-            "SELECT e.uid, l.version, l.sobre FROM expediente e JOIN llave_expediente l ON l.expediente = e.uid
-             WHERE e.paciente = ? ORDER BY l.version DESC LIMIT 1",
-            [paciente],
-            |f| Ok((f.get::<_, String>(0)?, f.get(1)?, f.get::<_, Vec<u8>>(2)?)),
-        );
-        let Some((uid, version, sobre)) = fila.optional()? else { return Ok(None) };
-        let uid = Uid::leer(&uid).ok_or(Error::Cripto("formato"))?;
-        let llave = llave(sobre::abrir(&self.llave, &sobre, &contexto_llave(&uid, version))?)?;
-        Ok(Some((uid.clone(), LlaveExpediente::de(uid, version, llave))))
-    }
-
-    fn abrir_expediente(&self, paciente: &str) -> Resultado<(Uid, LlaveExpediente)> {
-        if let Some(ya) = self.expediente(paciente)? {
-            return Ok(ya);
-        }
-        let uid = Uid::nuevo();
-        let llave = LlaveExpediente::nueva(uid.clone());
-        self.con.execute("INSERT INTO expediente VALUES (?, ?)", [&uid.to_string(), paciente])?;
-        let sobre = self.cifrar(llave.llave(), &contexto_llave(&uid, 1));
-        self.con.execute("INSERT INTO llave_expediente VALUES (?, 1, ?)", params![uid.to_string(), sobre])?;
-        self.registrar(Accion::ExpedienteAlta, &uid.to_string(), &[])?;
-        Ok((uid, llave))
-    }
-
-    pub fn guardar_nota(&self, paciente: &str, texto: &str) -> Resultado<()> {
-        self.juntos(|| {
-            let (expediente, llave) = self.abrir_expediente(paciente)?;
-            let (uid, rev) = self.lugar_nota(&expediente)?.unwrap_or((Uid::nuevo(), 0));
-            let rev = rev + 1;
-            let sobre = llave.cifrar(Parte::Nota { uid: &uid, rev }, texto.as_bytes());
-            self.con.execute(
-                "INSERT INTO nota VALUES (?1, ?2, ?3, ?4) ON CONFLICT (uid) DO UPDATE SET rev = ?3, sobre = ?4",
-                params![uid.to_string(), expediente.to_string(), rev, sobre],
-            )?;
-            self.registrar(Accion::NotaBorrador, &uid.to_string(), &[("rev", rev.into())])
-        })
-    }
-
-    fn lugar_nota(&self, expediente: &Uid) -> Resultado<Option<(Uid, u32)>> {
-        let consulta = "SELECT uid, rev FROM nota WHERE expediente = ?";
-        let fila = self
-            .con
-            .query_row(consulta, [expediente.to_string()], |f| Ok((f.get::<_, String>(0)?, f.get(1)?)));
-        let Some((uid, rev)) = fila.optional()? else { return Ok(None) };
-        Ok(Some((Uid::leer(&uid).ok_or(Error::Cripto("formato"))?, rev)))
-    }
-
-    /// Abre al paciente: su nota, vacía si todavía no tiene. Queda en la bitácora.
-    pub fn nota(&self, paciente: &str) -> Resultado<String> {
-        self.juntos(|| {
-            self.registrar(Accion::PacienteVer, paciente, &[])?;
-            let Some((expediente, llave)) = self.expediente(paciente)? else { return Ok(String::new()) };
-            let Some((uid, rev)) = self.lugar_nota(&expediente)? else { return Ok(String::new()) };
-            let consulta = "SELECT sobre FROM nota WHERE uid = ?";
-            let sobre: Vec<u8> = self.con.query_row(consulta, [uid.to_string()], |f| f.get(0))?;
-            let claro = llave.abrir(Parte::Nota { uid: &uid, rev }, &sobre)?;
-            String::from_utf8(claro.to_vec()).map_err(|_| Error::Cripto("formato"))
-        })
     }
 
     pub fn agendar(&self, c: &Cita) -> Resultado<()> {
         self.juntos(|| {
             let uid = llaves::uid();
-            self.con
-                .execute("INSERT INTO cita VALUES (?, ?, ?, ?)", params![uid, c.paciente, c.inicio, c.fin])?;
+            let puestas = self.con.execute(
+                "INSERT INTO cita SELECT ?1, uid, ?3, ?4 FROM paciente_visible WHERE uid = ?2",
+                params![uid, c.paciente, c.inicio, c.fin],
+            )?;
+            if puestas == 0 {
+                return Err(Error::NoEsta);
+            }
             self.registrar(Accion::CitaAlta, &uid, &[])
         })
     }
 
-    /// Citas que empiezan en `[desde, hasta)`. Queda en la bitácora.
+    /// Citas que empiezan en `[desde, hasta)`, sin las de pacientes bloqueados. Queda en la bitácora.
     pub fn citas(&self, desde: i64, hasta: i64) -> Resultado<Vec<Cita>> {
         self.juntos(|| {
             self.registrar(Accion::AgendaVer, "", &[])?;
             let mut consulta = self.con.prepare(
-                "SELECT paciente, inicio, fin FROM cita WHERE inicio >= ? AND inicio < ? ORDER BY inicio",
+                "SELECT c.paciente, c.inicio, c.fin FROM cita c JOIN paciente_visible p ON p.uid = c.paciente
+                 WHERE c.inicio >= ? AND c.inicio < ? ORDER BY c.inicio",
             )?;
             let filas = consulta.query_map([desde, hasta], |f| {
                 Ok(Cita { paciente: f.get(0)?, inicio: f.get(1)?, fin: f.get(2)? })
@@ -593,8 +500,8 @@ impl Boveda {
     }
 }
 
-fn contexto_llave(expediente: &Uid, version: u32) -> String {
-    format!("lite:llave:{expediente}:{version}")
+pub(crate) fn ahora() -> i64 {
+    jiff::Timestamp::now().as_millisecond()
 }
 
 /// Minúsculas y sin acentos, para ordenar y buscar: «Núñez» se encuentra con «nunez».
@@ -606,14 +513,11 @@ pub fn simple(texto: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::pacientes::Paciente;
     use crate::pruebas::{
-        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, contiene, crear, llena, mudo, nada_legible,
-        paciente, perfil,
+        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, codigo, con_todo, contiene, crear,
+        escribir_nota, llena, mudo, nada_legible, nota_de, paciente, perfil, texto_de,
     };
-
-    fn codigo<T>(r: Resultado<T>) -> &'static str {
-        r.err().map_or("", |e| e.codigo())
-    }
 
     fn con_kit(dir: &Path, kit: &Llave) -> Resultado<Boveda> {
         Boveda::abrir(dir, Entrada::Kit(kit))
@@ -624,24 +528,23 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let p = {
             let (b, p) = llena(dir.path());
-            b.guardar_nota(&p.uid, "borrador").unwrap();
-            b.guardar_nota(&p.uid, NOTA).unwrap();
+            let expediente = b.ver_paciente(&p.uid).unwrap().remove(0).uid;
+            escribir_nota(&b, &expediente, "borrador").unwrap();
+            escribir_nota(&b, &expediente, NOTA).unwrap();
             p
         };
         let b = abre(dir.path(), CLAVE).unwrap();
         assert_eq!(b.pacientes().unwrap(), std::slice::from_ref(&p));
-        assert_eq!(b.nota(&p.uid).unwrap(), NOTA);
+        assert_eq!(nota_de(&b, &p.uid), NOTA);
         assert_eq!(b.citas(INICIO, INICIO + 1).unwrap().len(), 1);
         assert_eq!(b.citas(0, INICIO).unwrap().len(), 0);
 
         let cambiado = Paciente { nombres: "Zoé".into(), ..p.clone() };
         b.guardar_paciente(&cambiado).unwrap();
         assert_eq!(b.pacientes().unwrap(), [cambiado]);
-        let nuevo = paciente();
-        b.guardar_paciente(&nuevo).unwrap();
-        assert_eq!(b.nota(&nuevo.uid).unwrap(), "", "sin expediente");
-        b.abrir_expediente(&nuevo.uid).unwrap();
-        assert_eq!(b.nota(&nuevo.uid).unwrap(), "", "sin nota");
+        let nuevo = b.guardar_paciente(&paciente()).unwrap();
+        let expediente = b.nuevo_expediente(&[&nuevo.uid]).unwrap();
+        assert_eq!(texto_de(&b, &expediente), "", "sin nota");
         assert_eq!(format!("{b:?}"), "Boveda");
     }
 
@@ -686,9 +589,10 @@ mod tests {
     #[test]
     fn en_el_disco_no_queda_nada_legible() {
         let dir = tempfile::tempdir().unwrap();
-        let (b, _) = llena(dir.path());
+        let (b, p) = llena(dir.path());
         let carpeta = Some("/media/Mariana/Jacaranda".into());
         b.guardar_ajustes(&Ajustes { carpeta, ..Ajustes::default() }).unwrap();
+        con_todo(&b, &p);
         let bytes: usize = archivos(dir.path()).iter().map(|(_, b)| b.len()).sum();
         assert!(
             bytes > 4096 && archivos(dir.path()).iter().any(|(n, b)| n.ends_with("-wal") && !b.is_empty())
@@ -702,22 +606,21 @@ mod tests {
     fn un_sobre_movido_a_otro_paciente_no_abre() {
         let dir = tempfile::tempdir().unwrap();
         let b = crear(dir.path()).unwrap();
-        let (uno, dos) = (paciente(), paciente());
-        for p in [&uno, &dos] {
-            b.guardar_paciente(p).unwrap();
-            b.guardar_nota(&p.uid, &p.uid).unwrap();
-        }
-        let nota = "(SELECT uid FROM expediente WHERE paciente = ?)";
-        let mover = format!(
-            "UPDATE nota SET sobre = (SELECT sobre FROM nota WHERE expediente = {nota}) WHERE expediente = {nota}"
-        );
-        b.con.execute(&mover, [&uno.uid, &dos.uid]).unwrap();
-        assert_eq!(codigo(b.nota(&dos.uid)), "autenticacion");
+        let [uno, dos] = [(); 2].map(|()| {
+            let p = b.guardar_paciente(&paciente()).unwrap();
+            let expediente = b.nuevo_expediente(&[&p.uid]).unwrap();
+            escribir_nota(&b, &expediente, &p.uid).unwrap();
+            expediente
+        });
+        let mover =
+            "UPDATE nota SET sobre = (SELECT sobre FROM nota WHERE expediente = ?) WHERE expediente = ?";
+        b.con.execute(mover, [&uno, &dos]).unwrap();
+        assert_eq!(b.notas(&dos).unwrap()[0].contenido, None);
         // Tampoco la llave de un expediente sirve en otro.
         b.con
             .execute("UPDATE llave_expediente SET sobre = (SELECT sobre FROM llave_expediente LIMIT 1)", [])
             .unwrap();
-        let abren = [&uno, &dos].map(|p| b.expediente(&p.uid).is_ok());
+        let abren = [&uno, &dos].map(|e| b.llave_de(e).is_ok());
         assert_eq!(abren.iter().filter(|a| **a).count(), 1);
     }
 
@@ -731,8 +634,8 @@ mod tests {
         assert_eq!(id(uno("SELECT kit FROM cuenta")), "recovery");
         assert_eq!(id(uno("SELECT privada FROM cuenta")), "lite:boveda");
         assert_eq!(id(uno("SELECT sobre FROM llave_expediente")), "lite:boveda");
-        let (expediente, _) = b.expediente(&p.uid).unwrap().unwrap();
-        assert_eq!(id(uno("SELECT sobre FROM nota")), format!("rec:{}:1", expediente.hex()));
+        let expediente = b.ver_paciente(&p.uid).unwrap().remove(0).uid.replace('-', "");
+        assert_eq!(id(uno("SELECT sobre FROM nota")), format!("rec:{expediente}:1"));
         let publica = b.identidad().unwrap().publica;
         drop(b);
         assert_eq!(abre(dir.path(), CLAVE).unwrap().identidad().unwrap().publica, publica);
@@ -745,13 +648,13 @@ mod tests {
         let nuevo = [9; 32];
         {
             let b = con_kit(dir.path(), &KIT).unwrap();
-            assert_eq!(b.nota(&p.uid).unwrap(), NOTA);
+            assert_eq!(nota_de(&b, &p.uid), NOTA);
             b.cambiar_con(Entrada::Kit(&KIT), Some(OTRA), Some(&nuevo), BARATO).unwrap();
         }
         assert_eq!(codigo(con_kit(dir.path(), &KIT)), "autenticacion");
         assert_eq!(codigo(abre(dir.path(), CLAVE)), "autenticacion");
-        assert_eq!(con_kit(dir.path(), &nuevo).unwrap().nota(&p.uid).unwrap(), NOTA);
-        assert_eq!(abre(dir.path(), OTRA).unwrap().nota(&p.uid).unwrap(), NOTA);
+        assert_eq!(nota_de(&con_kit(dir.path(), &nuevo).unwrap(), &p.uid), NOTA);
+        assert_eq!(nota_de(&abre(dir.path(), OTRA).unwrap(), &p.uid), NOTA);
     }
 
     #[test]
@@ -790,8 +693,13 @@ mod tests {
         b.guardar_perfil(&nuevo).unwrap();
         assert_eq!(codigo(b.guardar_perfil(&Perfil { cedula: "1".into(), ..nuevo })), "cedula");
         assert_eq!(b.perfil().unwrap().nombre, "Otra Sintética");
-        let ajustes =
-            Ajustes { bloqueo: 0, carpeta: Some("/media/usb".into()), automatico: false, conservar: 3 };
+        let ajustes = Ajustes {
+            bloqueo: 0,
+            carpeta: Some("/media/usb".into()),
+            automatico: false,
+            conservar: 3,
+            ..Default::default()
+        };
         b.guardar_ajustes(&ajustes).unwrap();
         assert!(b.ajustes().unwrap() == ajustes);
     }
@@ -861,8 +769,6 @@ mod tests {
 
     #[test]
     fn busca_sin_acentos() {
-        let p = crate::pruebas::paciente();
-        assert_eq!(p.nombre(), format!("{} {}", p.nombres, p.apellidos));
         assert_eq!(simple("Ñúñez Ávila"), "nunez avila");
     }
 }

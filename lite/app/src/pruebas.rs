@@ -121,6 +121,21 @@ fn recorrer(v: &Ventana, pantalla: &str) {
     v.window().set_size(grande);
 }
 
+/// Lo que no se deshace pregunta con el foco en «Seguir escribiendo»: un Intro de más cierra la pregunta y no
+/// hace nada. La captura es de cómo se abre, antes de mover el foco.
+fn pregunta_sin_peligro(v: &Ventana, boton: &str, cual: Confirmar, pantalla: &str) {
+    let d = v.global::<Datos>();
+    let antes = || (d.get_vista_notas(), d.get_nota_estado(), d.get_notas().row_count(), d.get_escrito());
+    let como_estaba = antes();
+    oprimir(v, boton);
+    assert_eq!((d.get_confirmar(), enfocado(v).as_deref()), (cual, Some("Seguir escribiendo")));
+    captura(v, pantalla);
+    pulsar(v, Key::Return);
+    assert_eq!(d.get_confirmar(), Confirmar::Nada, "{pantalla}");
+    assert_eq!(antes(), como_estaba, "{pantalla}");
+    assert!(d.get_error().is_empty() && d.get_aviso().is_empty(), "{pantalla}");
+}
+
 fn captura(v: &Ventana, nombre: &str) {
     let Ok(carpeta) = std::env::var("MONALI_CAPTURAS") else { return };
     let imagen = v.window().take_snapshot().unwrap();
@@ -202,6 +217,18 @@ fn terminar_kit(v: &Ventana, app: &App, ruta: &Path) -> String {
     pulsar(v, Key::Return);
     assert_eq!(v.global::<Datos>().get_error(), "");
     texto
+}
+
+/// Un borrador con la primera plantilla y este texto en su primer campo, sin pasar por la ventana.
+pub fn poner_nota(app: &App, expediente: &str, texto: &str) {
+    assert!(app.con(|_, s| {
+        let v = s.boveda.plantilla_por_defecto()?;
+        let campos = serde_json::Map::from_iter([(v.plantilla.campos[0].id.clone(), texto.into())]);
+        let (plantilla, version) = (v.uid.as_str(), v.numero);
+        let nota =
+            monali_nucleo::notas::Borrador { uid: None, expediente, plantilla, version, campos: &campos };
+        s.boveda.guardar_nota(&nota).map(drop)
+    }));
 }
 
 /// Ningún archivo de estas carpetas trae estos textos en claro.
@@ -376,7 +403,10 @@ fn la_cuenta_con_puro_teclado() {
 
     let de_la_llave =
         [kit.as_str(), &kit_2, &kit.replace('-', ""), &kit_2.replace('-', "")].map(str::to_owned);
-    let mut buscados = vec!["Ada Inventada", "Consultorio Inventado", CLAVE, OTRA, TERCERA, "Zoe"];
+    // Tal como los escribe `ejemplo`. Uno de tres letras puede salir por azar en lo cifrado.
+    let de_ejemplo = ["María José", "Benjamín", "Calle Inventada", "@ejemplo.mx"];
+    let mut buscados = vec!["Ada Inventada", "Consultorio Inventado", CLAVE, OTRA, TERCERA];
+    buscados.extend(de_ejemplo);
     buscados.extend(de_la_llave.iter().map(String::as_str));
     nada_legible(std::slice::from_ref(&datos_en), &buscados);
     app.sesion.take(); // Windows no borra archivos abiertos
@@ -393,25 +423,29 @@ fn bloqueo_y_respaldos() {
     let kit = terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
     acciones.invoke_ejemplo();
     let paciente = d.get_pacientes().row_data(0).unwrap();
+    acciones.invoke_paciente(paciente.uid.clone());
+    let expediente = d.get_expedientes().row_data(0).unwrap().uid;
 
     // Sin usarla, guarda lo escrito y se bloquea; con uso, no.
     let escribe = |texto: &str| {
-        acciones.invoke_paciente(paciente.uid.clone());
+        acciones.invoke_expediente(expediente.clone());
+        acciones.invoke_nueva_nota();
         acciones.invoke_escrito(texto.into(), texto.len() as i32);
         assert!(!d.get_guardado());
     };
     escribe(NOTA);
     let (ahora, pared) = (Instant::now(), SystemTime::now());
     app.revisar_tiempo(ahora + Duration::from_secs(4 * 60), pared);
-    assert_eq!(d.get_pantalla(), Pantalla::Nota);
+    assert_eq!(d.get_pantalla(), Pantalla::Expediente);
     app.revisar_tiempo(ahora + Duration::from_secs(5 * 60 + 5), pared);
     assert_eq!((d.get_pantalla(), d.get_aviso().as_str()), (Pantalla::Acceso, "inactividad"));
-    assert_eq!((d.get_escrito().as_str(), d.get_paciente().nombre.as_str()), ("", ""));
+    assert_eq!((d.get_escrito().as_str(), d.get_de_quien().as_str()), ("", ""));
     assert!(app.sesion.borrow().is_none());
     captura(&v, "acceso-inactividad");
     app.abrir(CLAVE);
-    acciones.invoke_paciente(paciente.uid.clone());
-    assert_eq!(d.get_nota().trim_start_matches("## "), NOTA); // el primer renglón era un título
+    let reciente = |d: &Datos<'_>| d.get_notas().row_data(0).unwrap();
+    acciones.invoke_expediente(expediente.clone());
+    assert!(reciente(&d).nombre.ends_with(NOTA));
 
     // El teclado y el ratón cuentan como uso.
     let antes = app.reloj.get().0;
@@ -461,11 +495,12 @@ fn bloqueo_y_respaldos() {
     // Si no se puede guardar, no se pierde lo escrito: sigue abierta y lo dice.
     app.abrir(CLAVE);
     escribe(NOTA);
-    let uid = app.sesion.borrow_mut().as_mut().unwrap().actual.as_mut().map(|p| std::mem::take(&mut p.uid));
+    let uid =
+        app.sesion.borrow_mut().as_mut().unwrap().expediente.as_mut().map(|e| std::mem::take(&mut e.uid));
     acciones.invoke_bloquear();
-    assert_eq!((d.get_pantalla(), d.get_escrito().as_str()), (Pantalla::Nota, NOTA));
+    assert_eq!((d.get_pantalla(), d.get_escrito().as_str()), (Pantalla::Expediente, NOTA));
     assert_ne!(d.get_error(), "");
-    app.sesion.borrow_mut().as_mut().unwrap().actual.as_mut().unwrap().uid = uid.unwrap();
+    app.sesion.borrow_mut().as_mut().unwrap().expediente.as_mut().unwrap().uid = uid.unwrap();
 
     // Respaldar a mano, y solo al cerrar.
     d.set_seccion(Seccion::Respaldos);
@@ -488,7 +523,7 @@ fn bloqueo_y_respaldos() {
     assert_ne!(d.get_ultimo_respaldo(), "");
     let en_usb = || std::fs::read_dir(c.de("usb")).unwrap().map(|e| e.unwrap().path()).collect::<Vec<_>>();
     assert_eq!(en_usb().len(), 1);
-    app.con(|_, s| s.boveda.guardar_nota(&paciente.uid, NOTA));
+    poner_nota(&app, &expediente, NOTA);
     app.despedirse();
     assert_eq!(en_usb().len(), 2, "al cerrar, si algo cambió");
     app.abrir(CLAVE);
@@ -499,7 +534,7 @@ fn bloqueo_y_respaldos() {
     let guardados = en_usb();
     std::fs::rename(c.de("usb"), c.de("lejos")).unwrap();
     app.abrir(CLAVE);
-    app.con(|_, s| s.boveda.guardar_nota(&paciente.uid, "otra cosa"));
+    poner_nota(&app, &expediente, "otra cosa");
     app.despedirse();
     app.abrir(CLAVE);
     assert!(d.get_respaldo_urge());
@@ -528,11 +563,1038 @@ fn bloqueo_y_respaldos() {
     oprimir(&v2, "Restaurar");
     assert_eq!((d2.get_error().as_str(), d2.get_aviso().as_str()), ("", "restaurado"));
     captura(&v2, "restaurado");
-    v2.global::<Acciones>().invoke_paciente(paciente.uid.clone());
-    assert_eq!(d2.get_nota().trim_start_matches("## "), NOTA);
+    v2.global::<Acciones>().invoke_expediente(expediente);
+    assert!(d2.get_notas().iter().any(|n| n.nombre.ends_with(NOTA)));
 
     app.sesion.take(); // Windows no borra archivos abiertos
     app2.sesion.take();
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Vacía el campo enfocado y escribe otra cosa.
+fn reemplazar(v: &Ventana, nombre: &str, texto: &str) {
+    ir(v, nombre);
+    v.window().dispatch_event(WindowEvent::KeyPressed { text: Key::Control.into() });
+    pulsar(v, "a");
+    v.window().dispatch_event(WindowEvent::KeyReleased { text: Key::Control.into() });
+    pulsar(v, Key::Backspace);
+    escribir(v, texto);
+}
+
+fn nombres(m: slint::ModelRc<Fila>) -> Vec<String> {
+    m.iter().map(|f| f.nombre.to_string()).collect()
+}
+
+fn copiar(de: &Path, a: &Path) {
+    let _ = std::fs::remove_dir_all(a);
+    std::fs::create_dir(a).unwrap();
+    for archivo in std::fs::read_dir(de).unwrap() {
+        let archivo = archivo.unwrap();
+        std::fs::copy(archivo.path(), a.join(archivo.file_name())).unwrap();
+    }
+}
+
+/// Deja correr el reloj de la ventana, como cuando alguien se queda viéndola.
+fn pasan(segundos: u64) {
+    (0..segundos * 4).for_each(|_| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(250)));
+}
+
+/// Un paciente con su expediente abierto, y el uid del expediente.
+fn con_expediente(app: &App) -> String {
+    let mut uid = String::new();
+    app.con(|_, s| {
+        let p = Paciente { nombres: "Zoraida".into(), apellidos: "Farol".into(), ..Default::default() };
+        let p = s.boveda.guardar_paciente(&p)?;
+        uid = s.boveda.nuevo_expediente(&[&p.uid])?;
+        s.pacientes = s.boveda.pacientes()?;
+        Ok(())
+    });
+    uid
+}
+
+#[test]
+fn una_nota_del_borrador_a_los_anexos_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("notas");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let expediente = con_expediente(&app);
+
+    // Una plantilla propia, con todos los tipos de campo.
+    oprimir(&v, "Plantillas");
+    recorrer(&v, "plantillas");
+    oprimir(&v, "Nueva plantilla");
+    assert_eq!(enfocado(&v).as_deref(), Some("Nombre de la plantilla"));
+    oprimir(&v, "Guardar plantilla");
+    dice("plantilla_texto", "");
+    teclear_en(&v, "Nombre de la plantilla", "Bitácora onírica");
+    let campos = [
+        ("Relato", 0),
+        ("Apodo", 1),
+        ("Intensidad", 2),
+        ("Riesgo", 3),
+        ("Ambiente", 4),
+        ("Ocurrió", 5),
+        ("Horas", 6),
+    ];
+    for (i, (nombre, tipo)) in campos.into_iter().enumerate() {
+        if i > 0 {
+            oprimir(&v, "Agregar campo");
+            pasan(1);
+            assert_eq!(enfocado(&v).as_deref(), Some("Nombre del campo"));
+        }
+        teclear_en(&v, "Nombre del campo", nombre);
+        ir(&v, "Tipo");
+        (0..tipo).for_each(|_| pulsar(&v, Key::DownArrow));
+        match nombre {
+            "Relato" => {
+                ir(&v, "Obligatorio");
+                pulsar(&v, " ");
+            }
+            "Intensidad" => {
+                assert_eq!((d.get_molde().min.as_str(), d.get_molde().max.as_str()), ("0", "10"));
+                teclear_en(&v, "Alerta desde", "ocho");
+                recorrer(&v, "plantilla-escala");
+                oprimir(&v, "Guardar plantilla");
+                assert_eq!((d.get_error().as_str(), d.get_numero()), ("plantilla_numero", 3));
+                recorrer(&v, "plantilla-error");
+                reemplazar(&v, "Alerta desde", "8");
+            }
+            "Riesgo" => {
+                ir(&v, "Alerta si se contesta");
+                pulsar(&v, Key::DownArrow);
+            }
+            "Ambiente" => {
+                teclear_en(&v, "Opciones, una por renglón", "Sereno");
+                pulsar(&v, Key::Return);
+                escribir(&v, "Tormenta");
+                ir(&v, "Alerta si se contesta");
+                (0..2).for_each(|_| pulsar(&v, Key::DownArrow));
+                recorrer(&v, "plantilla-opciones");
+            }
+            _ => {}
+        }
+    }
+    // Salir pregunta; quedarse no pierde nada.
+    oprimir(&v, "Cancelar");
+    assert!(d.get_descartar());
+    recorrer(&v, "plantilla-descartar");
+    oprimir(&v, "Seguir escribiendo");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "plantilla");
+    recorrer(&v, "plantilla-propia");
+    for esperado in ["Bitácora", "Obligatorio", "0–10", "Alerta: ≥ 8", "Alerta: Sí", "Alerta: Tormenta"]
+    {
+        let todo = format!("{} {}", d.get_plantilla_nombre(), d.get_escrito());
+        assert!(todo.contains(esperado), "{esperado}: {todo}");
+    }
+    oprimir(&v, "Usar en las notas nuevas");
+    dice("", "plantilla_defecto");
+
+    // La nota: cada tipo de campo, con el teclado.
+    acciones.invoke_expediente(expediente.as_str().into());
+    recorrer(&v, "notas-vacia");
+    oprimir(&v, "Nueva nota");
+    assert_eq!(enfocado(&v).as_deref(), Some("Relato"));
+    recorrer(&v, "nota-nueva");
+    oprimir(&v, "Firmar");
+    dice("nota_campo", "");
+    recorrer(&v, "nota-falta");
+    ir(&v, "Relato");
+    escribir(&v, "Voló sobre un archipi");
+    v.window().dispatch_event(WindowEvent::KeyPressed { text: Key::Control.into() });
+    pulsar(&v, "b");
+    v.window().dispatch_event(WindowEvent::KeyReleased { text: Key::Control.into() });
+    escribir(&v, "élago");
+    recorrer(&v, "nota-formato");
+    oprimir(&v, "Siguiente");
+    pasan(1);
+    assert_eq!(enfocado(&v).as_deref(), Some("Apodo"));
+    escribir(&v, "Vuelo *raro*");
+    pulsar(&v, Key::Return); // Intro pasa al siguiente
+    pasan(1);
+    assert_eq!(enfocado(&v).as_deref(), Some("Intensidad (0–10)"));
+    escribir(&v, "99");
+    assert!(d.get_malo());
+    recorrer(&v, "nota-valor-malo");
+    // No deja salir ni firmar con un valor que no se puede guardar.
+    for salir in ["Volver a las notas", "Agenda", "Firmar"] {
+        oprimir(&v, salir);
+        dice("campo_malo", "");
+        assert_eq!((d.get_vista_notas(), d.get_campo()), (VistaNotas::Escribir, 2), "{salir}");
+        pasan(4); // el guardado automático no quita el aviso
+        dice("campo_malo", "");
+    }
+    reemplazar(&v, "Intensidad (0–10)", "9");
+    assert!(!d.get_malo() && d.get_con_alerta());
+    recorrer(&v, "nota-alerta");
+    ir(&v, "Campos de la nota (* obligatorio)");
+    pulsar(&v, Key::DownArrow);
+    pulsar(&v, Key::Return);
+    pasan(1);
+    assert_eq!(enfocado(&v).as_deref(), Some("Riesgo"));
+    (0..2).for_each(|_| pulsar(&v, Key::DownArrow));
+    assert!(!d.get_con_alerta());
+    oprimir(&v, "Siguiente");
+    pasan(1);
+    assert_eq!((enfocado(&v).as_deref(), d.get_opcion()), (Some("Ambiente"), 0));
+    (0..2).for_each(|_| pulsar(&v, Key::DownArrow));
+    assert!(d.get_con_alerta());
+    recorrer(&v, "nota-opciones");
+    oprimir(&v, "Siguiente");
+    teclear_en(&v, "Ocurrió (día/mes/año)", "28/02/2026");
+    oprimir(&v, "Siguiente");
+    teclear_en(&v, "Horas", "4.5");
+    oprimir(&v, "Anterior");
+    assert_eq!(d.get_respuesta(), "28/02/2026");
+    // Volver no pierde nada, ni el formato.
+    oprimir(&v, "Volver a las notas");
+    let fila = d.get_notas().row_data(0).unwrap();
+    assert_eq!((fila.numero, fila.alerta), (0, true));
+    assert!(fila.nombre.ends_with("Bitácora onírica · Voló sobre un archipiélago"), "{}", fila.nombre);
+    assert_eq!(d.get_alerta_de(), "", "solo cuenta lo firmado");
+    recorrer(&v, "notas-borrador");
+    oprimir(&v, "Notas, la más nueva primero");
+    assert_eq!(d.get_nota(), "Voló sobre un archipi**élago**");
+
+    // Cambiar la plantilla avisa antes de borrar, y se puede cancelar en los dos pasos.
+    pregunta_sin_peligro(&v, "Cambiar plantilla", Confirmar::Cambiar, "nota-cambiar-plantilla-al-abrir");
+    oprimir(&v, "Cambiar plantilla");
+    assert_eq!(enfocado(&v).as_deref(), Some("Seguir escribiendo"));
+    recorrer(&v, "nota-cambiar-plantilla");
+    oprimir(&v, "Elegir otra");
+    recorrer(&v, "nota-elegir-plantilla");
+    oprimir(&v, "Cancelar");
+    assert_eq!(
+        (d.get_vista_notas(), d.get_escrito().as_str()),
+        (VistaNotas::Escribir, "Voló sobre un archipiélago")
+    );
+
+    // Firmar explica, pide confirmar y ya no deja cambiar nada.
+    pregunta_sin_peligro(&v, "Firmar", Confirmar::Firmar, "nota-firmar-al-abrir");
+    oprimir(&v, "Firmar");
+    assert_eq!((d.get_confirmar(), enfocado(&v).as_deref()), (Confirmar::Firmar, Some("Seguir escribiendo")));
+    recorrer(&v, "nota-firmar");
+    oprimir(&v, "Seguir escribiendo");
+    oprimir(&v, "Firmar");
+    oprimir(&v, "Sí, firmar");
+    dice("", "firmada");
+    assert_eq!((d.get_vista_notas(), d.get_nota_estado()), (VistaNotas::Leer, 1));
+    recorrer(&v, "nota-firmada");
+    let leida = d.get_escrito();
+    for esperado in [
+        "Voló sobre un archipiélago",
+        "Vuelo *raro*",
+        "9 / 10 (Alerta)",
+        "Tormenta (Alerta)",
+        "28/02/2026",
+        "4.5",
+    ] {
+        assert!(leida.contains(esperado), "{esperado}: {leida}");
+    }
+    ir(&v, "Contenido de la nota");
+    escribir(&v, "zz");
+    pulsar(&v, Key::Backspace);
+    pulsar(&v, Key::Return);
+    acciones.invoke_formato("negritas".into());
+    assert!(!acciones.invoke_tecla("b".into(), false, true));
+    acciones.invoke_escrito("otra cosa".into(), 0);
+    assert_eq!((d.get_escrito(), d.get_guardado()), (leida.clone(), true));
+    assert!(app.pdf_de_la_nota().unwrap().starts_with(b"%PDF"));
+
+    // El anexo: se aparta mientras se escribe, y después tampoco cambia.
+    oprimir(&v, "Escribir un anexo");
+    assert_eq!(enfocado(&v).as_deref(), Some("Anexo nuevo"));
+    oprimir(&v, "Agregar anexo");
+    dice("anexo_vacio", "");
+    teclear_en(&v, "Anexo nuevo", "Faltó decir que había un faro");
+    recorrer(&v, "nota-anexo");
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Notas, la más nueva primero");
+    dice("", "recuperado");
+    assert_eq!(d.get_anexo(), "Faltó decir que había un faro");
+    oprimir(&v, "Agregar anexo");
+    dice("", "anexo");
+    assert!(d.get_escrito().contains("Faltó decir que había un faro"));
+    recorrer(&v, "nota-con-anexo");
+    oprimir(&v, "Escribir un anexo");
+    escribir(&v, "esto no");
+    oprimir(&v, "Cancelar");
+    oprimir(&v, "Volver a las notas");
+    let fila = d.get_notas().row_data(0).unwrap();
+    assert_eq!((fila.numero, fila.alerta), (1 + 4, true));
+    assert_eq!(d.get_alerta_de(), "Intensidad, Ambiente");
+
+    // Una versión nueva de la plantilla no cambia la nota firmada.
+    oprimir(&v, "Plantillas");
+    ir(&v, "Plantillas");
+    let lugar = d.get_plantillas().iter().position(|p| p.nombre == "Bitácora onírica").unwrap();
+    acciones.invoke_abrir_plantilla(d.get_plantillas().row_data(lugar).unwrap().uid);
+    oprimir(&v, "Editar");
+    reemplazar(&v, "Nombre de la plantilla", "Bitácora nueva");
+    oprimir(&v, "Quitar campo");
+    oprimir(&v, "Bajar");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "plantilla");
+    assert_eq!((d.get_plantilla_version(), d.get_plantilla_defecto()), (2, true));
+    assert!(d.get_escrito().starts_with("Intensidad"));
+    oprimir(&v, "Editar");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "sin_cambios");
+    oprimir(&v, "Archivar");
+    dice("", "plantilla_archivada");
+    recorrer(&v, "plantilla-archivada");
+    oprimir(&v, "Volver a usar");
+    dice("", "plantilla_activa");
+    // Una incluida solo se copia.
+    acciones.invoke_ir(Pantalla::Plantillas);
+    let soap = d.get_plantillas().iter().find(|p| p.nombre == "SOAP").unwrap();
+    acciones.invoke_abrir_plantilla(soap.uid);
+    recorrer(&v, "plantilla-incluida");
+    oprimir(&v, "Hacer una copia");
+    assert_eq!(d.get_plantilla_nombre(), "SOAP (copia)");
+    oprimir(&v, "Guardar plantilla");
+    dice("", "plantilla");
+    assert!(d.get_plantilla_propia() && d.get_escrito().contains("Riesgo suicida"));
+
+    acciones.invoke_expediente(expediente.as_str().into());
+    recorrer(&v, "notas-firmada");
+    oprimir(&v, "Notas, la más nueva primero");
+    assert_eq!(d.get_nota_titulo(), "Bitácora onírica");
+    assert!(d.get_escrito().starts_with("Relato\nVoló"), "{}", d.get_escrito());
+
+    // Descartar pide confirmar.
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Nueva nota");
+    escribir(&v, "9");
+    pregunta_sin_peligro(&v, "Descartar", Confirmar::Descartar, "nota-descartar-al-abrir");
+    oprimir(&v, "Descartar");
+    recorrer(&v, "nota-descartar");
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(d.get_respuesta(), "9");
+    oprimir(&v, "Volver a las notas");
+    assert_eq!(d.get_notas().row_count(), 2);
+    oprimir(&v, "Notas, la más nueva primero");
+    oprimir(&v, "Descartar");
+    oprimir(&v, "Sí, descartar");
+    dice("", "descartada");
+    assert_eq!(d.get_notas().row_count(), 1);
+    // Abrir una nueva y no escribir nada no deja una nota vacía.
+    oprimir(&v, "Nueva nota");
+    oprimir(&v, "Volver a las notas");
+    assert_eq!(d.get_notas().row_count(), 1);
+
+    // Los otros dos estados de una firma se distinguen a la vista.
+    oprimir(&v, "Notas, la más nueva primero");
+    for estado in [2, 3] {
+        d.set_nota_estado(estado);
+        recorrer(&v, &format!("nota-estado-{estado}"));
+    }
+    // Un borrador que no abre también se descarta desde aquí, con la misma pregunta.
+    d.set_nota_estado(0);
+    pregunta_sin_peligro(&v, "Descartar", Confirmar::Descartar, "nota-leer-descartar-al-abrir");
+
+    // La ficha dice que hay una alerta, y bloquear no deja nada en la ventana.
+    acciones.invoke_ir(Pantalla::Pacientes);
+    acciones.invoke_paciente(d.get_pacientes().row_data(0).unwrap().uid);
+    assert!(d.get_expedientes().row_data(0).unwrap().alerta);
+    recorrer(&v, "ficha-con-alerta");
+    oprimir(&v, "Expedientes");
+    oprimir(&v, "Nueva nota");
+    escribir(&v, "nueve");
+    acciones.invoke_bloquear();
+    dice("", "campo_perdido");
+    for texto in [d.get_escrito(), d.get_nota(), d.get_respuesta(), d.get_nota_titulo(), d.get_alerta_de()] {
+        assert_eq!(texto, "");
+    }
+    for filas in [d.get_notas(), d.get_campos(), d.get_plantillas()] {
+        assert_eq!(filas.row_count(), 0);
+    }
+    let secretos =
+        ["Bitácora", "onírica", "Relato", "archipi", "Vuelo", "Tormenta", "2026-02-28", "28/02", "un faro"];
+    nada_legible(&[c.de("datos")], &secretos);
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Los diálogos del sistema no se prueban: `adjuntar` y `copiar` reciben lo que la persona elige en ellos.
+#[test]
+fn adjuntos_y_tareas_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("adjuntos");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    let archivo = |nombre: &str, datos: &str| {
+        let ruta = c.0.join(nombre);
+        std::fs::write(&ruta, datos).unwrap();
+        ruta
+    };
+    let estudio = |nombre: &str| archivo(nombre, &format!("%PDF-1.7 {nombre} parsimonioso"));
+    const LISTA: &str = "Adjuntos, del más viejo al más nuevo";
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let expediente = con_expediente(&app);
+    app.con(|_, s| {
+        let plantillas = s.boveda.plantillas()?;
+        s.boveda.usar_por_defecto(&plantillas.iter().find(|p| p.plantilla.clave == "narrativa").unwrap().uid)
+    });
+    acciones.invoke_expediente(expediente.as_str().into());
+
+    // En el expediente: lo que no se admite se dice y no deja nada.
+    oprimir(&v, "Adjuntos");
+    assert!(d.get_puede_adjuntar());
+    recorrer(&v, "adjuntos-vacio");
+    app.adjuntar(&archivo("programa.pdf", "MZ"));
+    dice("tipo_no_permitido", "");
+    app.adjuntar(&archivo("foto.png", "%PDF-"));
+    dice("extension_no_coincide", "");
+    recorrer(&v, "adjuntos-error");
+    app.adjuntar(&archivo("vacio.pdf", ""));
+    dice("adjunto_vacio", "");
+    let grande = archivo("grande.pdf", "%PDF-");
+    std::fs::File::options().write(true).open(&grande).unwrap().set_len((10 << 20) + 1).unwrap();
+    app.adjuntar(&grande);
+    dice("adjunto_grande", "");
+    app.adjuntar(&c.0.join("no está.pdf"));
+    dice("archivo", "");
+    assert_eq!(d.get_adjuntos().row_count(), 0);
+    app.adjuntar(&estudio("Electroencefalograma.pdf"));
+    dice("", "adjunto");
+    app.adjuntar(&estudio(&format!("Un nombre {}largo.pdf", "muy, muy ".repeat(12))));
+
+    // Una copia: primero avisa que queda sin cifrar.
+    oprimir(&v, LISTA);
+    assert_eq!(enfocado(&v).as_deref(), Some("Guardar una copia sin cifrar"));
+    recorrer(&v, "adjunto");
+    let abierto = app.abrir_adjunto().unwrap();
+    assert_eq!(abierto.nombre, "Electroencefalograma.pdf");
+    app.copiar(&abierto, &c.0.join("no hay/copia.pdf"));
+    dice("archivo", "");
+    let copia = c.0.join("copia.pdf");
+    app.copiar(&abierto, &copia);
+    dice("", "copia");
+    assert_eq!(std::fs::read_to_string(&copia).unwrap(), "%PDF-1.7 Electroencefalograma.pdf parsimonioso");
+    // Archivar pregunta, con el foco en no hacerlo.
+    oprimir(&v, "Archivar");
+    assert_eq!((d.get_confirmar(), enfocado(&v).as_deref()), (Confirmar::Quitar, Some("Cancelar")));
+    captura(&v, "adjunto-archivar-al-abrir");
+    pulsar(&v, Key::Return);
+    assert_eq!((d.get_confirmar(), d.get_adjuntos().row_data(0).unwrap().numero), (Confirmar::Nada, 8));
+    oprimir(&v, "Archivar");
+    recorrer(&v, "adjunto-archivar");
+    oprimir(&v, "Sí, archivar");
+    dice("", "adjunto_archivado");
+    assert_eq!(d.get_adjuntos().row_data(0).unwrap().numero, 4);
+    recorrer(&v, "adjuntos");
+    oprimir(&v, LISTA);
+    assert!(!controles(&v, "archivado").contains("Archivar"));
+    assert!(app.abrir_adjunto().is_some());
+    oprimir(&v, "Volver a la lista");
+    assert_eq!(enfocado(&v).as_deref(), Some(LISTA));
+
+    // En una nota nueva: agregarle uno la guarda; un archivo que no se admite, no.
+    oprimir(&v, "Notas");
+    oprimir(&v, "Nueva nota");
+    oprimir(&v, "Adjuntos");
+    assert_eq!(d.get_vista_notas(), VistaNotas::Adjuntos);
+    app.adjuntar(&archivo("programa.pdf", "MZ"));
+    oprimir(&v, "Volver a las notas");
+    assert_eq!(d.get_notas().row_count(), 0);
+    oprimir(&v, "Nueva nota");
+    escribir(&v, "Trajo un estudio");
+    oprimir(&v, "Adjuntos");
+    recorrer(&v, "nota-adjuntos-vacio");
+    app.adjuntar(&estudio("Polisomnografía.pdf"));
+    app.adjuntar(&estudio("Equivocado.pdf"));
+    dice("", "adjunto");
+    recorrer(&v, "nota-adjuntos");
+    ir(&v, LISTA);
+    pulsar(&v, Key::DownArrow);
+    pulsar(&v, Key::Return);
+    oprimir(&v, "Quitar");
+    recorrer(&v, "nota-adjunto-quitar");
+    oprimir(&v, "Cancelar");
+    oprimir(&v, "Quitar");
+    oprimir(&v, "Sí, quitar");
+    dice("", "adjunto_quitado");
+    assert_eq!(nombres(d.get_adjuntos()), ["Polisomnografía.pdf"]);
+    oprimir(&v, "Volver a la nota");
+    assert_eq!((d.get_vista_notas(), d.get_escrito().as_str()), (VistaNotas::Escribir, "Trajo un estudio"));
+    recorrer(&v, "nota-con-adjuntos");
+    // Desde la pestaña se ven los de las notas, pero no se archivan.
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Adjuntos");
+    let numeros: Vec<i32> = d.get_adjuntos().iter().map(|f| f.numero).collect();
+    assert_eq!(numeros, [4, 8, 1]);
+    oprimir(&v, "Notas");
+    oprimir(&v, "Notas, la más nueva primero");
+    assert_eq!(d.get_adjuntos_nota(), 1);
+
+    // Firmada: se ven y se copian, nada más.
+    oprimir(&v, "Siguiente");
+    pulsar(&v, Key::DownArrow);
+    oprimir(&v, "Firmar");
+    oprimir(&v, "Sí, firmar");
+    dice("", "firmada");
+    assert_eq!(d.get_nota_estado(), 1);
+    recorrer(&v, "nota-firmada-con-adjuntos");
+    oprimir(&v, "Adjuntos (1)");
+    assert!(!d.get_puede_adjuntar());
+    recorrer(&v, "nota-firmada-adjuntos");
+    oprimir(&v, LISTA);
+    assert!(!controles(&v, "firmado").contains("Quitar"));
+    assert!(app.abrir_adjunto().is_some());
+    oprimir(&v, "Volver a la lista");
+    oprimir(&v, "Volver a la nota");
+
+    // El anexo lleva los suyos desde antes de agregarse, y no se pierden al salir.
+    oprimir(&v, "Escribir un anexo");
+    escribir(&v, "Llegó la carta");
+    recorrer(&v, "nota-firmada-anexo");
+    oprimir(&v, "Adjuntos");
+    app.adjuntar(&estudio("Carta escolar.pdf"));
+    dice("", "adjunto");
+    recorrer(&v, "anexo-adjuntos");
+    oprimir(&v, "Volver a la nota");
+    assert_eq!((d.get_anexo().as_str(), d.get_adjuntos_anexo()), ("Llegó la carta", 1));
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Notas, la más nueva primero");
+    dice("", "recuperado");
+    recorrer(&v, "nota-anexo-con-adjuntos");
+    pregunta_sin_peligro_con_aviso(&v);
+    oprimir(&v, "Agregar anexo");
+    dice("", "anexo");
+    assert_eq!((d.get_nota_estado(), d.get_adjuntos_nota(), d.get_anexando()), (1, 2, false));
+    // Cancelar otro se lleva sus adjuntos.
+    oprimir(&v, "Escribir un anexo");
+    oprimir(&v, "Adjuntos");
+    app.adjuntar(&estudio("Trámite.pdf"));
+    oprimir(&v, "Volver a la nota");
+    oprimir(&v, "Cancelar");
+    recorrer(&v, "anexo-descartar");
+    oprimir(&v, "Sí, descartar");
+    assert_eq!((d.get_anexando(), d.get_confirmar()), (false, Confirmar::Nada));
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Adjuntos");
+    assert_eq!(d.get_adjuntos().row_count(), 4);
+
+    // Las tareas.
+    oprimir(&v, "Tareas");
+    assert_eq!(enfocado(&v).as_deref(), Some("Tarea nueva: qué hay que hacer"));
+    recorrer(&v, "tareas-vacia");
+    oprimir(&v, "Agregar tarea");
+    dice("tarea_vacia", "");
+    teclear_en(&v, "Tarea nueva: qué hay que hacer", "Registro de sueño");
+    teclear_en(&v, "Fecha límite (día/mes/año)", "31/02/2026");
+    oprimir(&v, "Agregar tarea");
+    dice("fecha", "");
+    reemplazar(&v, "Fecha límite (día/mes/año)", "28/02/2020");
+    pulsar(&v, Key::Return);
+    dice("", "tarea");
+    assert!(d.get_tarea_nueva().is_empty() && d.get_tarea_fecha().is_empty());
+    teclear_en(&v, "Tarea nueva: qué hay que hacer", "Caminata vespertina");
+    pulsar(&v, Key::Return);
+    let filas: Vec<_> = d.get_tareas().iter().map(|f| (f.nombre.to_string(), f.numero, f.alerta)).collect();
+    assert_eq!(filas, [("Registro de sueño".into(), 0, true), ("Caminata vespertina".into(), 0, false)]);
+    recorrer(&v, "tareas");
+    for (boton, estado) in [("Marcar como hecha", 1), ("Marcar como pendiente", 0), ("Cancelar la tarea", 2)]
+    {
+        oprimir(&v, "Tareas, por fecha límite");
+        assert!(enfocado(&v).unwrap().starts_with("Marcar"));
+        if estado == 1 {
+            recorrer(&v, "tarea");
+        }
+        oprimir(&v, boton);
+        dice("", "tarea");
+        let fila = d.get_tareas().row_data(0).unwrap();
+        assert_eq!((fila.numero, fila.alerta), (estado, estado == 0));
+    }
+    recorrer(&v, "tareas-cancelada");
+
+    // Bloquear dice qué se perdió y no deja nada en la ventana ni, legible, en el disco.
+    teclear_en(&v, "Tarea nueva: qué hay que hacer", "a medias");
+    acciones.invoke_bloquear();
+    dice("", "tarea_perdida");
+    assert_eq!((d.get_tareas().row_count(), d.get_adjuntos().row_count()), (0, 0));
+    assert!(d.get_tarea_nueva().is_empty() && d.get_tarea() == Fila::default());
+    let secretos = [
+        "encefalograma",
+        "Polisomnogr",
+        "Carta escolar",
+        "parsimonioso",
+        "%PDF",
+        "Trajo un",
+        "Registro de sue",
+        "vespertina",
+    ];
+    nada_legible(&[c.de("datos")], &secretos);
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Cancelar un anexo con adjuntos pregunta; con un Intro de más todo sigue ahí.
+fn pregunta_sin_peligro_con_aviso(v: &Ventana) {
+    let d = v.global::<Datos>();
+    oprimir(v, "Cancelar");
+    assert_eq!((d.get_confirmar(), enfocado(v).as_deref()), (Confirmar::Olvidar, Some("Seguir escribiendo")));
+    captura(v, "anexo-descartar-al-abrir");
+    pulsar(v, Key::Return);
+    assert_eq!((d.get_confirmar(), d.get_adjuntos_anexo()), (Confirmar::Nada, 1));
+}
+
+/// La carpeta de datos, copiada con el programa abierto y a medio escribir, es lo que queda si se cae.
+#[test]
+fn si_el_programa_se_cae_se_recupera_lo_escrito() {
+    plataforma();
+    let c = Carpetas::nuevas("caida");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let expediente: SharedString = con_expediente(&app).into();
+    let caer = |a: &str| {
+        copiar(&c.de("datos"), &c.de(a));
+        let (v, app) = abrir_ventana(c.de(a));
+        app.abrir(CLAVE);
+        v.global::<Acciones>().invoke_expediente(expediente.clone());
+        (v, app)
+    };
+
+    // Una nota: sin dejar de escribir, a los pocos segundos ya está en el disco.
+    acciones.invoke_expediente(expediente.clone());
+    oprimir(&v, "Nueva nota");
+    for letra in "Trastabillando entre sueños".chars() {
+        pulsar(&v, letra);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(250));
+    }
+    let (v2, app2) = caer("uno");
+    let salvada = v2.global::<Datos>().get_notas().row_data(0).unwrap();
+    assert!(salvada.nombre.contains("Trastabillando"), "{}", salvada.nombre);
+    app2.sesion.take();
+    pasan(4);
+    assert!(d.get_guardado() && !d.get_guardado_a().is_empty());
+    let (v2, app2) = caer("dos");
+    assert!(
+        v2.global::<Datos>().get_notas().row_data(0).unwrap().nombre.ends_with("Trastabillando entre sueños")
+    );
+    app2.sesion.take();
+
+    // Una sección, sin que cada pocos segundos salga una versión.
+    oprimir(&v, "Volver a las notas");
+    oprimir(&v, "Historia clínica");
+    oprimir(&v, "Editar");
+    escribir(&v, "Creció en Tepoztlán");
+    pasan(4);
+    escribir(&v, ", con su abuela");
+    pasan(4);
+    let (v2, app2) = caer("tres");
+    let d2 = v2.global::<Datos>();
+    oprimir(&v2, "Historia clínica");
+    assert_eq!((d2.get_aviso().as_str(), d2.get_versiones().row_count()), ("recuperado", 0));
+    assert_eq!(d2.get_texto(), "Creció en Tepoztlán, con su abuela");
+    recorrer(&v2, "seccion-recuperada");
+    oprimir(&v2, "Guardar versión nueva");
+    oprimir(&v2, "Medicación");
+    oprimir(&v2, "Historia clínica");
+    assert_eq!((d2.get_editando(), d2.get_versiones().row_count()), (false, 1));
+    app2.sesion.take();
+    // Cancelar sí lo borra.
+    oprimir(&v, "Cancelar");
+    let (v2, app2) = caer("cuatro");
+    oprimir(&v2, "Historia clínica");
+    assert!(!v2.global::<Datos>().get_editando());
+    app2.sesion.take();
+
+    nada_legible(&["datos", "uno", "dos", "tres"].map(|n| c.de(n)), &["Trastabillando", "Tepoztl", "abuela"]);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+#[test]
+fn pacientes_y_expediente_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("pacientes");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let codigos = || (d.get_error().to_string(), d.get_aviso().to_string());
+    let dice = |error: &str, aviso: &str| assert_eq!(codigos(), (error.into(), aviso.into()));
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+
+    // Alta, con cada error y sin perder lo escrito.
+    oprimir(&v, "Nuevo paciente");
+    recorrer(&v, "paciente-nuevo");
+    teclear_en(&v, "Nombres", "Zoraida");
+    pulsar(&v, Key::Return);
+    dice("paciente_nombre", "");
+    teclear_en(&v, "Apellidos", "Ñúñez Farol");
+    teclear_en(&v, "Fecha de nacimiento", "31/12/56");
+    pulsar(&v, Key::Return);
+    dice("fecha", "");
+    reemplazar(&v, "Fecha de nacimiento", "31/12/1956");
+    ir(&v, "Sexo");
+    pulsar(&v, Key::DownArrow);
+    teclear_en(&v, "Teléfono", "55 1234 5678");
+    teclear_en(&v, "Correo", "Zoraida@Ejemplo.mx");
+    teclear_en(&v, "CURP", "gode561231hdfrrn01");
+    teclear_en(&v, "Enlace fijo (https)", "https://ejemplo.mx/sala-zoraida");
+    teclear_en(&v, "Domicilio", "Calle Inventada 7");
+    pulsar(&v, Key::Return);
+    dice("curp_digito", "");
+    recorrer(&v, "paciente-error");
+    reemplazar(&v, "CURP", "gode561231hdfrrn00");
+    oprimir(&v, "Dar de alta");
+    dice("", "paciente");
+    let zoraida = d.get_paciente();
+    let f = d.get_ficha();
+    assert_eq!((d.get_pantalla(), f.sexo, f.curp.as_str()), (Pantalla::Ficha, 1, "GODE561231HDFRRN00"));
+    assert_eq!((f.email.as_str(), f.nacimiento.as_str()), ("zoraida@ejemplo.mx", "31/12/1956"));
+    recorrer(&v, "ficha-sin-expediente");
+
+    // Alguien que se parece: se corrige sin volver a escribir, o se crea de todos modos.
+    oprimir(&v, "Volver a pacientes");
+    oprimir(&v, "Nuevo paciente");
+    teclear_en(&v, "Nombres", "zoraida");
+    teclear_en(&v, "Apellidos", "nunez farol");
+    pulsar(&v, Key::Return);
+    dice("", "");
+    assert_eq!((d.get_pantalla(), nombres(d.get_parecidos()).len()), (Pantalla::Formulario, 1));
+    recorrer(&v, "paciente-parecido");
+    oprimir(&v, "Corregir datos");
+    assert_eq!(enfocado(&v).as_deref(), Some("Nombres"));
+    oprimir(&v, "Dar de alta");
+    assert_eq!(nombres(d.get_parecidos()).len(), 1, "lo escrito sigue ahí");
+    oprimir(&v, "Crear de todos modos");
+    dice("", "paciente");
+    assert_ne!(d.get_paciente(), zoraida);
+    let doble = d.get_paciente();
+
+    // Editar.
+    oprimir(&v, "Editar datos");
+    reemplazar(&v, "Nombres", "Eleuteria");
+    oprimir(&v, "Guardar");
+    dice("", "ficha");
+    assert_eq!(d.get_nombre(), "Eleuteria nunez farol");
+
+    // La lista: se busca por lo que sea y se recorre con las flechas.
+    acciones.invoke_ejemplo();
+    oprimir(&v, "Volver a pacientes");
+    assert_eq!(d.get_total(), 62);
+    for buscado in ["NUÑEZ farol", "1234-56", "gode5612"] {
+        reemplazar(&v, "Buscar por nombre, teléfono o CURP", buscado);
+        assert!(d.get_pacientes().iter().any(|p| p.uid == zoraida), "{buscado}");
+    }
+    reemplazar(&v, "Buscar por nombre, teléfono o CURP", "nunez farol");
+    assert_eq!(nombres(d.get_pacientes()), ["Eleuteria nunez farol", "Zoraida Ñúñez Farol"]);
+    recorrer(&v, "pacientes-buscar");
+    ir(&v, "Lista de pacientes");
+    [Key::End, Key::Home, Key::DownArrow, Key::DownArrow].into_iter().for_each(|t| pulsar(&v, t));
+    pulsar(&v, Key::Return);
+    assert_eq!((d.get_pantalla(), d.get_paciente()), (Pantalla::Ficha, zoraida.clone()));
+
+    // Archivar pide confirmar, y se deshace.
+    oprimir(&v, "Archivar");
+    recorrer(&v, "ficha-archivar");
+    oprimir(&v, "Sí, archivar");
+    dice("", "archivado");
+    recorrer(&v, "ficha-archivada");
+    oprimir(&v, "Volver a pacientes");
+    assert!(!d.get_pacientes().iter().any(|p| p.uid == zoraida));
+    ir(&v, "Ver archivados");
+    pulsar(&v, " ");
+    assert_eq!(nombres(d.get_pacientes()), ["Zoraida Ñúñez Farol"]);
+    recorrer(&v, "pacientes-archivados");
+    acciones.invoke_paciente(zoraida.clone());
+    oprimir(&v, "Volver a activos");
+    dice("", "activo");
+    d.set_archivados(false);
+
+    // El individual, y uno de familia.
+    oprimir(&v, "Abrir expediente");
+    dice("", "expediente");
+    assert_eq!((d.get_pantalla(), d.get_de_quien().as_str()), (Pantalla::Expediente, "Zoraida Ñúñez Farol"));
+    oprimir(&v, "Volver a la ficha");
+    assert!(d.get_tiene_individual());
+    let individual = d.get_expedientes().row_data(0).unwrap().uid;
+    oprimir(&v, "Expediente de pareja o familia");
+    recorrer(&v, "familia-vacia");
+    teclear_en(&v, "Buscar por nombre, teléfono o CURP", "nunez farol");
+    assert_eq!(nombres(d.get_candidatos()), ["Eleuteria nunez farol"], "sin quien ya está");
+    oprimir(&v, "Pacientes que puedes agregar");
+    oprimir(&v, "Elegidos");
+    assert!(nombres(d.get_elegidos()).is_empty(), "también se quita");
+    oprimir(&v, "Pacientes que puedes agregar");
+    reemplazar(&v, "Buscar por nombre, teléfono o CURP", "z");
+    recorrer(&v, "familia");
+    oprimir(&v, "Abrir expediente");
+    assert!(d.get_de_quien().contains("Eleuteria") && d.get_de_quien().contains("Zoraida"));
+    oprimir(&v, "Volver a la ficha");
+    assert_eq!(d.get_expedientes().row_count(), 2);
+    recorrer(&v, "ficha");
+
+    // Las secciones: cada vez que se guarda queda una versión, y las de antes se consultan.
+    acciones.invoke_expediente(individual.clone());
+    recorrer(&v, "expediente-notas");
+    oprimir(&v, "Historia clínica");
+    recorrer(&v, "seccion-vacia");
+    oprimir(&v, "Editar");
+    assert_eq!(enfocado(&v).as_deref(), Some("Texto"));
+    escribir(&v, "Creció en Tepoztlán");
+    recorrer(&v, "seccion-editar");
+    oprimir(&v, "Guardar versión nueva");
+    dice("", "seccion");
+    oprimir(&v, "Editar");
+    oprimir(&v, "Guardar versión nueva");
+    dice("", "sin_cambios");
+    oprimir(&v, "Editar");
+    pulsar(&v, Key::End);
+    reemplazar(&v, "Texto", "Creció en Tepoztlán con su abuela");
+    oprimir(&v, "Guardar versión nueva");
+    assert_eq!(
+        (d.get_versiones().row_count(), d.get_leido().as_str()),
+        (2, "Creció en Tepoztlán con su abuela")
+    );
+    ir(&v, "Versión (la más nueva primero)");
+    pulsar(&v, Key::DownArrow);
+    assert_eq!((d.get_version(), d.get_leido().as_str()), (1, "Creció en Tepoztlán"));
+    recorrer(&v, "seccion-version-anterior");
+    oprimir(&v, "Editar");
+    assert_eq!(d.get_texto(), "Creció en Tepoztlán con su abuela", "se parte de la más nueva");
+    reemplazar(&v, "Texto", "esto no");
+    oprimir(&v, "Cancelar");
+    assert_eq!((d.get_versiones().row_count(), d.get_version()), (2, 0));
+
+    // Cambiar de pestaña guarda lo que se estaba escribiendo.
+    oprimir(&v, "Medicación");
+    assert_eq!((d.get_versiones().row_count(), d.get_leido().as_str()), (0, ""));
+    oprimir(&v, "Editar");
+    escribir(&v, "Sertralina 50 mg");
+    oprimir(&v, "Contactos de emergencia");
+    oprimir(&v, "Editar");
+    escribir(&v, "Eulalia Contacto");
+    oprimir(&v, "Siguiente sesión");
+    oprimir(&v, "Medicación");
+    assert_eq!((d.get_versiones().row_count(), d.get_leido().as_str()), (1, "Sertralina 50 mg"));
+
+    // Diagnósticos, de los dos catálogos.
+    oprimir(&v, "Diagnósticos");
+    recorrer(&v, "diagnosticos-vacio");
+    oprimir(&v, "Editar");
+    teclear_en(&v, "Buscar por clave o nombre", "ansiedad");
+    recorrer(&v, "diagnosticos-buscar");
+    reemplazar(&v, "Buscar por clave o nombre", "6b00");
+    oprimir(&v, "Resultados");
+    oprimir(&v, "Resultados");
+    assert_eq!(nombres(d.get_agregados()), ["6B00 Trastorno de ansiedad generalizada"], "una sola vez");
+    ir(&v, "Catálogo");
+    pulsar(&v, Key::DownArrow);
+    assert_eq!((d.get_catalogo(), d.get_claves()), (1, 0));
+    recorrer(&v, "cie10-sin-importar");
+    let csv = c.de("kit").join("cie10.csv");
+    std::fs::write(&csv, "clave,descripcion\nF41.1,Zozobra sintética\nF41.1,Otra\n").unwrap();
+    app.importar_cie(&csv);
+    dice("cie_linea", "");
+    assert_eq!(d.get_numero(), 3);
+    captura(&v, "cie10-error");
+    std::fs::write(&csv, "clave,descripcion\nF41.1,Zozobra sintética\nF41.2,Otra\n").unwrap();
+    app.importar_cie(&csv);
+    dice("", "cie10");
+    std::fs::remove_file(csv).unwrap();
+    reemplazar(&v, "Buscar por clave o nombre", "sintetica");
+    oprimir(&v, "Resultados");
+    teclear_en(&v, "Texto", "Descartar hipotiroidismo");
+    recorrer(&v, "diagnosticos-editar");
+    ir(&v, "Texto");
+    acciones.invoke_bloquear(); // guarda lo que se llevaba
+    dice("", "");
+    assert_eq!((d.get_texto().as_str(), d.get_agregados().row_count()), ("", 0));
+    assert_eq!((d.get_de_quien().as_str(), d.get_ficha()), ("", Ficha::default()));
+    app.abrir(CLAVE);
+    acciones.invoke_expediente(individual.clone());
+    oprimir(&v, "Diagnósticos");
+    let leido =
+        "6B00 Trastorno de ansiedad generalizada\nF41.1 Zozobra sintética\n\nDescartar hipotiroidismo";
+    assert_eq!(d.get_leido(), leido);
+    recorrer(&v, "diagnosticos");
+
+    // Salir de una ficha con cambios pregunta, por donde se salga; sin cambios, no.
+    let cerrar = || {
+        v.window().dispatch_event(WindowEvent::CloseRequested);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1)); // pasa un cuadro
+    };
+    acciones.invoke_paciente(doble.clone());
+    oprimir(&v, "Editar datos");
+    oprimir(&v, "Cancelar");
+    assert_eq!(d.get_pantalla(), Pantalla::Ficha);
+    oprimir(&v, "Editar datos");
+    oprimir(&v, "Agenda");
+    assert_eq!(d.get_pantalla(), Pantalla::Agenda);
+    acciones.invoke_paciente(doble.clone());
+    oprimir(&v, "Editar datos");
+    reemplazar(&v, "Teléfono", "55 9999 0000");
+    for salir in ["Agenda", "Pacientes", "Ajustes", "Bitácora", "Cancelar", "cerrar"] {
+        if salir == "cerrar" {
+            cerrar()
+        } else {
+            oprimir(&v, salir)
+        }
+        assert_eq!((d.get_pantalla(), d.get_descartar()), (Pantalla::Formulario, true), "{salir}");
+        assert!(v.window().is_visible(), "{salir}");
+        assert_eq!(enfocado(&v).as_deref(), Some("Seguir escribiendo"), "{salir}");
+        pulsar(&v, Key::Return);
+        assert_eq!(enfocado(&v).as_deref(), Some("Nombres"), "{salir}");
+        assert_eq!((d.get_descartar(), d.get_borrador().telefono.as_str()), (false, "55 9999 0000"));
+    }
+    oprimir(&v, "Cancelar");
+    recorrer(&v, "paciente-descartar");
+    oprimir(&v, "Descartar cambios");
+    assert_eq!((d.get_pantalla(), d.get_ficha().telefono.as_str()), (Pantalla::Ficha, ""));
+    // Volver a como estaba no es un cambio.
+    oprimir(&v, "Editar datos");
+    teclear_en(&v, "Teléfono", "5");
+    pulsar(&v, Key::Backspace);
+    oprimir(&v, "Cancelar");
+    assert_eq!(d.get_pantalla(), Pantalla::Ficha);
+    // Uno nuevo, también al ir a ver a quien se le parece.
+    acciones.invoke_ir(Pantalla::Pacientes);
+    oprimir(&v, "Nuevo paciente");
+    teclear_en(&v, "Nombres", "Eleuteria");
+    teclear_en(&v, "Apellidos", "nunez farol");
+    pulsar(&v, Key::Return);
+    oprimir(&v, "Pacientes parecidos");
+    assert!(d.get_descartar());
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(enfocado(&v).as_deref(), Some("Corregir datos"));
+    oprimir(&v, "Pacientes parecidos");
+    oprimir(&v, "Descartar cambios");
+    assert_eq!((d.get_pantalla(), d.get_paciente()), (Pantalla::Ficha, doble.clone()));
+    // Al cerrar, descartar cierra.
+    oprimir(&v, "Editar datos");
+    reemplazar(&v, "Teléfono", "55 9999 0000");
+    cerrar();
+    oprimir(&v, "Descartar cambios");
+    assert!(!v.window().is_visible());
+    v.show().unwrap();
+    v.window().dispatch_event(WindowEvent::WindowActiveChanged(true));
+
+    // Bloquearse con la ficha a medias la pierde, y lo dice; sin cambios no hay nada que decir.
+    acciones.invoke_paciente(doble.clone());
+    oprimir(&v, "Editar datos");
+    acciones.invoke_suspender();
+    dice("", "suspension");
+    app.abrir(CLAVE);
+    acciones.invoke_paciente(doble.clone());
+    oprimir(&v, "Editar datos");
+    teclear_en(&v, "Teléfono", "55 9999 0000");
+    acciones.invoke_suspender();
+    dice("", "ficha_perdida");
+    assert_eq!((d.get_borrador(), d.get_descartar()), (Ficha::default(), false));
+    captura(&v, "acceso-ficha-perdida");
+    app.abrir(CLAVE);
+
+    // ARCO: pide confirmar, y ya no sale en la lista, la búsqueda, la agenda ni con su familia.
+    let con_cita = {
+        let mut sesion = app.sesion.borrow_mut();
+        let s = sesion.as_mut().unwrap();
+        let inicio = agenda::instante(s.lunes, 9, 0, &s.boveda.perfil().unwrap().zona());
+        let cita = base::Cita { paciente: zoraida.to_string(), inicio, fin: inicio + 3000 };
+        s.boveda.agendar(&cita).unwrap();
+        move || d.get_citas().iter().any(|c| c.nombre == "Zoraida Ñúñez Farol")
+    };
+    let d = v.global::<Datos>();
+    acciones.invoke_ir(Pantalla::Agenda);
+    assert!(con_cita());
+    acciones.invoke_paciente(zoraida.clone());
+    oprimir(&v, "Bloquear (ARCO)");
+    assert_eq!(enfocado(&v).as_deref(), Some("Motivo (queda cifrado)"));
+    recorrer(&v, "ficha-arco");
+    oprimir(&v, "Cancelar");
+    oprimir(&v, "Bloquear (ARCO)");
+    teclear_en(&v, "Motivo (queda cifrado)", "Carta notariada");
+    oprimir(&v, "Sí, bloquear para siempre");
+    assert_eq!((d.get_pantalla(), d.get_aviso().as_str()), (Pantalla::Pacientes, "bloqueado"));
+    assert_eq!((d.get_total(), d.get_nombre().as_str()), (61, ""));
+    for archivados in [false, true] {
+        d.set_archivados(archivados);
+        acciones.invoke_buscar("zoraida".into());
+        assert_eq!(d.get_pacientes().row_count(), 0);
+    }
+    d.set_archivados(false);
+    acciones.invoke_ir(Pantalla::Agenda);
+    assert!(!con_cita());
+    acciones.invoke_expediente(individual);
+    assert_eq!((d.get_error().as_str(), d.get_pantalla()), ("no_esta", Pantalla::Agenda));
+    acciones.invoke_paciente(doble);
+    assert_eq!((d.get_nombre().as_str(), d.get_expedientes().row_count()), ("Eleuteria nunez farol", 0));
+
+    let secretos = [
+        "Zoraida",
+        "Eleuteria",
+        "ñez Farol",
+        "1234 5678",
+        "zoraida@",
+        "GODE561231",
+        "sala-zoraida",
+        "Calle Inventada",
+        "31/12/1956",
+        "1956-12-31",
+        "9999 0000",
+        "Tepoztl",
+        "Sertralina",
+        "Eulalia",
+        "6B00",
+        "ansiedad",
+        "Zozobra",
+        "hipotiroidismo",
+        "notariada",
+    ];
+    nada_legible(&[c.de("datos")], &secretos);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Con el código sin optimizar: en el programa de verdad tarda bastante menos.
+#[test]
+fn cinco_mil_pacientes_en_la_ventana() {
+    plataforma();
+    let c = Carpetas::nuevas("cinco-mil");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    app.con(|_, s| ejemplo::cargar(&s.boveda, 5000));
+    acciones.invoke_bloquear();
+    app.abrir(CLAVE);
+    acciones.invoke_ir(Pantalla::Agenda);
+    let dibujar = || v.window().take_snapshot().unwrap();
+    let mide = |que: &str, hacer: &dyn Fn()| {
+        let antes = Instant::now();
+        hacer();
+        dibujar();
+        let tardo = antes.elapsed();
+        println!("5,000 pacientes, {que}: {tardo:?}");
+        assert!(tardo < Duration::from_secs(1), "{que}: {tardo:?}");
+    };
+    // Lo que se lee del disco al entrar, y lo que tarda la pantalla.
+    mide("leerlos y abrir la lista", &|| {
+        app.con(|_, s| {
+            s.pacientes = s.boveda.pacientes()?;
+            Ok(())
+        });
+        acciones.invoke_ir(Pantalla::Pacientes);
+    });
+    assert_eq!(d.get_pacientes().row_count(), 5000);
+    ir(&v, "Buscar por nombre, teléfono o CURP");
+    mide("buscar, una letra", &|| escribir(&v, "z"));
+    mide("buscar, el resto", &|| escribir(&v, "oe ejemplo"));
+    assert!((1..5000).contains(&d.get_pacientes().row_count()));
+    app.sesion.take(); // Windows no borra archivos abiertos
     std::fs::remove_dir_all(&c.0).unwrap();
 }
 
@@ -543,14 +1605,7 @@ fn una_carpeta_regresada_se_ve_en_la_bitacora() {
     let llavero = Mentira::default();
     let (v, app) = abrir_con_llavero(c.de("datos"), &llavero);
     let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
-    let copiar = |de: &str, a: &str| {
-        let _ = std::fs::remove_dir_all(c.de(a));
-        std::fs::create_dir(c.de(a)).unwrap();
-        for archivo in std::fs::read_dir(c.de(de)).unwrap() {
-            let archivo = archivo.unwrap();
-            std::fs::copy(archivo.path(), c.de(a).join(archivo.file_name())).unwrap();
-        }
-    };
+    let copiar = |de: &str, a: &str| copiar(&c.de(de), &c.de(a));
     let verificar = |pantalla: &str| {
         acciones.invoke_ir(Pantalla::Bitacora);
         oprimir(&v, "Verificar");
@@ -613,11 +1668,16 @@ fn una_carpeta_regresada_se_ve_en_la_bitacora() {
 fn no_falta_ninguna_traduccion() {
     let ui = [
         include_str!("../ui/acceso.slint"),
+        include_str!("../ui/adjuntos.slint"),
         include_str!("../ui/ajustes.slint"),
         include_str!("../ui/bitacora.slint"),
         include_str!("../ui/datos.slint"),
         include_str!("../ui/editor.slint"),
+        include_str!("../ui/expediente.slint"),
+        include_str!("../ui/notas.slint"),
+        include_str!("../ui/pacientes.slint"),
         include_str!("../ui/piezas.slint"),
+        include_str!("../ui/plantillas.slint"),
         include_str!("../ui/principal.slint"),
         include_str!("../ui/textos.slint"),
     ];
@@ -655,10 +1715,33 @@ fn cada_codigo_tiene_su_texto() {
             })
         })
         .collect();
-    assert!(acciones.len() >= 23, "{acciones:?}");
+    assert!(acciones.len() >= 49, "{acciones:?}");
     let errores = include_str!("../../nucleo/src/lib.rs").split("=> \"").skip(1);
     let errores: Vec<&str> = errores.map(|t| t.split_once('"').unwrap().0).collect();
-    assert!(errores.len() >= 16, "{errores:?}");
+    assert!(errores.len() >= 19, "{errores:?}");
+    // Los de `Dato` no pasan por ahí: su código es el que se escribió donde se revisa.
+    let nucleo = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../nucleo/src")).unwrap();
+    let mut de_dato = BTreeSet::new();
+    for archivo in nucleo
+        .map(|a| a.unwrap().path())
+        .chain([PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../nucleo/src/pais/mx.rs"))])
+    {
+        let codigo = std::fs::read_to_string(archivo).unwrap_or_default();
+        let codigo = codigo.split("#[cfg(test)]").next().unwrap();
+        // Los de una plantilla se escriben con el campo que falla.
+        let de_plantilla = codigo.split('"').filter(|t| {
+            let letras = |c: char| c.is_ascii_lowercase() || c == '_';
+            ["_texto", "_vacia", "_repetida", "_rango", "_alerta", "_invalida"].iter().any(|f| t.ends_with(f))
+                && t.starts_with("plantilla_")
+                && t.chars().all(letras)
+        });
+        de_dato.extend(de_plantilla.map(str::to_owned));
+        de_dato.extend(codigo.split("Dato(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
+    }
+    assert!(de_dato.len() >= 20, "{de_dato:?}");
+    for codigo in &de_dato {
+        assert!(textos.contains(&format!("codigo == \"{codigo}\"")), "falta el texto de {codigo}");
+    }
     // `sin_cuenta` y `contenido` no llegan a la ventana: hoy no hay desde dónde provocarlos.
     let llegan = errores.into_iter().filter(|e| !["sin_cuenta", "contenido"].contains(e));
     for codigo in acciones.into_iter().chain(llegan) {

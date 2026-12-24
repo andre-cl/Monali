@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   pull_request:
     # También lo que Lite comparte con Monali: vectores, plantillas y fuentes del PDF.
-    paths: ["lite/**", "spec/**", "frontend/src/pdf/**", ".github/workflows/lite.yml"]
+    paths: ["lite/**", "spec/**", "content/cie/**", "content/templates/**", "frontend/src/pdf/**", ".github/workflows/lite.yml"]
 
 permissions:
   contents: read

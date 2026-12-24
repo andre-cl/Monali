@@ -1,0 +1,249 @@
+import { Tema, Boton, Campo, AreaTexto, Aviso, Parrafo, Lista, Renglones, Seguro } from "piezas.slint";
+import { Editor } from "editor.slint";
+import { Datos, Acciones, Confirmar, Clase, VistaNotas } from "datos.slint";
+import { Textos } from "textos.slint";
+
+export component Notas inherits VerticalLayout {
+    spacing: 12px;
+    if Datos.notas.length == 0: Parrafo { text: @tr("Todavía no hay notas."); vertical-stretch: 1; }
+    if Datos.notas.length > 0: Renglones {
+        etiqueta: @tr("Notas, la más nueva primero");
+        accion: @tr("Abrir");
+        apilada: true;
+        filas: Datos.notas;
+        detalle(f) => {
+            return Textos.firma(mod(f.numero, 4)) + (f.numero < 4 ? "" : " · " + @tr("{n} anexo" | "{n} anexos" % floor(f.numero / 4)));
+        }
+        elegido(uid) => { Acciones.abrir-nota(uid); }
+    }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        nueva := Boton { texto: @tr("Nueva nota"); pulsado => { Acciones.nueva-nota(); } }
+    }
+    init => { nueva.focus(); }
+}
+
+component Formato inherits Boton {
+    secundario: true;
+    conmutador: true;
+}
+
+component ConFormato inherits VerticalLayout {
+    in property <bool> angosta;
+    property <int> campo: Datos.campo;
+    changed campo => { editor.empezar(); }
+    spacing: 10px;
+    VerticalLayout {
+        spacing: 8px;
+        vertical-stretch: 0;
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Formato { texto: @tr("Título"); activo: Datos.titulo; pulsado => { editor.formato("titulo"); } }
+            Formato { texto: @tr("Negritas"); activo: Datos.negritas; pulsado => { editor.formato("negritas"); } }
+            Formato { texto: @tr("Cursiva"); activo: Datos.cursiva; pulsado => { editor.formato("cursiva"); } }
+            if !root.angosta: Formato { texto: @tr("Lista"); activo: Datos.lista; pulsado => { editor.formato("lista"); } }
+            if !root.angosta: Formato { texto: @tr("Lista numerada"); activo: Datos.numerada; pulsado => { editor.formato("numerada"); } }
+        }
+        if root.angosta: HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            Formato { texto: @tr("Lista"); activo: Datos.lista; pulsado => { editor.formato("lista"); } }
+            Formato { texto: @tr("Lista numerada"); activo: Datos.numerada; pulsado => { editor.formato("numerada"); } }
+        }
+    }
+    editor := Editor { vertical-stretch: 1; min-height: 80px; etiqueta: Datos.pregunta.etiqueta; }
+}
+
+component ComoTexto inherits VerticalLayout {
+    property <int> campo: Datos.campo;
+    changed campo => { texto.focus(); }
+    spacing: 10px;
+    Parrafo { text: @tr("Este texto tiene tablas u otro contenido que el editor no muestra. Aquí lo editas como Markdown, sin perder nada."); }
+    texto := AreaTexto { vertical-stretch: 1; min-height: 80px; etiqueta: Datos.pregunta.etiqueta; texto <=> Datos.nota; editado => { Acciones.editado(); } }
+    init => { texto.focus(); }
+}
+
+component EsAlerta inherits VerticalLayout {
+    alignment: start;
+    if Datos.con-alerta: Aviso { error: true; texto: @tr("Esta respuesta es una alerta. Se marca en la lista de notas y en el expediente."); }
+}
+
+component EnUnRenglon inherits VerticalLayout {
+    property <int> campo: Datos.campo;
+    changed campo => { respuesta.focus(); }
+    spacing: 10px;
+    vertical-stretch: 1;
+    respuesta := Campo {
+        etiqueta: Datos.pregunta.etiqueta + (Datos.pregunta.pista == "" ? "" : " (" + Datos.pregunta.pista + ")");
+        texto <=> Datos.respuesta;
+        cambio(t) => { Acciones.responder(t); }
+        aceptado => { if Datos.campo + 1 < Datos.campos.length { Acciones.elegir-campo(Datos.campo + 1); } }
+    }
+    if Datos.malo: Text { text: @tr("Ese valor no es válido para este campo, y no se guarda."); color: Tema.error; font-weight: 700; wrap: word-wrap; accessible-live-region: polite; }
+    EsAlerta { vertical-stretch: 1; }
+    init => { respuesta.focus(); }
+}
+
+component Eligiendo inherits VerticalLayout {
+    property <int> campo: Datos.campo;
+    changed campo => { opcion.focus(); }
+    spacing: 10px;
+    vertical-stretch: 1;
+    opcion := Lista {
+        etiqueta: Datos.pregunta.etiqueta;
+        opciones: Datos.opciones;
+        elegida <=> Datos.opcion;
+        cambio(i) => { Acciones.elegir-opcion(i); }
+    }
+    EsAlerta { vertical-stretch: 1; }
+    init => { opcion.focus(); }
+}
+
+component Pregunta inherits VerticalLayout {
+    in property <bool> angosta;
+    property <string> titulo: Datos.pregunta.etiqueta;
+    spacing: 10px;
+    if Datos.pregunta.clase == Clase.formato: Text { text: root.titulo; font-weight: 700; font-size: 20px; wrap: word-wrap; vertical-stretch: 0; accessible-role: none; }
+    if Datos.pregunta.ayuda != "": Parrafo { text: Datos.pregunta.ayuda; }
+    if Datos.pregunta.clase == Clase.formato && Datos.con-formato: ConFormato { angosta: root.angosta; vertical-stretch: 1; }
+    if Datos.pregunta.clase == Clase.formato && !Datos.con-formato: ComoTexto { vertical-stretch: 1; }
+    if Datos.pregunta.clase == Clase.renglon: EnUnRenglon { }
+    if Datos.pregunta.clase == Clase.opciones: Eligiendo { }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        if Datos.campo > 0: Boton { texto: @tr("Anterior"); secundario: true; pulsado => { Acciones.elegir-campo(Datos.campo - 1); } }
+        if Datos.campo + 1 < Datos.campos.length: Boton { texto: @tr("Siguiente"); secundario: true; pulsado => { Acciones.elegir-campo(Datos.campo + 1); } }
+    }
+}
+
+export component EscribirNota inherits VerticalLayout {
+    in property <bool> angosta;
+    spacing: 14px;
+    if Datos.confirmar == Confirmar.firmar: Seguro {
+        titulo: @tr("Firmar la nota");
+        texto: @tr("Firmar no se puede deshacer. La nota queda como está: no podrás cambiarla ni borrarla, solo agregarle anexos con fecha. La firma permite comprobar que nadie la cambió después.");
+        si: @tr("Sí, firmar");
+        aceptado => { Acciones.firmar(); }
+    }
+    if Datos.confirmar == Confirmar.descartar: Seguro {
+        titulo: @tr("Descartar el borrador");
+        texto: @tr("Se borra esta nota con todo lo que lleva escrito y sus adjuntos. No se puede recuperar.");
+        si: @tr("Sí, descartar");
+        aceptado => { Acciones.descartar-nota(); }
+    }
+    if Datos.confirmar == Confirmar.cambiar: Seguro {
+        titulo: @tr("Cambiar la plantilla");
+        texto: @tr("Otra plantilla tiene otros campos: al elegirla se borra lo que ya escribiste en esta nota.");
+        si: @tr("Elegir otra");
+        aceptado => { Acciones.pedir-plantilla(true); }
+    }
+    if Datos.confirmar == Confirmar.nada: HorizontalLayout {
+        spacing: 20px;
+        vertical-stretch: 1;
+        VerticalLayout {
+            width: 200px;
+            spacing: 10px;
+            Text { text: Datos.nota-titulo; font-weight: 700; wrap: word-wrap; vertical-stretch: 0; }
+            Renglones {
+                etiqueta: @tr("Campos de la nota (* obligatorio)");
+                filas: Datos.campos;
+                abierta: Datos.campo;
+                elegido(i) => { Acciones.elegir-campo(i.to-float()); }
+            }
+            Boton { texto: Textos.adjuntos(Datos.adjuntos-nota); secundario: true; pulsado => { Acciones.ver-adjuntos(); } }
+            Boton { texto: @tr("Cambiar plantilla"); secundario: true; pulsado => { Acciones.pedir-plantilla(false); } }
+        }
+        Pregunta { angosta: root.angosta; horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+    }
+    if Datos.confirmar == Confirmar.nada: HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        Text {
+            text: !Datos.guardado ? @tr("Escribiendo…") : Datos.guardado-a == "" ? "" : @tr("Guardado {}", Datos.guardado-a);
+            color: Tema.tinta-2;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        Boton { texto: @tr("Crear PDF"); secundario: true; pulsado => { Acciones.pdf(); } }
+        Boton { texto: @tr("Descartar"); secundario: true; pulsado => { Datos.confirmar = Confirmar.descartar; } }
+        Boton { texto: @tr("Firmar"); pulsado => { Acciones.pedir-firma(); } }
+    }
+}
+
+export component ElegirPlantilla inherits VerticalLayout {
+    spacing: 14px;
+    Text { text: @tr("¿Con qué plantilla escribes esta nota?"); font-weight: 700; font-size: 22px; wrap: word-wrap; vertical-stretch: 0; }
+    lista := Renglones {
+        etiqueta: @tr("Plantillas");
+        accion: @tr("Usar");
+        filas: Datos.plantillas;
+        detalle(f) => { return Textos.plantilla(f.numero); }
+        elegido(uid) => { Acciones.cambiar-plantilla(uid); }
+    }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Datos.vista-notas = VistaNotas.escribir; } }
+    }
+    init => { lista.focus(); }
+}
+
+export component LeerNota inherits VerticalLayout {
+    spacing: 12px;
+    if Datos.confirmar == Confirmar.descartar: Seguro {
+        titulo: @tr("Descartar el borrador");
+        texto: @tr("Se borra esta nota con todo lo que lleva escrito y sus adjuntos. No se puede recuperar.");
+        si: @tr("Sí, descartar");
+        aceptado => { Acciones.descartar-nota(); }
+    }
+    if Datos.confirmar == Confirmar.olvidar: Seguro {
+        titulo: @tr("Descartar el anexo");
+        texto: @tr("Se borra lo que escribiste y los adjuntos que le pusiste. No se puede recuperar.");
+        si: @tr("Sí, descartar");
+        aceptado => { Acciones.cancelar-anexo(); }
+    }
+    if Datos.confirmar == Confirmar.nada: VerticalLayout {
+        spacing: 12px;
+        vertical-stretch: 1;
+        Text { text: Datos.nota-titulo + " · " + Datos.nota-fecha + " · " + Textos.firma(Datos.nota-estado); font-weight: 700; wrap: word-wrap; vertical-stretch: 0; }
+        if Datos.nota-estado == 2: Aviso { error: true; texto: @tr("Lo que dice esta nota, su lugar o su firma no son los de cuando se firmó con tu cuenta. Compárala con un respaldo."); }
+        if Datos.nota-estado == 3: Aviso { texto: @tr("No se pudo comprobar la firma. No quiere decir que alguien cambiara la nota: falta un dato o la nota no abre."); }
+        if !Datos.nota-abre: Aviso { error: true; texto: @tr("No se pudo abrir el contenido de esta nota. Puede estar dañada: búscala en un respaldo."); }
+        if Datos.con-formato: Editor { vertical-stretch: 1; min-height: 80px; etiqueta: @tr("Contenido de la nota"); }
+        if !Datos.con-formato: AreaTexto { vertical-stretch: 1; min-height: 80px; solo-lectura: true; etiqueta: @tr("Contenido de la nota"); texto: Datos.nota; }
+        if Datos.anexando: VerticalLayout {
+            spacing: 10px;
+            vertical-stretch: 0;
+            Text { text: @tr("Anexo nuevo"); font-weight: 700; accessible-role: none; }
+            anexo := AreaTexto { height: 120px; etiqueta: @tr("Anexo nuevo"); texto <=> Datos.anexo; editado => { Acciones.editado(); } }
+            Parrafo { text: @tr("Queda con la fecha de hoy. Después no se puede cambiar ni borrar."); }
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                Boton { texto: @tr("Agregar anexo"); pulsado => { Acciones.agregar-anexo(); } }
+                Boton { texto: Textos.adjuntos(Datos.adjuntos-anexo); secundario: true; pulsado => { Acciones.ver-adjuntos(); } }
+                Boton {
+                    texto: @tr("Cancelar");
+                    secundario: true;
+                    // Lo escrito se puede volver a teclear; los adjuntos ya no estarían.
+                    pulsado => { if Datos.adjuntos-anexo > 0 { Datos.confirmar = Confirmar.olvidar; } else { Acciones.cancelar-anexo(); } }
+                }
+            }
+            init => { anexo.focus(); }
+        }
+        if !Datos.anexando: HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            vertical-stretch: 0;
+            if Datos.nota-estado > 0: Boton { texto: @tr("Escribir un anexo"); pulsado => { Datos.anexando = true; } }
+            if Datos.adjuntos-nota > 0: Boton { texto: Textos.adjuntos(Datos.adjuntos-nota); secundario: true; pulsado => { Acciones.ver-adjuntos(); } }
+            if Datos.nota-abre: Boton { texto: @tr("Crear PDF"); secundario: true; pulsado => { Acciones.pdf(); } }
+            if Datos.nota-estado == 0: Boton { texto: @tr("Descartar"); secundario: true; pulsado => { Datos.confirmar = Confirmar.descartar; } }
+        }
+    }
+}

@@ -17,9 +17,15 @@ typst = "0.15"
 typst-layout = "0.15"
 typst-pdf = "0.15"
 zeroize = "1"
-jiff = "0.2"
+# Las plantillas de nota vienen en YAML. Es la que ya trae Typst.
+serde_yaml = "0.9"
+jiff = { version = "0.2", features = ["serde"] }
+# Para leer la CIE. Las dos ya estaban en `Cargo.lock`; la que descomprime es la `flate2` de Typst.
+csv = "1"
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
+memchr = "2" # buscar secretos en cada archivo sin que las pruebas tarden minutos; ya la traía Typst
 tempfile = "3"
 
 [lints]

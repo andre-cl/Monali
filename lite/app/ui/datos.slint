@@ -1,5 +1,8 @@
 // Lo que comparten la interfaz y Rust.
-export struct Fila { uid: string, nombre: string, telefono: string }
+// Un renglón de cualquier lista.
+export struct Fila { uid: string, nombre: string, detalle: string, numero: int, alerta: bool }
+// Los datos de un paciente, como se escriben. `sexo` es un lugar en `Textos.sexos`.
+export struct Ficha { nombres: string, apellidos: string, nacimiento: string, sexo: int, telefono: string, email: string, domicilio: string, liga: string, curp: string }
 export struct Bloque { dia: int, minuto: int, duracion: int, hora: string, nombre: string, uid: string }
 // Medidas del editor en pixeles lógicos, relativas a la hoja.
 export struct Caja { x: float, y: float, ancho: float, alto: float }
@@ -9,12 +12,27 @@ export struct Perfil { nombre: string, cedula: string, consultorio: string, zona
 export struct Ajustes { bloqueo: int, carpeta: string, automatico: bool, conservar: int }
 export struct Suceso { id: int, cuando: string, accion: string, objeto: string }
 // Hasta `restaurar` van sin sesión, en su propio recuadro.
-export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, nota, agenda, bitacora, ajustes }
+export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, bitacora, plantillas, ajustes }
 export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
+
+// Las del expediente.
+export enum Pestana { notas, historia, diagnosticos, medicacion, contactos, siguiente, adjuntos, tareas }
+
+export enum VistaNotas { lista, escribir, elegir, leer, adjuntos }
+export enum Confirmar { nada, firmar, descartar, cambiar, olvidar, quitar }
+// Cómo se contesta un campo: con el editor, en un renglón o eligiendo.
+export enum Clase { formato, renglon, opciones }
+export struct Pregunta { clase: Clase, etiqueta: string, ayuda: string, pista: string, obligatoria: bool }
+
+export enum VistaPlantillas { lista, ver, editar }
+// Un campo de la plantilla que se está haciendo. `tipo` es un lugar en `Textos.tipos`; `opciones`, una por
+// renglón; `alerta`, un lugar en `Datos.alertas`.
+export struct CampoPlantilla { etiqueta: string, ayuda: string, tipo: int, obligatorio: bool, min: string, max: string, opciones: string, alerta: int, al-menos: string, a-lo-mas: string }
 
 export global Datos {
     in-out property <Pantalla> pantalla;
     in-out property <string> error; // código; Textos.error lo traduce
+    in property <int> numero; // el que va en el error o en el aviso
     in-out property <string> aviso; // código; Textos.aviso lo traduce
     in property <bool> hay-prototipo;
     in property <int> puntos; // de la contraseña que se está escribiendo, de 0 a 4
@@ -35,9 +53,85 @@ export global Datos {
     in property <int> bitacora-numero;
     in property <[Fila]> pacientes;
     in property <int> total;
-    in property <Fila> paciente;
+    in-out property <bool> archivados; // la lista muestra solo a los archivados
+    // El paciente abierto, o el que se está dando de alta (sin `uid`).
+    in property <string> paciente;
+    in property <string> nombre;
+    in property <string> alta;
+    in property <bool> archivado;
+    in property <Ficha> ficha; // lo guardado
+    in-out property <Ficha> borrador; // lo que se está escribiendo
+    in property <bool> descartar; // se quiso salir con cambios: falta confirmar
+    in property <[Fila]> parecidos;
+    // En cada uno: con quién más, desde cuándo y cuántas notas.
+    in property <[Fila]> expedientes;
+    in property <bool> tiene-individual;
+    // Para abrir un expediente de pareja o familia.
+    in property <[Fila]> elegidos;
+    in property <[Fila]> candidatos;
+    // El expediente abierto.
+    in property <string> de-quien;
+    in property <Pestana> pestana;
+    in property <[string]> versiones; // número y fecha, de la más nueva a la más vieja
+    in-out property <int> version; // un lugar en esa lista
+    in property <string> leido;
+    in-out property <bool> editando;
+    in-out property <string> texto;
+    in property <[Fila]> agregados;
+    in property <[Fila]> hallados;
+    in-out property <int> catalogo; // 0, CIE-11; 1, CIE-10
+    in property <int> claves; // cuántas tiene ese catálogo
+    in-out property <VistaNotas> vista-notas;
+    in property <[Fila]> notas; // `numero`: su firma, un lugar en `Textos.firma`, + 4 × anexos
+    in property <string> alerta-de; // los campos con alerta de la última firmada
+    in-out property <Confirmar> confirmar;
+    in property <string> nota-titulo; // el nombre de su plantilla
+    // La que se está escribiendo.
+    in property <[Fila]> campos;
+    in property <int> campo; // el que está a la vista
+    in property <Pregunta> pregunta;
+    in-out property <string> respuesta;
+    in property <[string]> opciones;
+    in-out property <int> opcion;
+    in property <bool> malo; // la respuesta no es una fecha o un número de ese campo
+    in property <bool> con-alerta;
+    in property <string> guardado-a; // hora
+    // La que solo se lee.
+    in property <int> nota-estado;
+    in property <string> nota-fecha;
+    in property <bool> nota-abre;
+    in-out property <bool> anexando;
+    in-out property <string> anexo;
+    in property <int> adjuntos-nota; // cuántos lleva la que está abierta
+    in property <int> adjuntos-anexo; // y el anexo que se está escribiendo
+    // Los del expediente o los de la nota abierta. `numero`: de qué son, un lugar en `Textos.lugar`, + 4 si está
+    // archivado, + 8 si se puede archivar o quitar.
+    in property <[Fila]> adjuntos;
+    in property <Fila> adjunto; // el que está a la vista; sin `uid`, la lista
+    in property <bool> puede-adjuntar;
+    // `numero`: su estado, un lugar en `Textos.tarea`; + 4 si no abre. `alerta`: ya se venció.
+    in property <[Fila]> tareas;
+    in property <Fila> tarea; // la que está a la vista; sin `uid`, la lista
+    in-out property <string> tarea-nueva;
+    in-out property <string> tarea-fecha;
+    // Las plantillas. `numero` en la lista: propia + 2 × por defecto + 4 × archivada.
+    in property <VistaPlantillas> vista-plantillas;
+    in property <[Fila]> plantillas;
+    in-out property <string> plantilla-nombre;
+    in-out property <string> plantilla-descripcion;
+    in property <int> plantilla-version;
+    in property <bool> plantilla-propia;
+    in property <bool> plantilla-archivada;
+    in property <bool> plantilla-defecto;
+    in-out property <bool> plantilla-tocada; // tiene cambios sin guardar
+    in property <[Fila]> plantilla-campos;
+    in property <int> plantilla-campo;
+    in-out property <CampoPlantilla> molde;
+    in property <[string]> alertas;
+    // Lo que dice el campo a la vista, o la nota que se lee, si el editor no lo puede mostrar.
     in-out property <string> nota;
     in property <bool> con-formato: true;
+    in property <bool> solo-lectura;
     // Editor: lo que acomoda Rust…
     in-out property <string> escrito;
     in property <[Tramo]> tramos;
@@ -87,6 +181,28 @@ export global Acciones {
     callback ejemplo();
     callback buscar(string);
     callback paciente(string);
+    callback nuevo-paciente();
+    callback editar-paciente();
+    callback guardar-paciente(bool); // `true`: aunque se parezca a alguien
+    callback corregir-paciente();
+    callback seguir-escribiendo();
+    callback descartar();
+    callback archivar(bool);
+    callback bloquear-paciente(string);
+    callback familia();
+    callback candidatos(string);
+    callback elegir(string); // agrega o quita a alguien del expediente de familia
+    callback abrir-expediente(bool); // `true`: con los elegidos
+    callback expediente(string);
+    callback pestana(Pestana);
+    callback version(int);
+    callback editar-seccion();
+    callback cancelar-seccion();
+    callback guardar-seccion();
+    callback buscar-cie(string);
+    callback agregar(string);
+    callback quitar(string);
+    callback importar-cie();
     callback ir(Pantalla);
     callback editado();
     callback reposo();
@@ -97,5 +213,39 @@ export global Acciones {
     callback punto(float, float, bool, bool);
     callback redibujar();
     callback pdf();
+    callback nueva-nota();
+    callback abrir-nota(string);
+    callback elegir-campo(int);
+    callback responder(string);
+    callback elegir-opcion(int);
+    callback pedir-firma();
+    callback firmar();
+    callback descartar-nota();
+    callback pedir-plantilla(bool); // `true`: aunque se borre lo escrito
+    callback cambiar-plantilla(string);
+    callback agregar-anexo();
+    callback cancelar-anexo();
+    callback ver-adjuntos();
+    callback cerrar-adjuntos();
+    callback elegir-adjunto(string); // vacío: de vuelta a la lista
+    callback elegir-archivo();
+    callback guardar-copia();
+    callback quitar-adjunto();
+    callback elegir-tarea(string); // vacío: de vuelta a la lista
+    callback agregar-tarea();
+    callback cambiar-tarea(int);
+    callback abrir-plantilla(string);
+    callback nueva-plantilla();
+    callback editar-plantilla(bool); // `true`: una copia
+    callback guardar-plantilla();
+    callback archivar-plantilla(bool);
+    callback plantilla-por-defecto();
+    callback tocar-plantilla();
+    callback elegir-molde(int);
+    callback agregar-molde();
+    callback quitar-molde();
+    callback mover-molde(int);
+    callback tipo-molde();
+    callback opciones-molde();
     callback semana(int);
 }
