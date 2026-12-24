@@ -6,10 +6,11 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64 = "0.22"
 libsodium-sys-stable = "1.25"
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] } # un número no cambia al reescribirse
 unicode-normalization = "0.1"
 pulldown-cmark = { version = "0.13", default-features = false }
 typst = "0.15"
@@ -19,7 +20,6 @@ zeroize = "1"
 jiff = "0.2"
 
 [dev-dependencies]
-base64 = "0.22"
 tempfile = "3"
 
 [lints]

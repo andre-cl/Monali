@@ -6,13 +6,15 @@ use std::ptr::{null, null_mut};
 use std::sync::Once;
 
 use libsodium_sys as c;
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 pub const LLAVE: usize = 32;
 pub const NONCE: usize = 24;
 pub const ETIQUETA: usize = 16;
 pub const SELLO: usize = 48;
 pub const SAL: usize = 16;
+pub const CABECERA_FLUJO: usize = 24;
+pub const ETIQUETA_FLUJO: usize = 17;
 pub const FIRMA: usize = 64;
 
 pub type Llave = [u8; LLAVE];
@@ -203,9 +205,117 @@ pub fn abrir_sello(publica: &Llave, privada: &Llave, cifrado: &[u8]) -> Option<V
     (ok == 0).then_some(out)
 }
 
+/// Un flujo secretstream (XChaCha20-Poly1305): trozos en orden, y el último marcado.
+pub struct Flujo(c::crypto_secretstream_xchacha20poly1305_state);
+
+impl Drop for Flujo {
+    fn drop(&mut self) {
+        self.0.k.zeroize();
+        self.0.nonce.zeroize();
+    }
+}
+
+impl Flujo {
+    fn vacio() -> Self {
+        iniciar();
+        Self(c::crypto_secretstream_xchacha20poly1305_state { k: [0; 32], nonce: [0; 12], _pad: [0; 8] })
+    }
+
+    /// Para cifrar: devuelve también la cabecera, que se guarda en claro.
+    pub fn cifrar(llave: &Llave) -> (Self, [u8; CABECERA_FLUJO]) {
+        let (mut flujo, mut cabecera) = (Self::vacio(), [0u8; CABECERA_FLUJO]);
+        // SAFETY: el estado es el de libsodium; cabecera y llave miden lo que pide.
+        let ok = unsafe {
+            c::crypto_secretstream_xchacha20poly1305_init_push(
+                &mut flujo.0,
+                cabecera.as_mut_ptr(),
+                llave.as_ptr(),
+            )
+        };
+        assert_eq!(ok, 0, "empezar un flujo no falla");
+        (flujo, cabecera)
+    }
+
+    pub fn abrir(llave: &Llave, cabecera: &[u8; CABECERA_FLUJO]) -> Self {
+        let mut flujo = Self::vacio();
+        // SAFETY: el estado es el de libsodium; cabecera y llave miden lo que pide.
+        let ok = unsafe {
+            c::crypto_secretstream_xchacha20poly1305_init_pull(
+                &mut flujo.0,
+                cabecera.as_ptr(),
+                llave.as_ptr(),
+            )
+        };
+        assert_eq!(ok, 0, "empezar un flujo no falla");
+        flujo
+    }
+
+    pub fn empujar(&mut self, claro: &[u8], aad: &[u8], fin: bool) -> Vec<u8> {
+        let mut out = vec![0u8; claro.len() + ETIQUETA_FLUJO];
+        // SAFETY: las etiquetas son constantes de libsodium; out tiene lugar para el texto y la etiqueta.
+        let ok = unsafe {
+            let marca = if fin {
+                c::crypto_secretstream_xchacha20poly1305_tag_final()
+            } else {
+                c::crypto_secretstream_xchacha20poly1305_tag_message()
+            };
+            c::crypto_secretstream_xchacha20poly1305_push(
+                &mut self.0,
+                out.as_mut_ptr(),
+                null_mut(),
+                claro.as_ptr(),
+                claro.len() as u64,
+                aad.as_ptr(),
+                aad.len() as u64,
+                marca,
+            )
+        };
+        assert_eq!(ok, 0, "cifrar un trozo no falla");
+        out
+    }
+
+    /// El trozo en claro y si es el último. `None` si no es el que sigue o lo cambiaron.
+    pub fn jalar(&mut self, cifrado: &[u8], aad: &[u8]) -> Option<(Zeroizing<Vec<u8>>, bool)> {
+        let mut out = Zeroizing::new(vec![0u8; cifrado.len().checked_sub(ETIQUETA_FLUJO)?]);
+        let mut marca = 0u8;
+        // SAFETY: out mide lo que el trozo menos la etiqueta; los demás largos salen de sus slices.
+        let (ok, fin) = unsafe {
+            let ok = c::crypto_secretstream_xchacha20poly1305_pull(
+                &mut self.0,
+                out.as_mut_ptr(),
+                null_mut(),
+                &mut marca,
+                cifrado.as_ptr(),
+                cifrado.len() as u64,
+                aad.as_ptr(),
+                aad.len() as u64,
+            );
+            (ok, c::crypto_secretstream_xchacha20poly1305_tag_final())
+        };
+        (ok == 0).then_some((out, marca == fin))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn el_flujo_va_en_orden_y_dice_cual_trozo_es_el_ultimo() {
+        let llave = azar();
+        let (mut cifra, cabecera) = Flujo::cifrar(&llave);
+        let (uno, dos) = (cifra.empujar(b"uno", b"ad", false), cifra.empujar(b"", b"ad", true));
+        assert_eq!((uno.len(), dos.len()), (3 + ETIQUETA_FLUJO, ETIQUETA_FLUJO));
+
+        let mut abre = Flujo::abrir(&llave, &cabecera);
+        assert!(abre.jalar(&dos, b"ad").is_none(), "fuera de orden");
+        assert!(abre.jalar(&uno, b"otro").is_none(), "otros datos asociados");
+        assert!(abre.jalar(&uno[..ETIQUETA_FLUJO - 1], b"ad").is_none(), "más corto que la etiqueta");
+        let (claro, fin) = abre.jalar(&uno, b"ad").unwrap();
+        assert_eq!((claro.as_slice(), fin), (&b"uno"[..], false));
+        let (claro, fin) = abre.jalar(&dos, b"ad").unwrap();
+        assert_eq!((claro.as_slice(), fin), (&b""[..], true));
+    }
 
     #[test]
     fn la_firma_solo_vale_para_su_mensaje_y_su_publica() {
