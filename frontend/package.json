@@ -44,7 +44,7 @@
     "@playwright/test": "^1.65.2",
     "@testing-library/react": "^16.3.3",
     "@types/markdown-it": "^14.2.0",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
