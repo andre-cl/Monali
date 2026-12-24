@@ -2,7 +2,8 @@
 //!
 //! Cada evento lleva un HMAC que cubre al anterior, con una llave derivada de la bóveda: quien solo
 //! tiene el archivo no puede rehacer la cadena. El último evento se apunta además en el archivo
-//! `ancla`: sin eso, borrar los del final no se notaría.
+//! `ancla`: sin eso, borrar los del final no se notaría. Y en un testigo fuera de la carpeta: sin eso, no
+//! se notaría que alguien regresó la base y el ancla a una copia vieja (`testigo.rs`).
 
 use std::path::{Path, PathBuf};
 
@@ -11,6 +12,7 @@ use zeroize::Zeroizing;
 
 use crate::llaves::{hex, subllave};
 use crate::sodio::{self, Llave};
+use crate::testigo::Testigo;
 use crate::{Resultado, disco};
 
 /// Lo que queda registrado. Los códigos son los de Monali donde la acción es la misma.
@@ -32,6 +34,8 @@ pub enum Accion {
     Verificar,
     /// El ancla no cuadraba con la base: faltan eventos, o la base es una copia vieja.
     Cortada,
+    /// El testigo de fuera de la carpeta no estaba o no era nuestro: con él no se pudo comparar.
+    SinTestigo,
     PacienteAlta,
     PacienteEditar,
     PacienteVer,
@@ -43,7 +47,7 @@ pub enum Accion {
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 23] = [
+const ACCIONES: [(Accion, &str, bool); 24] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -59,6 +63,7 @@ const ACCIONES: [(Accion, &str, bool); 23] = [
     (Accion::VerBitacora, "bitacora.ver", false),
     (Accion::Verificar, "bitacora.verificar", false),
     (Accion::Cortada, "bitacora.cortada", false),
+    (Accion::SinTestigo, "bitacora.sin_testigo", false),
     (Accion::PacienteAlta, "pacientes.alta", true),
     (Accion::PacienteEditar, "pacientes.editar", true),
     (Accion::PacienteVer, "pacientes.ver", false),
@@ -107,9 +112,25 @@ pub enum Estado {
     Integra(i64),
     /// Este evento se cambió, o antes de él se borró o se movió otro.
     Alterada(i64),
-    /// Este evento avisa que, cuando se escribió, la base ya no traía el último que señalaba el ancla.
+    /// Este evento avisa que, cuando se escribió, la base ya no traía el que señalaba el ancla o el testigo.
     Cortada(i64),
+    /// La cadena está completa, con tantos eventos, pero no se pudo comparar con el testigo: no se sabe si
+    /// alguien regresó toda la carpeta a una copia vieja.
+    SinTestigo(i64),
 }
+
+/// Lo que dice un renglón firmado de la base que se tiene.
+pub(crate) enum Senal {
+    /// Su evento está, y es el mismo.
+    Buena,
+    /// Es nuestro, pero su evento falta o es otro.
+    Falta(i64),
+    /// No lo firmó esta bóveda.
+    Ajena,
+}
+
+const ANCLA: &str = "ancla";
+const TESTIGO: &str = "testigo";
 
 pub(crate) struct Bitacora {
     llave: Zeroizing<Llave>,
@@ -171,16 +192,38 @@ impl Bitacora {
         Ok(())
     }
 
-    /// `evento hash hmac`. El HMAC evita que quien borró eventos escriba un ancla a su medida.
-    fn renglon(&self, id: i64, hash: &[u8]) -> String {
-        let texto = format!("{id} {}", hex(hash));
-        let hmac = sodio::hmac_sha256(&self.llave, format!("ancla {texto}").as_bytes());
+    /// `evento hash hmac`. El HMAC evita que quien borró eventos escriba un ancla a su medida. `para`: el
+    /// ancla, que cualquiera puede copiar, no sirve como testigo.
+    fn renglon(&self, para: &str, id: i64, hash: &str) -> String {
+        let texto = format!("{id} {hash}");
+        let hmac = sodio::hmac_sha256(&self.llave, format!("{para} {texto}").as_bytes());
         format!("{texto} {}\n", hex(&hmac))
     }
 
     pub(crate) fn anclar(&self, con: &Connection) -> Resultado<()> {
         let (id, hash) = ultimo(con)?;
-        disco::escribir(&self.ancla, self.renglon(id, &hash).as_bytes())
+        disco::escribir(&self.ancla, self.renglon(ANCLA, id, &hex(&hash)).as_bytes())
+    }
+
+    /// Cómo se llama el apunte de esta cuenta en el testigo: siempre igual, y no dice de quién es.
+    pub(crate) fn nombre_testigo(&self) -> String {
+        hex(&sodio::hmac_sha256(&self.llave, TESTIGO.as_bytes())[..16])
+    }
+
+    /// Guarda el último evento en el testigo. `true` si pudo.
+    pub(crate) fn renovar(&self, con: &Connection, testigo: &dyn Testigo) -> Resultado<bool> {
+        let (id, hash) = ultimo(con)?;
+        Ok(testigo.escribir(&self.nombre_testigo(), &self.renglon(TESTIGO, id, &hex(&hash))))
+    }
+
+    pub(crate) fn comparar(&self, con: &Connection, testigo: &str) -> Resultado<Senal> {
+        let mut partes = testigo.split(' ');
+        let (id, hash) = (partes.next().and_then(|id| id.parse().ok()), partes.next());
+        let (Some(id), Some(hash)) = (id, hash) else { return Ok(Senal::Ajena) };
+        if self.renglon(TESTIGO, id, hash) != testigo {
+            return Ok(Senal::Ajena);
+        }
+        Ok(if hash_de(con, id)?.is_some_and(|h| hex(&h) == hash) { Senal::Buena } else { Senal::Falta(id) })
     }
 
     /// El evento que señala el ancla, si ya no está en la base (0 si no hay ancla o no es nuestra). Un
@@ -188,10 +231,8 @@ impl Bitacora {
     fn falta(&self, con: &Connection) -> Resultado<Option<i64>> {
         let ancla = std::fs::read_to_string(&self.ancla).unwrap_or_default();
         let id = ancla.split(' ').next().and_then(|id| id.parse::<i64>().ok()).unwrap_or(0);
-        let hash: Option<Vec<u8>> =
-            con.query_row("SELECT hash FROM evento WHERE id = ?", [id], |f| f.get(0)).optional()?;
-        Ok(match hash {
-            Some(hash) if self.renglon(id, &hash) == ancla => None,
+        Ok(match hash_de(con, id)? {
+            Some(hash) if self.renglon(ANCLA, id, &hex(&hash)) == ancla => None,
             _ => Some(id),
         })
     }
@@ -213,6 +254,10 @@ impl Bitacora {
         }
         Ok(cortada.map_or(Estado::Integra(total), Estado::Cortada))
     }
+}
+
+fn hash_de(con: &Connection, id: i64) -> Resultado<Option<Vec<u8>>> {
+    Ok(con.query_row("SELECT hash FROM evento WHERE id = ?", [id], |f| f.get(0)).optional()?)
 }
 
 fn ultimo(con: &Connection) -> Resultado<(i64, Vec<u8>)> {

@@ -1,7 +1,7 @@
 //! Lo que comparten las pruebas: los vectores de `spec/`, sus formatos y una bóveda sintética.
 
-use std::cell::RefCell;
-use std::path::Path;
+use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
 
 use base64::prelude::*;
 use serde_json::Value;
@@ -11,6 +11,7 @@ use crate::base::{Boveda, Cita, Entrada, Paciente};
 use crate::esquema::MIGRACIONES;
 use crate::llaves::{self, Costo};
 use crate::perfil::Perfil;
+use crate::testigo::{Apunte, Testigo};
 
 pub const CLAVE: &str = "girasol tranvía cuaderno lluvia 41";
 pub const OTRA: &str = "77 pingüinos leen bajo un alero";
@@ -65,7 +66,7 @@ pub fn paciente() -> Paciente {
 }
 
 pub fn crear(dir: &Path) -> Resultado<Boveda> {
-    Boveda::crear_con(dir, CLAVE, &KIT, &perfil(), BARATO, MIGRACIONES)
+    Boveda::crear_con(dir, CLAVE, &KIT, &perfil(), &mudo(), BARATO, MIGRACIONES)
 }
 
 /// Una bóveda con un paciente, su nota y una cita.
@@ -75,6 +76,62 @@ pub fn llena(dir: &Path) -> (Boveda, Paciente) {
     b.guardar_nota(&p.uid, NOTA).unwrap();
     b.agendar(&Cita { paciente: p.uid.clone(), inicio: INICIO, fin: INICIO + 3000 }).unwrap();
     (b, p)
+}
+
+/// Un llavero de mentira en una carpeta: ninguna prueba toca el de este equipo.
+pub struct Llavero {
+    dir: PathBuf,
+    pub lee: Cell<bool>,
+    pub escribe: Cell<bool>,
+}
+
+impl Llavero {
+    pub fn en(raiz: &Path) -> Self {
+        Self { dir: raiz.join("llavero"), lee: Cell::new(true), escribe: Cell::new(true) }
+    }
+
+    /// El nombre del único apunte.
+    pub fn nombre(&self) -> Option<String> {
+        let mut apuntes: Vec<_> = std::fs::read_dir(&self.dir).ok()?.collect();
+        assert!(apuntes.len() < 2, "una entrada por cuenta");
+        Some(apuntes.pop()?.unwrap().file_name().into_string().unwrap())
+    }
+
+    pub fn renglon(&self) -> Option<String> {
+        std::fs::read_to_string(self.dir.join(self.nombre()?)).ok()
+    }
+
+    /// Cambia el apunte a mano, o lo borra.
+    pub fn poner(&self, renglon: Option<&str>) {
+        let ruta = self.dir.join(self.nombre().unwrap());
+        match renglon {
+            Some(renglon) => std::fs::write(ruta, renglon).unwrap(),
+            None => std::fs::remove_file(ruta).unwrap(),
+        }
+    }
+}
+
+/// Uno que nunca contesta, para lo que no trata del testigo.
+pub fn mudo() -> Llavero {
+    Llavero { dir: PathBuf::new(), lee: Cell::new(false), escribe: Cell::new(false) }
+}
+
+impl Testigo for Llavero {
+    fn leer(&self, nombre: &str) -> Apunte {
+        match std::fs::read_to_string(self.dir.join(nombre)) {
+            _ if !self.lee.get() => Apunte::NoSeSabe,
+            Ok(renglon) => Apunte::Hay(renglon),
+            Err(_) => Apunte::NoHay,
+        }
+    }
+
+    fn escribir(&self, nombre: &str, renglon: &str) -> bool {
+        if !self.escribe.get() {
+            return false;
+        }
+        std::fs::create_dir_all(&self.dir).unwrap();
+        std::fs::write(self.dir.join(nombre), renglon).is_ok()
+    }
 }
 
 pub fn abre(dir: &Path, clave: &str) -> Resultado<Boveda> {

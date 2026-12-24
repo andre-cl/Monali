@@ -312,11 +312,14 @@ msgstr "Backups"
 msgid "Bitácora"
 msgstr "Audit log"
 
-msgid "Lo que se hace con los expedientes queda aquí, sin nombres ni texto clínico. Verificar detecta si alguien cambió, borró o movió eventos; no detecta que se haya vuelto a una copia vieja de toda la carpeta de datos."
-msgstr "What is done with the records is kept here, without names or clinical text. Verifying detects whether someone changed, deleted or moved events; it does not detect that the whole data folder was replaced with an old copy."
+msgid "Lo que se hace con los expedientes queda aquí, sin nombres ni texto clínico. Verificar detecta si alguien cambió, borró o movió eventos, y si regresó los datos a una copia vieja: lo compara con el último evento que se apuntó en el llavero de esta computadora."
+msgstr "What is done with the records is kept here, without names or clinical text. Verifying detects whether someone changed, deleted or moved events, and whether they put back an old copy of the data: it compares it with the last event noted in this computer's keychain."
 
-msgid "La bitácora está completa: {} eventos."
-msgstr "The audit log is complete: {} events."
+msgid "La bitácora está completa y cuadra con el llavero: {} eventos."
+msgstr "The audit log is complete and matches the keychain: {} events."
+
+msgid "Los {} eventos cuadran entre sí, pero no se pudo comprobar si alguien regresó los datos a una copia vieja: el llavero de esta computadora no contestó o no tenía apuntada esta cuenta."
+msgstr "The {} events match one another, but it was not possible to check whether someone put back an old copy of the data: this computer's keychain did not answer or had nothing noted for this account."
 
 msgid "El evento {} no cuadra con el anterior: alguien lo cambió, o borró o movió otro."
 msgstr "Event {} does not match the previous one: someone changed it, or deleted or moved another."
@@ -545,6 +548,9 @@ msgstr "Audit log verified"
 
 msgid "Aviso: faltaban eventos en la bitácora"
 msgstr "Warning: events were missing from the audit log"
+
+msgid "No había nada en el llavero para comparar la bitácora"
+msgstr "There was nothing in the keychain to compare the audit log with"
 
 msgid "Paciente nuevo"
 msgstr "New patient"

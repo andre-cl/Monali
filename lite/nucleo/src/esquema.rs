@@ -115,7 +115,7 @@ mod tests {
     use super::*;
     use crate::base::{Boveda, Entrada};
     use crate::pruebas::{
-        BARATO, CLAVE, INICIO, KIT, NOTA, abre, archivos, crear, llena, nada_legible, perfil,
+        BARATO, CLAVE, INICIO, KIT, NOTA, abre, archivos, crear, llena, mudo, nada_legible, perfil,
     };
 
     fn muestra(version: usize) -> PathBuf {
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn una_ruta_que_sqlite_no_entiende_es_un_error() {
         let dir = tempfile::tempdir().unwrap();
-        let b = Boveda::crear_con(dir.path(), CLAVE, &KIT, &perfil(), BARATO, MIGRACIONES).unwrap();
+        let b = Boveda::crear_con(dir.path(), CLAVE, &KIT, &perfil(), &mudo(), BARATO, MIGRACIONES).unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::ffi::OsStrExt;

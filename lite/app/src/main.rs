@@ -3,6 +3,7 @@
 
 mod cuenta;
 mod lienzo;
+mod llavero;
 #[cfg(test)]
 mod pruebas;
 mod suspension;
@@ -18,6 +19,7 @@ use monali_nucleo::base::{self, Boveda, Paciente, simple};
 use monali_nucleo::bitacora::Accion;
 use monali_nucleo::editor::{CURSIVA, Editor, NEGRITA, SALTO, Tipo};
 use monali_nucleo::perfil::Perfil as MiPerfil;
+use monali_nucleo::testigo::Testigo;
 use monali_nucleo::{Error, Resultado, agenda, ejemplo, markdown, pdf};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use zeroize::Zeroizing;
@@ -46,6 +48,8 @@ impl Sesion {
 struct App {
     ventana: slint::Weak<Ventana>,
     dir: PathBuf,
+    /// Dónde se apunta, fuera de `dir`, el último evento de la bitácora.
+    testigo: Box<dyn Testigo>,
     sesion: RefCell<Option<Sesion>>,
     lienzo: RefCell<Lienzo>,
     /// Último clic en el editor: cuándo, dónde y cuántos seguidos.
@@ -86,6 +90,7 @@ impl App {
         let abierta = resultado.and_then(|boveda| {
             let pacientes = boveda.pacientes()?;
             let zona = boveda.perfil()?.zona();
+            boveda.atestiguar(&*self.testigo);
             Ok(Sesion {
                 boveda,
                 pacientes,
@@ -396,7 +401,7 @@ fn dibujar(datos: &Datos, e: &Editor, l: &mut Lienzo) {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = base::carpeta().ok_or("no se encontró la carpeta de datos")?;
-    let (ventana, app) = montar(dir)?;
+    let (ventana, app) = montar(dir, Box::new(llavero::Llavero::nuevo()))?;
     suspension::vigilar(ventana.as_weak());
     ventana.run()?;
     app.despedirse(); // con la ventana ya cerrada: un disco lento no la deja trabada
@@ -404,11 +409,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// La ventana con todas sus acciones conectadas.
-fn montar(dir: PathBuf) -> Result<(Ventana, Rc<App>), slint::PlatformError> {
+fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>), slint::PlatformError> {
     let ventana = Ventana::new()?;
     let app = Rc::new(App {
         ventana: ventana.as_weak(),
         dir,
+        testigo,
         sesion: RefCell::default(),
         lienzo: Lienzo::nuevo().into(),
         clics: (Instant::now(), 0.0, 0.0, 0).into(),
@@ -521,14 +527,14 @@ fn montar(dir: PathBuf) -> Result<(Ventana, Rc<App>), slint::PlatformError> {
 mod tests {
     use slint::Model;
 
-    use super::pruebas::{CLAVE, clic};
+    use super::pruebas::{CLAVE, Mentira, clic};
     use super::*;
 
     #[test]
     fn de_crear_la_cuenta_al_pdf() {
         i_slint_backend_testing::init_no_event_loop();
         let dir = std::env::temp_dir().join(format!("monali-lite-{}", std::process::id()));
-        let (v, app) = montar(dir.clone()).unwrap();
+        let (v, app) = montar(dir.clone(), Box::new(Mentira::default())).unwrap();
         slint::select_bundled_translation("").unwrap(); // español, sin importar el idioma del equipo
         let (datos, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
 

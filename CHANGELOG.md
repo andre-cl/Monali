@@ -24,7 +24,10 @@ avisos, IA opcional y respaldos cifrados.
   - Respaldos cifrados en la carpeta que se elija, a mano y solos al cerrar. Se comprueban después de
     escribirse, se conservan los últimos y se restauran en una computadora sin datos. Cada respaldo se abre
     con la contraseña o la llave que había al hacerlo.
-  - Bitácora encadenada, sin nombres ni texto clínico, que se consulta, se filtra y se verifica.
+  - Bitácora encadenada, sin nombres ni texto clínico, que se consulta, se filtra y se verifica. Detecta
+    también si alguien regresó todos los datos a una copia vieja: apunta el último evento en el llavero del
+    sistema, sin secretos ni nada que diga de quién es. Si el llavero no está o no contesta, se trabaja igual
+    y Verificar dice que esa parte no se pudo comprobar.
   - Se bloquea sola a los 5 minutos sin usarla (se puede cambiar) y al suspender la computadora, y antes
     guarda lo escrito. En Linux bloquea antes de suspender; en Windows y macOS, al volver.
   - Perfil con nombre, cédula, consultorio y zona horaria, que salen en los PDF y la agenda.

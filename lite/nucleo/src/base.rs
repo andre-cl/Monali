@@ -4,6 +4,7 @@
 //! La contraseña y la llave de recuperación envuelven, cada una, la llave de la bóveda. Esa envuelve la
 //! privada de la persona y las llaves de los expedientes, y cada expediente cifra lo suyo.
 
+use std::cell::Cell;
 use std::fs::{self, File, TryLockError};
 use std::path::{Path, PathBuf};
 
@@ -21,6 +22,7 @@ use crate::llaves::{self, COSTO, Costo, Uid};
 use crate::paquete::{MEM, OPS};
 use crate::perfil::{Ajustes, Perfil};
 use crate::sodio::{Llave, SAL};
+use crate::testigo::{Cotejo, Testigo};
 use crate::{Error, Resultado, clave, sobre};
 
 const ARCHIVO: &str = "expedientes.sqlite3";
@@ -138,7 +140,8 @@ pub struct Boveda {
     pub(crate) con: Connection,
     pub(crate) dir: PathBuf,
     pub(crate) llave: Zeroizing<Llave>,
-    bitacora: Bitacora,
+    pub(crate) bitacora: Bitacora,
+    pub(crate) cotejo: Cell<Cotejo>,
     _candado: File,
 }
 
@@ -203,15 +206,21 @@ fn limpiar(dir: &Path) -> Resultado<()> {
     Ok(())
 }
 
-/// Pone en su lugar una base completa que se armó aparte, con el ancla de su último evento.
-pub(crate) fn instalar(dir: &Path, armada: &Path, boveda: &Llave) -> Resultado<()> {
+/// Pone en su lugar una base completa que se armó aparte, con el ancla de su último evento. El testigo se
+/// renueva antes que la base: si un apagón lo corta, el que haya sigue señalando un evento que está. Dice si
+/// el testigo quedó renovado.
+pub(crate) fn instalar(dir: &Path, armada: &Path, boveda: &Llave, testigo: &dyn Testigo) -> Resultado<bool> {
     let con = Connection::open(armada)?;
-    Bitacora::nueva(boveda, dir).anclar(&con)?;
+    let bitacora = Bitacora::nueva(boveda, dir);
+    bitacora.anclar(&con)?;
+    let renovado = bitacora.renovar(&con, testigo)?;
+    paso("instalar: testigo renovado")?;
     con.close().map_err(|(_, e)| e)?;
     asegurar(armada)?;
     paso("instalar: base armada")?;
     mover(armada, &dir.join(ARCHIVO))?;
-    paso("instalar: base en su lugar")
+    paso("instalar: base en su lugar")?;
+    Ok(renovado)
 }
 
 fn conectar(ruta: &Path) -> Resultado<Connection> {
@@ -227,8 +236,14 @@ fn conectar(ruta: &Path) -> Resultado<Connection> {
 
 impl Boveda {
     /// `kit`: la llave de recuperación, que la persona ya guardó.
-    pub fn crear(dir: &Path, clave: &str, kit: &Llave, perfil: &Perfil) -> Resultado<Self> {
-        Self::crear_con(dir, clave, kit, perfil, COSTO, MIGRACIONES)
+    pub fn crear(
+        dir: &Path,
+        clave: &str,
+        kit: &Llave,
+        perfil: &Perfil,
+        testigo: &dyn Testigo,
+    ) -> Resultado<Self> {
+        Self::crear_con(dir, clave, kit, perfil, testigo, COSTO, MIGRACIONES)
     }
 
     pub(crate) fn crear_con(
@@ -236,6 +251,7 @@ impl Boveda {
         clave: &str,
         kit: &Llave,
         perfil: &Perfil,
+        testigo: &dyn Testigo,
         costo: Costo,
         migraciones: &[Migracion],
     ) -> Resultado<Self> {
@@ -269,7 +285,7 @@ impl Boveda {
         tx.commit()?;
         let Self { con, llave, _candado: candado, .. } = boveda;
         con.close().map_err(|(_, e)| e)?;
-        instalar(dir, &nueva, &llave)?;
+        instalar(dir, &nueva, &llave, testigo)?;
         Ok(Self::con(conectar(&dir.join(ARCHIVO))?, dir, llave, candado))
     }
 
@@ -307,7 +323,8 @@ impl Boveda {
     }
 
     fn con(con: Connection, dir: &Path, llave: Zeroizing<Llave>, candado: File) -> Self {
-        Self { con, dir: dir.into(), bitacora: Bitacora::nueva(&llave, dir), llave, _candado: candado }
+        let bitacora = Bitacora::nueva(&llave, dir);
+        Self { con, dir: dir.into(), bitacora, cotejo: Cell::default(), llave, _candado: candado }
     }
 
     /// Quien lo pide puede abrir la bóveda.
@@ -553,7 +570,12 @@ impl Boveda {
     pub fn verificar_bitacora(&self) -> Resultado<Estado> {
         // Registrarlo revisa también el ancla.
         self.registrar(Accion::Verificar, "", &[])?;
-        self.bitacora.verificar(&self.con)
+        Ok(match self.bitacora.verificar(&self.con)? {
+            Estado::Integra(n) if matches!(self.cotejo.get(), Cotejo::NoSeSabe | Cotejo::Perdido) => {
+                Estado::SinTestigo(n)
+            }
+            estado => estado,
+        })
     }
 
     /// Todo o nada. Dentro de otro `juntos` se suma a su transacción.
@@ -585,7 +607,7 @@ pub fn simple(texto: &str) -> String {
 mod tests {
     use super::*;
     use crate::pruebas::{
-        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, contiene, crear, llena, nada_legible,
+        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, contiene, crear, llena, mudo, nada_legible,
         paciente, perfil,
     };
 
@@ -628,11 +650,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         assert_eq!(codigo(abre(dir.path(), CLAVE)), "sin_cuenta");
         assert!(!existe(dir.path()));
-        let con = |clave: &str| Boveda::crear_con(dir.path(), clave, &KIT, &perfil(), BARATO, MIGRACIONES);
+        let con =
+            |clave: &str| Boveda::crear_con(dir.path(), clave, &KIT, &perfil(), &mudo(), BARATO, MIGRACIONES);
         assert_eq!(codigo(con("corta")), "clave_corta");
         assert_eq!(codigo(con("Mariana Sintética 7654321")), "clave_debil", "son datos del perfil");
         let sin_nombre = Perfil { nombre: " ".into(), ..perfil() };
-        assert_eq!(codigo(Boveda::crear(dir.path(), CLAVE, &KIT, &sin_nombre)), "nombre");
+        assert_eq!(codigo(Boveda::crear(dir.path(), CLAVE, &KIT, &sin_nombre, &mudo())), "nombre");
         assert!(archivos(dir.path()).is_empty(), "nada escrito");
         drop(crear(dir.path()).unwrap());
         assert_eq!(codigo(abre(dir.path(), OTRA)), "autenticacion");
@@ -644,7 +667,7 @@ mod tests {
     #[test]
     fn la_cuenta_nueva_usa_el_costo_de_monali() {
         let dir = tempfile::tempdir().unwrap();
-        let b = Boveda::crear(dir.path(), CLAVE, &KIT, &perfil()).unwrap();
+        let b = Boveda::crear(dir.path(), CLAVE, &KIT, &perfil(), &mudo()).unwrap();
         let costo = || Cuenta::leer(&b.con).map(|c| (c.ops, c.mem)).ok();
         assert_eq!(costo(), Some((3, 64 * 1024 * 1024)));
         b.cambiar(Entrada::Clave(CLAVE), Some(OTRA), None).unwrap();

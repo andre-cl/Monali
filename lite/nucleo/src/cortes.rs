@@ -8,19 +8,19 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use crate::base::{Boveda, Entrada, existe};
-use crate::bitacora::Estado;
+use crate::bitacora::{Accion, Estado};
 use crate::esquema::MIGRACIONES;
 use crate::pruebas::*;
 use crate::{Error, Resultado, esquema, respaldo};
 
 const NUEVO: [u8; 32] = [9; 32];
 
-type Accion = fn(&Path) -> Resultado<()>;
+type Accionar = fn(&Path) -> Resultado<()>;
 
 struct Caso {
     nombre: &'static str,
     preparar: fn(&Path),
-    accion: Accion,
+    accion: Accionar,
     /// Lo que debe cumplir la carpeta después de un corte.
     comprobar: fn(&Path),
 }
@@ -48,15 +48,22 @@ fn usb(dir: &Path) -> PathBuf {
     dir.join("usb")
 }
 
-/// La base abierta está completa y su bitácora también.
+/// Junto a la carpeta de datos, para que cada corte lo copie como estaba.
+fn llavero(datos: &Path) -> Llavero {
+    Llavero::en(datos.parent().unwrap())
+}
+
+/// La base abierta está completa y su bitácora también, y un corte no se confunde con una copia vieja.
 fn sana(b: &Boveda) {
     let p = b.pacientes().unwrap().remove(0);
     assert_eq!(b.nota(&p.uid).unwrap(), NOTA);
+    b.atestiguar(&llavero(&b.dir));
     assert!(matches!(b.verificar_bitacora().unwrap(), Estado::Integra(_)));
 }
 
 fn preparar(dir: &Path) {
-    drop(llena(&datos(dir)));
+    let (b, _) = llena(&datos(dir));
+    b.renovar(&llavero(&b.dir));
     fs::create_dir(usb(dir)).unwrap();
 }
 
@@ -75,7 +82,7 @@ fn abre_con_uno(dir: &Path) {
     assert!(abren[0] != abren[1] && abren[2] != abren[3], "{abren:?}");
 }
 
-const CASOS: [Caso; 8] = [
+const CASOS: [Caso; 10] = [
     Caso {
         nombre: "crear",
         preparar: |_| (),
@@ -99,6 +106,43 @@ const CASOS: [Caso; 8] = [
             b.guardar_nota(&p.uid, NOTA)
         },
         comprobar: |dir| sana(&abre(&datos(dir), CLAVE).unwrap()),
+    },
+    Caso {
+        nombre: "atestiguar",
+        preparar,
+        accion: |dir| {
+            let b = abre(&datos(dir), CLAVE)?;
+            b.atestiguar(&llavero(&b.dir));
+            b.registrar(Accion::VerBitacora, "", &[])?;
+            b.atestiguar(&llavero(&b.dir));
+            Ok(())
+        },
+        comprobar: |dir| sana(&abre(&datos(dir), CLAVE).unwrap()),
+    },
+    Caso {
+        nombre: "atestiguar una carpeta regresada",
+        preparar: |dir| {
+            preparar(dir);
+            copiar(&datos(dir), &dir.join("vieja"));
+            let b = abre(&datos(dir), CLAVE).unwrap();
+            // Entrar otra vez en el mismo milisegundo daría un evento idéntico; este no se repite.
+            b.registrar(Accion::VerBitacora, "", &[]).unwrap();
+            b.atestiguar(&llavero(&b.dir));
+            drop(b);
+            fs::remove_dir_all(datos(dir)).unwrap();
+            fs::rename(dir.join("vieja"), datos(dir)).unwrap();
+        },
+        accion: |dir| {
+            let b = abre(&datos(dir), CLAVE)?;
+            b.atestiguar(&llavero(&b.dir));
+            Ok(())
+        },
+        // El aviso no se pierde: o ya está escrito, o el testigo sigue ahí para la próxima vez.
+        comprobar: |dir| {
+            let b = abre(&datos(dir), CLAVE).unwrap();
+            b.atestiguar(&llavero(&b.dir));
+            assert!(matches!(b.verificar_bitacora().unwrap(), Estado::Cortada(_)));
+        },
     },
     Caso {
         nombre: "migrar",
@@ -141,8 +185,9 @@ const CASOS: [Caso; 8] = [
                 for (nombre, _) in archivos(&usb(dir)) {
                     if nombre.ends_with(respaldo::EXTENSION) {
                         let a = tempfile::tempdir().unwrap();
-                        let ruta = usb(dir).join(nombre);
-                        sana(&respaldo::restaurar(&ruta, a.path(), Entrada::Clave(CLAVE)).unwrap());
+                        let (ruta, a) = (usb(dir).join(nombre), datos(a.path()));
+                        let clave = Entrada::Clave(CLAVE);
+                        sana(&respaldo::restaurar(&ruta, &a, clave, &llavero(&a)).unwrap());
                     }
                 }
                 respaldar(dir).unwrap();
@@ -155,6 +200,9 @@ const CASOS: [Caso; 8] = [
         preparar: |dir| {
             preparar(dir);
             respaldar(dir).unwrap();
+            // El testigo ya va adelante del respaldo.
+            sana(&abre(&datos(dir), CLAVE).unwrap());
+            abre(&datos(dir), CLAVE).unwrap().atestiguar(&llavero(&datos(dir)));
             fs::remove_dir_all(datos(dir)).unwrap();
         },
         accion: restaurar,
@@ -180,7 +228,8 @@ fn respaldar(dir: &Path) -> Resultado<()> {
 
 fn restaurar(dir: &Path) -> Resultado<()> {
     let ruta = usb(dir).join(&archivos(&usb(dir))[0].0);
-    respaldo::restaurar(&ruta, &datos(dir), Entrada::Clave(CLAVE)).map(drop)
+    let datos = datos(dir);
+    respaldo::restaurar(&ruta, &datos, Entrada::Clave(CLAVE), &llavero(&datos)).map(drop)
 }
 
 #[test]
@@ -239,6 +288,7 @@ fn un_corte_en_cada_paso_deja_una_base_que_abre() {
         include_str!("disco.rs"),
         include_str!("esquema.rs"),
         include_str!("respaldo.rs"),
+        include_str!("testigo.rs"),
     ]
     .concat();
     let todos: BTreeSet<_> =

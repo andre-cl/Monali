@@ -2,7 +2,7 @@
 //!
 //! Con `MONALI_CAPTURAS=<carpeta>` deja ahí una imagen de cada pantalla (`.ppm`), con datos inventados.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime};
@@ -10,6 +10,7 @@ use std::time::{Duration, Instant, SystemTime};
 use i_slint_backend_testing::{
     AccessibleRole, ElementHandle, ElementRoot, TestingBackend, TestingBackendOptions,
 };
+use monali_nucleo::testigo::Apunte;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model, SharedString};
 
@@ -128,6 +129,21 @@ fn captura(v: &Ventana, nombre: &str) {
     std::fs::write(Path::new(&carpeta).join(format!("{nombre}.ppm")), ppm).unwrap();
 }
 
+/// Un llavero de mentira: ninguna prueba toca el de este equipo.
+#[derive(Clone, Default)]
+pub struct Mentira(Rc<RefCell<BTreeMap<String, String>>>);
+
+impl Testigo for Mentira {
+    fn leer(&self, nombre: &str) -> Apunte {
+        self.0.borrow().get(nombre).cloned().map_or(Apunte::NoHay, Apunte::Hay)
+    }
+
+    fn escribir(&self, nombre: &str, renglon: &str) -> bool {
+        self.0.borrow_mut().insert(nombre.into(), renglon.into());
+        true
+    }
+}
+
 struct Carpetas(PathBuf);
 
 impl Carpetas {
@@ -146,7 +162,11 @@ impl Carpetas {
 }
 
 fn abrir_ventana(dir: PathBuf) -> (Ventana, Rc<App>) {
-    let (v, app) = montar(dir).unwrap();
+    abrir_con_llavero(dir, &Mentira::default())
+}
+
+fn abrir_con_llavero(dir: PathBuf, llavero: &Mentira) -> (Ventana, Rc<App>) {
+    let (v, app) = montar(dir, Box::new(llavero.clone())).unwrap();
     slint::select_bundled_translation("").unwrap();
     v.window().set_size(LogicalSize::new(1280.0, 820.0));
     v.show().unwrap();
@@ -513,6 +533,78 @@ fn bloqueo_y_respaldos() {
 
     app.sesion.take(); // Windows no borra archivos abiertos
     app2.sesion.take();
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+#[test]
+fn una_carpeta_regresada_se_ve_en_la_bitacora() {
+    plataforma();
+    let c = Carpetas::nuevas("regresada");
+    let llavero = Mentira::default();
+    let (v, app) = abrir_con_llavero(c.de("datos"), &llavero);
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let copiar = |de: &str, a: &str| {
+        let _ = std::fs::remove_dir_all(c.de(a));
+        std::fs::create_dir(c.de(a)).unwrap();
+        for archivo in std::fs::read_dir(c.de(de)).unwrap() {
+            let archivo = archivo.unwrap();
+            std::fs::copy(archivo.path(), c.de(a).join(archivo.file_name())).unwrap();
+        }
+    };
+    let verificar = |pantalla: &str| {
+        acciones.invoke_ir(Pantalla::Bitacora);
+        oprimir(&v, "Verificar");
+        // Otra vez, para que lo que se anotó salga en la lista.
+        let (estado, numero) = (d.get_bitacora_estado(), d.get_bitacora_numero());
+        acciones.invoke_ir(Pantalla::Bitacora);
+        d.set_bitacora_estado(estado.clone());
+        d.set_bitacora_numero(numero);
+        recorrer(&v, pantalla);
+        assert_eq!(d.get_error(), "");
+        estado.to_string()
+    };
+    let hay = |accion: &str| d.get_sucesos().iter().any(|s| s.accion == accion);
+    let apunte = || llavero.0.borrow().values().next().cloned();
+
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    acciones.invoke_ejemplo();
+    assert_eq!(verificar("bitacora-integra"), "integra");
+    assert!(!hay("bitacora.sin_testigo"), "una cuenta nueva no echa de menos nada");
+    // Se renueva al verificar, al bloquear, al respaldar y al cerrar.
+    let cambia = |momento: &str, hacer: &dyn Fn()| {
+        let antes = apunte();
+        hacer();
+        assert!(apunte().is_some() && apunte() != antes, "{momento}");
+    };
+    cambia("verificar", &|| app.verificar());
+    app.con_carpeta(c.de("usb").to_str().unwrap());
+    cambia("respaldar", &|| app.respaldar());
+    cambia("bloquear", &|| acciones.invoke_bloquear());
+    copiar("datos", "vieja");
+    cambia("entrar", &|| app.abrir(CLAVE));
+    acciones.invoke_ir(Pantalla::Bitacora);
+    cambia("cerrar", &|| app.despedirse());
+
+    // Regresaron la carpeta y además borraron lo apuntado: no se acusa a nadie, y se dice.
+    copiar("vieja", "datos");
+    llavero.0.borrow_mut().clear();
+    app.abrir(CLAVE);
+    assert_eq!((d.get_pantalla(), d.get_error().as_str()), (Pantalla::Pacientes, ""));
+    assert_eq!(verificar("bitacora-sin-testigo"), "sin_testigo");
+    assert!(hay("bitacora.sin_testigo") && !hay("bitacora.cortada"));
+    app.despedirse();
+
+    // Solo regresaron la carpeta: se puede entrar, y se dice.
+    copiar("vieja", "datos");
+    app.abrir(CLAVE);
+    assert_eq!((d.get_pantalla(), d.get_error().as_str()), (Pantalla::Pacientes, ""));
+    assert_eq!(verificar("bitacora-cortada"), "cortada");
+    assert!(hay("bitacora.cortada"));
+    d.set_bitacora_estado("alterada".into());
+    recorrer(&v, "bitacora-alterada");
+
+    app.sesion.take(); // Windows no borra archivos abiertos
     std::fs::remove_dir_all(&c.0).unwrap();
 }
 

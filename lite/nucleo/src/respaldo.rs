@@ -18,6 +18,7 @@ use crate::bitacora::{Accion, cambios};
 use crate::disco::{borrar, con_final, mover, paso, solo_mio};
 use crate::esquema::{self, MIGRACIONES};
 use crate::sodio::{CABECERA_FLUJO, ETIQUETA_FLUJO, Flujo, Llave};
+use crate::testigo::Testigo;
 use crate::{Error, Resultado, llaves, sobre};
 
 const MAGIC: &[u8; 16] = b"MONALI-RESPALDO\x01";
@@ -223,7 +224,7 @@ fn depurar(b: &Boveda, carpeta: &Path, nuevo: &Path, conservar: u32) -> i64 {
 }
 
 /// Deja en `dir`, donde no hay datos, la base de un respaldo. Lo comprueba completo antes de escribir.
-pub fn restaurar(archivo: &Path, dir: &Path, con: Entrada<'_>) -> Resultado<Boveda> {
+pub fn restaurar(archivo: &Path, dir: &Path, con: Entrada<'_>, testigo: &dyn Testigo) -> Resultado<Boveda> {
     if base::existe(dir) {
         return Err(Error::YaExiste);
     }
@@ -249,14 +250,14 @@ pub fn restaurar(archivo: &Path, dir: &Path, con: Entrada<'_>) -> Resultado<Bove
         drop(salida);
         paso("restaurar: base escrita")?;
         revisar(&armada, &boveda)?;
-        base::instalar(dir, &armada, &boveda)
+        base::instalar(dir, &armada, &boveda, testigo)
     })();
     if puesta.is_err() {
         borrar(&armada)?;
     }
-    puesta?;
+    let renovado = puesta?;
     let b = Boveda::abrir_con(dir, con, candado, MIGRACIONES)?;
-    b.registrar(Accion::Restaurar, "", &[])?;
+    b.registrar(Accion::Restaurar, "", if renovado { &[] } else { &[("testigo", 0)] })?;
     Ok(b)
 }
 
@@ -320,8 +321,13 @@ mod tests {
     use crate::bitacora::Estado;
     use crate::perfil::Ajustes;
     use crate::pruebas::{
-        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, contiene, crear as nueva, llena, nada_legible,
+        BARATO, CLAVE, INICIO, KIT, NOTA, OTRA, abre, archivos, contiene, crear as nueva, llena, mudo,
+        nada_legible,
     };
+
+    fn restaurar(archivo: &Path, dir: &Path, con: Entrada<'_>) -> Resultado<Boveda> {
+        super::restaurar(archivo, dir, con, &mudo())
+    }
 
     fn codigo<T>(r: Resultado<T>) -> &'static str {
         r.err().map_or("", |e| e.codigo())

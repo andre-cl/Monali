@@ -27,6 +27,7 @@ pub mod recuperacion;
 pub mod respaldo;
 pub mod sobre;
 mod sodio;
+pub mod testigo;
 
 /// Todo lo que puede fallar. La interfaz traduce `codigo()`; aquí no hay textos visibles.
 #[derive(Debug)]

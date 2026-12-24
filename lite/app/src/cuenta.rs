@@ -223,7 +223,7 @@ impl App {
         }
         let hecho = match &t.para {
             Para::Alta { perfil, clave } => {
-                Boveda::crear(&self.dir, clave, &t.kit, perfil).map(|b| (Some(b), ""))
+                Boveda::crear(&self.dir, clave, &t.kit, perfil, &*self.testigo).map(|b| (Some(b), ""))
             }
             Para::Recuperar { usada, clave } => {
                 self.recuperada.take().map_or(Err(Error::SinCuenta), |(b, k)| {
@@ -295,10 +295,9 @@ impl App {
     pub fn restaurar(&self, escrito: &str) {
         let ruta = self.archivo.borrow().clone();
         let restaurada = ruta.ok_or(Error::Respaldo("formato")).and_then(|ruta| {
-            let b = match recuperacion::leer(escrito) {
-                Ok(kit) => respaldo::restaurar(&ruta, &self.dir, Entrada::Kit(&kit)),
-                Err(_) => respaldo::restaurar(&ruta, &self.dir, Entrada::Clave(escrito)),
-            }?;
+            let kit = recuperacion::leer(escrito);
+            let entrada = kit.as_ref().map_or(Entrada::Clave(escrito), |kit| Entrada::Kit(kit));
+            let b = respaldo::restaurar(&ruta, &self.dir, entrada, &*self.testigo)?;
             let bien = matches!(b.verificar_bitacora()?, Estado::Integra(_));
             Ok((b, if bien { "restaurado" } else { "restaurado_alterado" }))
         });
@@ -408,7 +407,9 @@ impl App {
         let bien = self.cambiar("respaldo", |b| {
             let a = b.ajustes()?;
             let carpeta = a.carpeta.ok_or(Error::SinCarpeta)?;
-            respaldo::crear(b, Path::new(&carpeta), a.conservar).map(drop)
+            respaldo::crear(b, Path::new(&carpeta), a.conservar)?;
+            b.atestiguar(&*self.testigo);
+            Ok(())
         });
         self.actividad(); // una carpeta lenta no es una suspensión
         if bien {
@@ -464,10 +465,12 @@ impl App {
 
     pub fn verificar(&self) {
         self.con(|d, s| {
+            s.boveda.atestiguar(&*self.testigo);
             let (estado, numero) = match s.boveda.verificar_bitacora()? {
                 Estado::Integra(n) => ("integra", n),
                 Estado::Alterada(n) => ("alterada", n),
                 Estado::Cortada(n) => ("cortada", n),
+                Estado::SinTestigo(n) => ("sin_testigo", n),
             };
             d.set_bitacora_numero(numero as i32);
             d.set_bitacora_estado(estado.into());
@@ -515,6 +518,7 @@ impl App {
             if !matches!(motivo, Motivo::Suspension) {
                 let _ = respaldo::automatico(&s.boveda, false);
             }
+            s.boveda.atestiguar(&*self.testigo);
             Ok(())
         });
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado
@@ -531,6 +535,7 @@ impl App {
     pub fn despedirse(&self) {
         if let Some(s) = self.sesion.take() {
             let _ = respaldo::automatico(&s.boveda, true);
+            s.boveda.atestiguar(&*self.testigo);
         }
     }
 
