@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Monali Lite
+Comment=Expediente clínico sin conexión para un solo psicoterapeuta
+Comment[en]=Offline clinical records for a single psychotherapist
+Exec=monali-lite
+Icon=monali-lite
+Categories=Science;MedicalSoftware;
+Terminal=false

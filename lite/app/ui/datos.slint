@@ -1,0 +1,59 @@
+// Lo que comparten la interfaz y Rust.
+export struct Fila { uid: string, nombre: string, telefono: string }
+export struct Bloque { dia: int, minuto: int, duracion: int, hora: string, nombre: string, uid: string }
+// Medidas del editor en pixeles lógicos, relativas a la hoja.
+export struct Caja { x: float, y: float, ancho: float, alto: float }
+export struct Tramo { sitio: Caja, texto: string, tamano: float, negrita: bool, cursiva: bool, titulo: bool }
+export enum Pantalla { acceso, pacientes, nota, agenda }
+
+export global Datos {
+    in-out property <Pantalla> pantalla;
+    in property <bool> hay-cuenta;
+    in property <string> error; // código; Textos.error lo traduce
+    in property <[Fila]> pacientes;
+    in property <int> total;
+    in property <Fila> paciente;
+    in-out property <string> nota;
+    in property <bool> con-formato: true;
+    // Editor: lo que acomoda Rust…
+    in-out property <string> escrito;
+    in property <[Tramo]> tramos;
+    in property <[Caja]> seleccion;
+    in property <Caja> cursor;
+    in property <float> alto;
+    in property <int> ancla;
+    in property <int> foco;
+    in property <bool> negritas;
+    in property <bool> cursiva;
+    in property <bool> titulo;
+    in property <bool> lista;
+    in property <bool> numerada;
+    // …y el espacio que tiene para hacerlo.
+    in-out property <float> ancho: 600;
+    in-out property <float> arriba;
+    in-out property <float> visible: 600;
+    in property <bool> guardado: true;
+    in property <[Bloque]> citas;
+    in property <[string]> dias;
+}
+
+export global Acciones {
+    callback crear(string, string);
+    callback abrir(string);
+    callback bloquear();
+    callback idioma(string);
+    callback ejemplo();
+    callback buscar(string);
+    callback paciente(string);
+    callback ir(Pantalla);
+    callback editado();
+    callback reposo();
+    callback escrito(string, int);
+    callback movido(string, int, int);
+    callback tecla(string, bool, bool) -> bool;
+    callback formato(string);
+    callback punto(float, float, bool, bool);
+    callback redibujar();
+    callback pdf();
+    callback semana(int);
+}

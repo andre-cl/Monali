@@ -1,0 +1,54 @@
+# Monali Lite: pruebas e instaladores de los tres sistemas. Los instaladores quedan
+# como artefactos de la corrida; todavía no se publican ni se firman.
+name: Monali Lite
+
+on:
+  workflow_dispatch:
+  pull_request:
+    # También lo que Lite comparte con Monali: vectores, plantillas y fuentes del PDF.
+    paths: ["lite/**", "spec/**", "frontend/src/pdf/**", ".github/workflows/lite.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instalador:
+    name: ${{ matrix.nombre }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04 y no la más nueva: el AppImage necesita una glibc igual o posterior a esta.
+          - { nombre: Linux, os: ubuntu-22.04, archivos: "*.AppImage" }
+          - { nombre: Windows, os: windows-latest, formato: nsis, archivos: "*-setup.exe" }
+          - { nombre: macOS (Apple Silicon), os: macos-latest, formato: dmg, archivos: "*.dmg" }
+          - { nombre: macOS (Intel), os: macos-15-intel, formato: dmg, archivos: "*.dmg" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: lite
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal
+      # En release para que el instalador reutilice lo ya compilado; la variable deja que las pruebas
+      # encuentren los botones por su nombre.
+      - run: cargo test --release --locked --workspace --no-fail-fast
+        env:
+          SLINT_EMIT_DEBUG_INFO: "1"
+      - if: runner.os == 'Linux'
+        run: app/appimage.sh
+      - if: runner.os != 'Linux'
+        run: |
+          cargo install --locked cargo-packager@0.11.8
+          cargo packager --release -p monali-lite --formats ${{ matrix.formato }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: monali-lite-${{ matrix.os }}
+          path: lite/target/paquetes/${{ matrix.archivos }}
+          if-no-files-found: error

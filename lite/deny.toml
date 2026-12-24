@@ -1,0 +1,31 @@
+# Licencias y avisos de seguridad (RustSec) de las dependencias de Monali Lite.
+[graph]
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "x86_64-pc-windows-msvc",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+]
+
+[advisories]
+unmaintained = "workspace" # solo lo que elegimos nosotros; lo transitivo lo mueven Slint y Typst
+ignore = [
+  # quick-xml 0.38 llega por citationberg (bibliografías de Typst). Las plantillas de Monali no usan
+  # bibliografías y `pdf.rs` niega cualquier otro archivo: nunca lee un XML ajeno. Quitar al subir Typst.
+  "RUSTSEC-2026-0194",
+  "RUSTSEC-2026-0195",
+]
+
+[licenses]
+# Todas compatibles con la AGPL-3.0. Slint se usa bajo su opción GPL-3.0.
+allow = [
+  "AGPL-3.0-only", "GPL-3.0-only", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "ISC", "MIT",
+  "Unicode-3.0", "Zlib", "CC0-1.0", "Unlicense", "Apache-2.0 WITH LLVM-exception",
+]
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

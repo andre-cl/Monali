@@ -1,0 +1,174 @@
+import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Regular.ttf";
+import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Bold.ttf";
+import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-Italic.ttf";
+import "../../../frontend/src/pdf/fuentes/AtkinsonHyperlegibleNext-BoldItalic.ttf";
+import "../../../frontend/src/pdf/fuentes/Fraunces-SemiBold.ttf";
+import { ScrollView } from "std-widgets.slint";
+
+// Los colores y reglas de Monali: planos enteros, esquinas rectas, sin sombras.
+export global Tema {
+    out property <color> morado: #6a3fb0;
+    out property <color> morado-fuerte: #55308f;
+    out property <color> muro: #6f4fb5;
+    out property <color> muro-activo: #553690;
+    out property <color> muro-texto: #f3eefb;
+    out property <color> lavanda: #ece6f6;
+    out property <color> lavanda-fuerte: #d9cfee;
+    out property <color> marco: #c9b8ec;
+    out property <color> ocre: #c8962e;
+    out property <color> cal: #f3f4f6;
+    out property <color> patio: #ffffff;
+    out property <color> linea: #dedbe3;
+    out property <color> tinta: #24202a;
+    out property <color> tinta-2: #514a5b;
+    out property <color> tinta-3: #6b6475;
+    out property <color> error: #a32a20;
+    out property <length> texto: 17px;
+    out property <length> chico: 14px;
+    out property <string> titulos: "Fraunces";
+}
+
+export component Titulo inherits Text {
+    font-family: Tema.titulos;
+    font-weight: 600;
+    font-size: 36px;
+    color: Tema.tinta;
+    wrap: word-wrap;
+}
+
+export component Boton inherits Rectangle {
+    in property <string> texto;
+    in property <bool> secundario;
+    in property <bool> conmutador; // se queda puesto: anuncia si está activo
+    in property <bool> activo;
+    callback pulsado();
+
+    property <bool> encima: zona.has-hover;
+    height: 44px;
+    min-width: letras.preferred-width + 40px;
+    background: activo ? Tema.muro-activo : secundario ? (encima ? Tema.lavanda-fuerte : Tema.lavanda) : (encima ? Tema.morado-fuerte : Tema.morado);
+    accessible-role: button;
+    accessible-label: root.texto;
+    accessible-checkable: root.conmutador;
+    accessible-checked: root.activo;
+    accessible-action-default => { root.pulsado(); }
+    forward-focus: foco;
+
+    letras := Text {
+        text: root.texto;
+        color: root.secundario && !root.activo ? Tema.morado-fuerte : Tema.patio;
+        font-weight: 700;
+        accessible-role: none;
+    }
+    zona := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pulsado(); }
+    }
+    foco := FocusScope {
+        focus-on-click: false; // si no, se queda con el primer clic
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == Key.Space {
+                root.pulsado();
+                return accept;
+            }
+            reject
+        }
+    }
+    if foco.has-focus: Rectangle {
+        x: -4px; y: -4px;
+        width: parent.width + 8px; height: parent.height + 8px;
+        border-width: 2px;
+        border-color: Tema.tinta;
+    }
+}
+
+export component Campo inherits VerticalLayout {
+    in property <string> etiqueta;
+    in property <bool> secreto;
+    in-out property <string> texto <=> entrada.text;
+    callback aceptado();
+    callback cambio(string);
+
+    spacing: 6px;
+    vertical-stretch: 0;
+    forward-focus: entrada;
+    Text { text: root.etiqueta; font-weight: 700; color: Tema.tinta; accessible-role: none; }
+    Rectangle {
+        height: 44px;
+        background: Tema.cal;
+        border-width: entrada.has-focus ? 2px : 1px;
+        border-color: entrada.has-focus ? Tema.morado : Tema.tinta-3;
+        clip: true;
+        entrada := TextInput {
+            x: 12px;
+            width: parent.width - 24px;
+            vertical-alignment: center;
+            input-type: root.secreto ? InputType.password : InputType.text;
+            color: Tema.tinta;
+            font-size: Tema.texto;
+            selection-background-color: Tema.lavanda-fuerte;
+            selection-foreground-color: Tema.tinta;
+            accessible-label: root.etiqueta;
+            accepted => { root.aceptado(); }
+            edited => { root.cambio(self.text); }
+        }
+    }
+}
+
+// Texto simple: las notas que el editor con formato no sabe mostrar.
+export component AreaTexto inherits Rectangle {
+    in property <string> etiqueta;
+    in-out property <string> texto <=> entrada.text;
+    callback editado();
+
+    background: Tema.cal;
+    border-width: entrada.has-focus ? 2px : 1px;
+    border-color: entrada.has-focus ? Tema.morado : Tema.tinta-3;
+    forward-focus: entrada;
+    vista := ScrollView {
+        x: 2px; y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        content-width: self.visible-width;
+        content-height: max(self.visible-height, entrada.preferred-height + 32px);
+        entrada := TextInput {
+            x: 16px; y: 16px;
+            width: parent.width - 32px;
+            height: max(self.preferred-height, vista.visible-height - 32px);
+            single-line: false;
+            wrap: word-wrap;
+            color: Tema.tinta;
+            font-size: Tema.texto;
+            page-height: vista.visible-height;
+            selection-background-color: Tema.lavanda-fuerte;
+            selection-foreground-color: Tema.tinta;
+            accessible-label: root.etiqueta;
+            edited => { root.editado(); }
+        }
+    }
+}
+
+export component Destino inherits Rectangle {
+    in property <string> texto;
+    in property <bool> actual;
+    callback pulsado();
+    height: 48px;
+    background: actual || zona.has-hover ? Tema.muro-activo : Tema.muro;
+    accessible-role: button;
+    accessible-label: root.texto;
+    accessible-checked: root.actual;
+    accessible-action-default => { root.pulsado(); }
+    HorizontalLayout {
+        padding-left: 24px;
+        Text { text: root.texto; color: Tema.muro-texto; vertical-alignment: center; accessible-role: none; font-weight: root.actual ? 700 : 400; }
+    }
+    zona := TouchArea { mouse-cursor: pointer; clicked => { root.pulsado(); } }
+    foco := FocusScope {
+        focus-on-click: false; // si no, se queda con el primer clic
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == Key.Space { root.pulsado(); return accept; }
+            reject
+        }
+    }
+    if foco.has-focus: Rectangle { border-width: 3px; border-color: Tema.muro-texto; }
+}
