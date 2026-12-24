@@ -47,8 +47,10 @@ pub enum Motivo {
     Suspension,
 }
 
-fn lugar(opciones: &[u32], valor: u32) -> i32 {
-    opciones.iter().position(|o| *o == valor).unwrap_or(1) as i32
+/// El lugar de `valor` en la lista; si no está, el del que viene de fábrica.
+fn lugar(opciones: &[u32], valor: u32, de_fabrica: u32) -> i32 {
+    let de = |valor| opciones.iter().position(|o| *o == valor);
+    de(valor).or_else(|| de(de_fabrica)).unwrap_or(0) as i32
 }
 
 fn hora(milisegundos: i64, zona: &TimeZone) -> String {
@@ -310,6 +312,7 @@ impl App {
     pub fn ver_ajustes(&self) {
         self.con(|d, s| {
             let (p, a) = (s.boveda.perfil()?, s.boveda.ajustes()?);
+            let de_fabrica = perfil::Ajustes::default();
             let zona = p.zona();
             let mut zonas = perfil::zonas();
             if !zonas.contains(&p.zona) {
@@ -323,10 +326,10 @@ impl App {
                 zona: p.zona.into(),
             });
             d.set_ajustes(Ajustes {
-                bloqueo: lugar(&BLOQUEOS, a.bloqueo),
+                bloqueo: lugar(&BLOQUEOS, a.bloqueo, de_fabrica.bloqueo),
                 carpeta: a.carpeta.unwrap_or_default().into(),
                 automatico: a.automatico,
-                conservar: lugar(&CONSERVAR, a.conservar),
+                conservar: lugar(&CONSERVAR, a.conservar, de_fabrica.conservar),
             });
             let ultimo = respaldo::situacion(&s.boveda)?.ultimo;
             d.set_ultimo_respaldo(ultimo.map(|t| hora(t, &zona)).unwrap_or_default().into());
@@ -366,13 +369,15 @@ impl App {
     }
 
     pub fn guardar_ajustes(&self, a: Ajustes) {
-        let de = |opciones: &[u32], i: i32| opciones.get(i as usize).copied().unwrap_or(opciones[1]);
+        let de =
+            |opciones: &[u32], i: i32, de_fabrica| opciones.get(i as usize).copied().unwrap_or(de_fabrica);
+        let de_fabrica = perfil::Ajustes::default();
         self.cambiar("ajustes", |b| {
             b.guardar_ajustes(&perfil::Ajustes {
-                bloqueo: de(&BLOQUEOS, a.bloqueo),
+                bloqueo: de(&BLOQUEOS, a.bloqueo, de_fabrica.bloqueo),
                 carpeta: (!a.carpeta.is_empty()).then(|| a.carpeta.into()),
                 automatico: a.automatico,
-                conservar: de(&CONSERVAR, a.conservar),
+                conservar: de(&CONSERVAR, a.conservar, de_fabrica.conservar),
             })
         });
     }
@@ -483,9 +488,9 @@ impl App {
         if pared.duration_since(vistazo).is_ok_and(|hueco| hueco > HUECO) {
             return self.bloquear(Motivo::Suspension);
         }
-        let minutos = self.sesion.borrow().as_ref().map(|s| s.boveda.ajustes().map_or(10, |a| a.bloqueo));
         // Con la llave de recuperación recién usada todavía no hay sesión, pero la bóveda está abierta.
-        let minutos = minutos.unwrap_or(10);
+        let ajustes = self.sesion.borrow().as_ref().and_then(|s| s.boveda.ajustes().ok());
+        let minutos = ajustes.unwrap_or_default().bloqueo;
         if minutos > 0 && ahora.duration_since(ultima) >= Duration::from_secs(u64::from(minutos) * 60) {
             self.bloquear(Motivo::Inactividad);
         }

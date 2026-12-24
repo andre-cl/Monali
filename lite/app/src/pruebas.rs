@@ -299,7 +299,7 @@ fn la_cuenta_con_puro_teclado() {
     recorrer(&v, "ajustes-bloqueo");
     ir(&v, "Bloquear después de");
     pulsar(&v, Key::DownArrow);
-    assert_eq!((d.get_aviso().as_str(), d.get_ajustes().bloqueo), ("ajustes", 2));
+    assert_eq!((d.get_aviso().as_str(), d.get_ajustes().bloqueo), ("ajustes", 1), "de 5 a 10 minutos");
 
     oprimir(&v, "Bitácora");
     recorrer(&v, "bitacora");
@@ -382,9 +382,9 @@ fn bloqueo_y_respaldos() {
     };
     escribe(NOTA);
     let (ahora, pared) = (Instant::now(), SystemTime::now());
-    app.revisar_tiempo(ahora + Duration::from_secs(9 * 60), pared);
+    app.revisar_tiempo(ahora + Duration::from_secs(4 * 60), pared);
     assert_eq!(d.get_pantalla(), Pantalla::Nota);
-    app.revisar_tiempo(ahora + Duration::from_secs(10 * 60 + 5), pared);
+    app.revisar_tiempo(ahora + Duration::from_secs(5 * 60 + 5), pared);
     assert_eq!((d.get_pantalla(), d.get_aviso().as_str()), (Pantalla::Acceso, "inactividad"));
     assert_eq!((d.get_escrito().as_str(), d.get_paciente().nombre.as_str()), ("", ""));
     assert!(app.sesion.borrow().is_none());
@@ -420,6 +420,23 @@ fn bloqueo_y_respaldos() {
     acciones.invoke_suspender();
     assert!(app.recuperada.borrow().is_none());
     assert_eq!(d.get_pantalla(), Pantalla::Acceso);
+    app.abrir_con_kit(&kit);
+    let (ahora, pared) = (Instant::now(), SystemTime::now());
+    app.revisar_tiempo(ahora + Duration::from_secs(4 * 60), pared);
+    assert_eq!(d.get_pantalla(), Pantalla::ClaveNueva);
+    app.revisar_tiempo(ahora + Duration::from_secs(5 * 60 + 5), pared);
+    assert!(app.recuperada.borrow().is_none());
+    assert_eq!(d.get_pantalla(), Pantalla::Acceso);
+
+    // Quien ya había elegido 10 minutos se queda con 10.
+    app.abrir(CLAVE);
+    app.con(|_, s| {
+        s.boveda.guardar_ajustes(&monali_nucleo::perfil::Ajustes { bloqueo: 10, ..Default::default() })
+    });
+    app.revisar_tiempo(Instant::now() + Duration::from_secs(9 * 60), SystemTime::now());
+    assert!(app.sesion.borrow().is_some());
+    app.revisar_tiempo(Instant::now() + Duration::from_secs(10 * 60 + 5), SystemTime::now());
+    assert!(app.sesion.borrow().is_none());
 
     // Si no se puede guardar, no se pierde lo escrito: sigue abierta y lo dice.
     app.abrir(CLAVE);

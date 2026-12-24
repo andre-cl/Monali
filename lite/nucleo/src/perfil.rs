@@ -75,7 +75,7 @@ pub struct Ajustes {
 
 impl Default for Ajustes {
     fn default() -> Self {
-        Self { bloqueo: 10, carpeta: None, automatico: true, conservar: 14 }
+        Self { bloqueo: 5, carpeta: None, automatico: true, conservar: 14 }
     }
 }
 
@@ -102,6 +102,11 @@ mod tests {
         ] {
             assert!(matches!(malo.limpio(), Err(Error::Dato(c)) if c == campo));
         }
+    }
+
+    #[test]
+    fn de_fabrica_se_bloquea_a_los_cinco_minutos() {
+        assert_eq!(Ajustes::default().bloqueo, 5);
     }
 
     #[test]
