@@ -23,10 +23,10 @@ test('con sesión: muro con secciones, teclado y sin violaciones graves', async 
   await expect(page.locator('#contenido')).toBeFocused()
   const menu = page.getByRole('button', { name: 'Menú' })
   if (await menu.isVisible()) await menu.click()
-  await page.getByRole('link', { name: 'Agenda' }).click()
+  await page.getByRole('link', { name: 'Agenda', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Agenda' })).toBeVisible()
   if (await menu.isVisible()) await menu.click() // en celular el menú se cierra al elegir
-  await expect(page.getByRole('link', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: 'Agenda', exact: true })).toHaveAttribute('aria-current', 'page')
   await noSeriousViolations(page)
   // La configuración es una ventana con secciones; Escape la cierra y regresa el foco.
   const engrane = page.getByRole('button', { name: 'Configuración' })
@@ -46,7 +46,7 @@ test('con sesión: muro con secciones, teclado y sin violaciones graves', async 
   if (await compactar.isVisible()) {
     await compactar.click()
     await expect(compactar).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByRole('link', { name: 'Agenda' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible()
     await noSeriousViolations(page)
     await compactar.click()
     await expect(compactar).toHaveAttribute('aria-pressed', 'false')
