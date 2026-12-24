@@ -56,7 +56,7 @@ fn llavero(datos: &Path) -> Llavero {
 /// La base abierta está completa y su bitácora también, y un corte no se confunde con una copia vieja.
 fn sana(b: &Boveda) {
     let p = b.pacientes().unwrap().remove(0);
-    assert_eq!(b.nota(&p.uid).unwrap(), NOTA);
+    assert_eq!(nota_de(b, &p.uid), NOTA);
     b.atestiguar(&llavero(&b.dir));
     assert!(matches!(b.verificar_bitacora().unwrap(), Estado::Integra(_)));
 }
@@ -103,7 +103,7 @@ const CASOS: [Caso; 10] = [
         accion: |dir| {
             let b = abre(&datos(dir), CLAVE)?;
             let p = b.pacientes()?.remove(0);
-            b.guardar_nota(&p.uid, NOTA)
+            b.guardar_nota(&b.ver_paciente(&p.uid)?[0].uid, NOTA)
         },
         comprobar: |dir| sana(&abre(&datos(dir), CLAVE).unwrap()),
     },
@@ -150,7 +150,7 @@ const CASOS: [Caso; 10] = [
         accion: |dir| migrar(dir).map(drop),
         comprobar: |dir| {
             // Si no alcanzó a migrar, el programa anterior todavía la abre.
-            if esquema::version(&datos(dir).join("expedientes.sqlite3"), 2).unwrap() == 1 {
+            if esquema::version(&datos(dir).join("expedientes.sqlite3"), 3).unwrap() == 2 {
                 sana(&abre(&datos(dir), CLAVE).unwrap());
             }
             sana(&migrar(dir).unwrap());
@@ -216,10 +216,10 @@ const CASOS: [Caso; 10] = [
 ];
 
 fn migrar(dir: &Path) -> Resultado<Boveda> {
-    let segunda: esquema::Migracion =
+    let tercera: esquema::Migracion =
         |tx, _| Ok(tx.execute_batch("CREATE TABLE otra (uid TEXT PRIMARY KEY) STRICT")?);
     let candado = fs::File::create(datos(dir).join("candado"))?;
-    Boveda::abrir_con(&datos(dir), Entrada::Clave(CLAVE), candado, &[MIGRACIONES[0], segunda])
+    Boveda::abrir_con(&datos(dir), Entrada::Clave(CLAVE), candado, &[MIGRACIONES, &[tercera]].concat())
 }
 
 fn respaldar(dir: &Path) -> Resultado<()> {

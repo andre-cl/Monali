@@ -7,10 +7,14 @@ use base64::prelude::*;
 use serde_json::Value;
 
 use crate::Resultado;
-use crate::base::{Boveda, Cita, Entrada, Paciente};
+use crate::base::{Boveda, Cita, Entrada};
+use crate::cie::Catalogo;
 use crate::esquema::MIGRACIONES;
 use crate::llaves::{self, Costo};
+use crate::pacientes::Paciente;
+use crate::pais::mx;
 use crate::perfil::Perfil;
+use crate::secciones::{Contenido, Seccion};
 use crate::testigo::{Apunte, Testigo};
 
 pub const CLAVE: &str = "girasol tranvía cuaderno lluvia 41";
@@ -18,6 +22,14 @@ pub const OTRA: &str = "77 pingüinos leen bajo un alero";
 pub const KIT: [u8; 32] = [7; 32];
 pub const BARATO: Costo = Costo { ops: 1, mem: 8192 };
 pub const NOTA: &str = "Duró **50** minutos: pingüino, acción, 😀. Refiere insomnio";
+/// El texto de cada sección de `con_todo`, en el orden de `Seccion::TODAS`.
+pub const SECCIONES: [&str; 5] = [
+    "Creció en Tepoztlán con su abuela",
+    "Descartar hipotiroidismo",
+    "Sertralina 50 mg",
+    "Eulalia Contacto, 55 8765 4321",
+    "Preguntar por la mudanza",
+];
 /// Un horario que no se confunde con otra cosa al buscarlo en un archivo.
 pub const INICIO: i64 = 0x6a5b_4c3d;
 
@@ -62,20 +74,73 @@ pub fn paciente() -> Paciente {
         nombres: "Zoraida".into(),
         apellidos: "Ñúñez Prueba".into(),
         telefono: "5512345678".into(),
+        ..Paciente::default()
     }
+}
+
+/// Con todos los campos.
+pub fn completo() -> Paciente {
+    Paciente {
+        fecha_nacimiento: Some(jiff::civil::date(1956, 12, 31)),
+        sexo: "F".into(),
+        telefono: "55 1234 5678".into(),
+        email: "zoraida@ejemplo.mx".into(),
+        domicilio: "Calle Inventada 7".into(),
+        liga: "https://ejemplo.mx/sala-zoraida".into(),
+        pais: mx::Ficha { curp: "GODE561231HDFRRN00".into() },
+        ..paciente()
+    }
+}
+
+pub fn codigo<T>(r: Resultado<T>) -> &'static str {
+    r.err().map_or("", |e| e.codigo())
 }
 
 pub fn crear(dir: &Path) -> Resultado<Boveda> {
     Boveda::crear_con(dir, CLAVE, &KIT, &perfil(), &mudo(), BARATO, MIGRACIONES)
 }
 
-/// Una bóveda con un paciente, su nota y una cita.
+/// Una bóveda con un paciente, su expediente con una nota, y una cita.
 pub fn llena(dir: &Path) -> (Boveda, Paciente) {
-    let (b, p) = (crear(dir).unwrap(), paciente());
-    b.guardar_paciente(&p).unwrap();
-    b.guardar_nota(&p.uid, NOTA).unwrap();
+    let b = crear(dir).unwrap();
+    let p = b.guardar_paciente(&paciente()).unwrap();
+    let expediente = b.nuevo_expediente(&[&p.uid]).unwrap();
+    b.guardar_nota(&expediente, NOTA).unwrap();
     b.agendar(&Cita { paciente: p.uid.clone(), inicio: INICIO, fin: INICIO + 3000 }).unwrap();
     (b, p)
+}
+
+/// A `llena` le agrega algo de cada cosa que se guarda: las secciones con dos versiones, un expediente de
+/// familia, alguien archivado, alguien bloqueado y la CIE-10. Devuelve el expediente individual.
+pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
+    b.guardar_paciente(&Paciente { uid: p.uid.clone(), ..completo() }).unwrap();
+    let expediente = b.ver_paciente(&p.uid).unwrap().remove(0).uid;
+    let ansiedad: Vec<_> = Catalogo::cie11().buscar("6B00", 1).into_iter().cloned().collect();
+    for (s, texto) in Seccion::TODAS.into_iter().zip(SECCIONES) {
+        let diagnosticos = if s == Seccion::Diagnosticos { ansiedad.clone() } else { vec![] };
+        b.guardar_seccion(
+            &expediente,
+            s,
+            &Contenido { texto: "borrador huidizo".into(), ..Default::default() },
+        )
+        .unwrap();
+        b.guardar_seccion(&expediente, s, &Contenido { texto: texto.into(), diagnosticos }).unwrap();
+    }
+    let otro = |nombres: &str| {
+        let p = Paciente { nombres: nombres.into(), apellidos: "Quetzalli".into(), ..paciente() };
+        b.guardar_paciente(&p).unwrap()
+    };
+    let (archivado, bloqueado) = (otro("Teodomira"), otro("Hermenegildo"));
+    b.nuevo_expediente(&[&p.uid, &archivado.uid]).unwrap();
+    b.archivar(&archivado.uid, true).unwrap();
+    b.bloquear_paciente(&bloqueado.uid, "Carta notariada").unwrap();
+    b.importar_cie10("clave,descripcion\nF41.1,Zozobra sintética\n".as_bytes()).unwrap();
+    expediente
+}
+
+/// La nota del primer expediente de un paciente.
+pub fn nota_de(b: &Boveda, paciente: &str) -> String {
+    b.nota(&b.ver_paciente(paciente).unwrap()[0].uid).unwrap()
 }
 
 /// Un llavero de mentira en una carpeta: ninguna prueba toca el de este equipo.
@@ -177,6 +242,29 @@ pub fn nada_legible(dir: &Path) {
         &p.apellidos,
         &p.telefono,
         "insomnio",
+        // Lo que agrega `con_todo`.
+        "1234 5678",
+        "1956-12-31",
+        "zoraida@",
+        "Calle Inventada",
+        "sala-zoraida",
+        "GODE561231",
+        "Quetzalli",
+        "Teodomira",
+        "Hermenegildo",
+        "notariada",
+        "huidizo",
+        "Tepoztl",
+        "hipotiroidismo",
+        "Sertralina",
+        "Eulalia",
+        "8765 4321",
+        "mudanza",
+        "6B00",
+        "ansiedad generalizada",
+        "1712535455",
+        "F41.1",
+        "Zozobra",
     ] {
         secretos.push(texto.as_bytes());
     }

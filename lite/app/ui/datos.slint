@@ -1,5 +1,8 @@
 // Lo que comparten la interfaz y Rust.
-export struct Fila { uid: string, nombre: string, telefono: string }
+// Un renglón de cualquier lista.
+export struct Fila { uid: string, nombre: string, detalle: string, numero: int }
+// Los datos de un paciente, como se escriben. `sexo` es un lugar en `Textos.sexos`.
+export struct Ficha { nombres: string, apellidos: string, nacimiento: string, sexo: int, telefono: string, email: string, domicilio: string, liga: string, curp: string }
 export struct Bloque { dia: int, minuto: int, duracion: int, hora: string, nombre: string, uid: string }
 // Medidas del editor en pixeles lógicos, relativas a la hoja.
 export struct Caja { x: float, y: float, ancho: float, alto: float }
@@ -9,13 +12,16 @@ export struct Perfil { nombre: string, cedula: string, consultorio: string, zona
 export struct Ajustes { bloqueo: int, carpeta: string, automatico: bool, conservar: int }
 export struct Suceso { id: int, cuando: string, accion: string, objeto: string }
 // Hasta `restaurar` van sin sesión, en su propio recuadro.
-export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, nota, agenda, bitacora, ajustes }
+export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, bitacora, ajustes }
 export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
+
+// Las del expediente.
+export enum Pestana { notas, historia, diagnosticos, medicacion, contactos, siguiente }
 
 export global Datos {
     in-out property <Pantalla> pantalla;
     in-out property <string> error; // código; Textos.error lo traduce
-    in property <int> linea; // del archivo que trae el error
+    in property <int> numero; // el que va en el error o en el aviso
     in-out property <string> aviso; // código; Textos.aviso lo traduce
     in property <bool> hay-prototipo;
     in property <int> puntos; // de la contraseña que se está escribiendo, de 0 a 4
@@ -36,7 +42,32 @@ export global Datos {
     in property <int> bitacora-numero;
     in property <[Fila]> pacientes;
     in property <int> total;
-    in property <Fila> paciente;
+    in-out property <bool> archivados; // la lista muestra solo a los archivados
+    // El paciente abierto, o el que se está dando de alta (sin `uid`).
+    in property <string> paciente;
+    in property <string> nombre;
+    in property <string> alta;
+    in property <bool> archivado;
+    in property <Ficha> ficha;
+    in property <[Fila]> parecidos;
+    // En cada uno: con quién más, desde cuándo y cuántas notas.
+    in property <[Fila]> expedientes;
+    in property <bool> tiene-individual;
+    // Para abrir un expediente de pareja o familia.
+    in property <[Fila]> elegidos;
+    in property <[Fila]> candidatos;
+    // El expediente abierto.
+    in property <string> de-quien;
+    in property <Pestana> pestana;
+    in property <[string]> versiones; // número y fecha, de la más nueva a la más vieja
+    in-out property <int> version; // un lugar en esa lista
+    in property <string> leido;
+    in-out property <bool> editando;
+    in-out property <string> texto;
+    in property <[Fila]> agregados;
+    in property <[Fila]> hallados;
+    in-out property <int> catalogo; // 0, CIE-11; 1, CIE-10
+    in property <int> claves; // cuántas tiene ese catálogo
     in-out property <string> nota;
     in property <bool> con-formato: true;
     // Editor: lo que acomoda Rust…
@@ -88,6 +119,26 @@ export global Acciones {
     callback ejemplo();
     callback buscar(string);
     callback paciente(string);
+    callback nuevo-paciente();
+    callback editar-paciente();
+    callback guardar-paciente(Ficha, bool); // `true`: aunque se parezca a alguien
+    callback corregir-paciente();
+    callback archivar(bool);
+    callback bloquear-paciente(string);
+    callback familia();
+    callback candidatos(string);
+    callback elegir(string); // agrega o quita a alguien del expediente de familia
+    callback abrir-expediente(bool); // `true`: con los elegidos
+    callback expediente(string);
+    callback pestana(Pestana);
+    callback version(int);
+    callback editar-seccion();
+    callback cancelar-seccion();
+    callback guardar-seccion();
+    callback buscar-cie(string);
+    callback agregar(string);
+    callback quitar(string);
+    callback importar-cie();
     callback ir(Pantalla);
     callback editado();
     callback reposo();

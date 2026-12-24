@@ -33,6 +33,17 @@ avisos, IA opcional y respaldos cifrados.
   - Perfil con nombre, cédula, consultorio y zona horaria, que salen en los PDF y la agenda.
   - La base de datos cambia de versión sin perder nada: primero se copia. Los datos del primer prototipo no
     se convierten ni se borran.
+- Monali Lite: pacientes y expedientes, con las reglas de Monali.
+  - Alta y edición con todos sus datos; la CURP se revisa con su dígito verificador. Avisa si alguien podría
+    estar repetido. Se busca por nombre, teléfono o CURP, sin importar los acentos.
+  - Archivar guarda aparte y se deshace. El bloqueo por solicitud ARCO no: la persona, sus citas y todos sus
+    expedientes dejan de verse, también los de pareja o familia.
+  - Un expediente individual por paciente, y los de pareja o familia que hagan falta. Historia, diagnósticos,
+    medicación, contactos de emergencia y siguiente sesión guardan cada versión; las anteriores se consultan
+    y no se pueden cambiar ni borrar.
+  - Diagnósticos con la CIE-11 de la OMS incluida y la CIE-10 importada de un CSV.
+  - Si la app se bloquea con la ficha de un paciente a medias, lo que no se había guardado en ella se pierde,
+    y lo dice.
 - Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
   sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
   plantilla y paquetes `.monali`. Todavía no se usa en la ventana. `make lite-muestras` regenera los dos

@@ -17,6 +17,7 @@ pub mod expediente;
 pub mod identidad;
 pub mod llaves;
 pub mod markdown;
+pub mod pacientes;
 pub mod pais;
 pub mod paquete;
 pub mod pdf;
@@ -26,6 +27,7 @@ pub mod plantilla;
 mod pruebas;
 pub mod recuperacion;
 pub mod respaldo;
+pub mod secciones;
 pub mod sobre;
 mod sodio;
 pub mod testigo;
@@ -54,6 +56,8 @@ pub enum Error {
     NoCoincide,
     /// Un campo del perfil o de un paciente no es válido; el código dice cuál.
     Dato(&'static str),
+    /// El paciente o el expediente no existe, o está bloqueado: se responde lo mismo.
+    NoEsta,
     /// La base la escribió una versión más nueva de Lite. No se toca.
     MasNueva,
     /// El archivo no es una base de Lite, o es del prototipo. No se toca.
@@ -83,6 +87,7 @@ impl Error {
             Self::ClaveDebil => "clave_debil",
             Self::NoCoincide => "no_coincide",
             Self::Dato(campo) => campo,
+            Self::NoEsta => "no_esta",
             Self::MasNueva => "mas_nueva",
             Self::BaseAjena => "base_ajena",
             Self::Alterada => "alterada",

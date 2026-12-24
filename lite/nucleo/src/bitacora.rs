@@ -40,15 +40,24 @@ pub enum Accion {
     PacienteAlta,
     PacienteEditar,
     PacienteVer,
+    PacienteListar,
+    PacienteParecido,
+    PacienteArchivar,
+    PacienteDesarchivar,
+    PacienteBloquear,
     ExpedienteAlta,
+    ExpedienteVer,
+    ExpedienteSeccion,
+    ExpedienteHistorial,
     ExpedientePdf,
     NotaBorrador,
+    NotaListar,
     CitaAlta,
     AgendaVer,
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 25] = [
+const ACCIONES: [(Accion, &str, bool); 34] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -69,9 +78,18 @@ const ACCIONES: [(Accion, &str, bool); 25] = [
     (Accion::PacienteAlta, "pacientes.alta", true),
     (Accion::PacienteEditar, "pacientes.editar", true),
     (Accion::PacienteVer, "pacientes.ver", false),
+    (Accion::PacienteListar, "pacientes.listar", false),
+    (Accion::PacienteParecido, "pacientes.posible_duplicado", false),
+    (Accion::PacienteArchivar, "pacientes.archivar", true),
+    (Accion::PacienteDesarchivar, "pacientes.desarchivar", true),
+    (Accion::PacienteBloquear, "pacientes.bloqueo", true),
     (Accion::ExpedienteAlta, "expedientes.alta", true),
+    (Accion::ExpedienteVer, "expedientes.ver", false),
+    (Accion::ExpedienteSeccion, "expedientes.seccion", true),
+    (Accion::ExpedienteHistorial, "expedientes.historial", false),
     (Accion::ExpedientePdf, "expedientes.pdf", false),
     (Accion::NotaBorrador, "notas.borrador", true),
+    (Accion::NotaListar, "notas.listar", false),
     (Accion::CitaAlta, "agenda.alta", true),
     (Accion::AgendaVer, "agenda.listar", false),
 ];
@@ -361,7 +379,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (b, p) = llena(dir.path());
         a_mano(dir.path(), "DELETE FROM evento WHERE id > 4");
-        b.nota(&p.uid).unwrap();
+        b.ver_paciente(&p.uid).unwrap();
         assert_eq!(b.verificar_bitacora().unwrap(), Estado::Cortada(5));
     }
 

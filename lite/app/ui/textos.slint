@@ -22,6 +22,9 @@ export global Textos {
     // De aquí salen los minutos y los números: el orden es el de `BLOQUEOS` y `CONSERVAR` en Rust.
     out property <[string]> bloqueos: [@tr("5 minutos"), @tr("10 minutos"), @tr("15 minutos"), @tr("30 minutos"), @tr("1 hora"), @tr("Nunca")];
     out property <[string]> conservar: ["5", "14", "30", "60"];
+    // El orden es el de `SEXOS` en Rust.
+    out property <[string]> sexos: [@tr("Sin especificar"), @tr("Femenino"), @tr("Masculino"), @tr("Otro")];
+    out property <string> elige-cie: @tr("Elige el CSV de la CIE-10");
     // El orden es el de `GRUPOS` en Rust.
     out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Notas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
 
@@ -39,6 +42,15 @@ export global Textos {
         if codigo == "fecha" { return @tr("Escribe la fecha como 24/12/2026."); }
         if codigo == "grupo" { return @tr("Ese grupo no es el de la llave que acabas de guardar. Revísalo en el PDF."); }
         if codigo == "formato" { return @tr("Eso no es una llave de recuperación completa. Son 13 grupos de 4 letras o números."); }
+        if codigo == "paciente_nombre" { return @tr("Faltan los nombres o los apellidos."); }
+        if codigo == "correo" { return @tr("El correo no es válido."); }
+        if codigo == "liga" { return @tr("El enlace fijo debe empezar con https://."); }
+        if codigo == "curp" { return @tr("La CURP no tiene el formato correcto."); }
+        if codigo == "curp_fecha" { return @tr("La fecha de nacimiento de la CURP no existe."); }
+        if codigo == "curp_digito" { return @tr("El dígito verificador de la CURP no coincide: revisa que esté bien copiada."); }
+        if codigo == "archivado" { return @tr("Vuelve a activar al paciente antes de editarlo."); }
+        if codigo == "expediente_repetido" { return @tr("Este paciente ya tiene su expediente individual."); }
+        if codigo == "no_esta" { return @tr("Ese paciente o expediente ya no está."); }
         if codigo == "mas_nueva" { return @tr("Estos datos son de una versión más nueva de Monali Lite. Actualiza el programa para abrirlos; no se cambió nada."); }
         if codigo == "base_ajena" { return @tr("El archivo de datos no es de esta versión de Monali Lite, o está dañado. No se cambió nada."); }
         if codigo == "alterada" || codigo == "base" { return @tr("No se pudo leer o guardar la base de datos. Revisa que haya espacio en el disco."); }
@@ -48,7 +60,7 @@ export global Textos {
         if codigo == "respaldo_version" { return @tr("Ese respaldo es de una versión más nueva de Monali Lite. Actualiza el programa para restaurarlo."); }
         if codigo == "respaldo_danado" { return @tr("Ese respaldo está incompleto o dañado. Prueba con otro; aquí no se cambió nada."); }
         if codigo == "cie_columnas" { return @tr("Ese archivo no es un CSV en UTF-8 con las columnas clave y descripcion, o está vacío. No se importó nada."); }
-        if codigo == "cie_linea" { return @tr("La línea {} de ese archivo tiene un dato que falta, es demasiado largo o está repetido. No se importó nada.", Datos.linea); }
+        if codigo == "cie_linea" { return @tr("La línea {} de ese archivo tiene un dato que falta, es demasiado largo o está repetido. No se importó nada.", Datos.numero); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
     }
@@ -56,6 +68,16 @@ export global Textos {
     public pure function aviso(codigo: string) -> string {
         if codigo == "inactividad" { return @tr("Monali Lite se bloqueó porque nadie lo usaba. Lo que escribiste está guardado."); }
         if codigo == "suspension" { return @tr("Monali Lite se bloqueó porque la computadora se suspendió. Lo que escribiste está guardado."); }
+        if codigo == "ficha_perdida" { return @tr("Monali Lite se bloqueó con la ficha de un paciente a medias. Lo que no habías guardado en ella se perdió."); }
+        if codigo == "paciente" { return @tr("Paciente dado de alta."); }
+        if codigo == "archivado" { return @tr("Paciente archivado."); }
+        if codigo == "activo" { return @tr("El paciente está otra vez entre los activos."); }
+        if codigo == "bloqueado" { return @tr("Paciente bloqueado."); }
+        if codigo == "expediente" { return @tr("Expediente abierto."); }
+        if codigo == "ficha" { return @tr("Datos guardados."); }
+        if codigo == "sin_cambios" { return @tr("No cambió nada: no hizo falta una versión nueva."); }
+        if codigo == "seccion" { return @tr("Versión nueva guardada."); }
+        if codigo == "cie10" { return @tr("CIE-10 importada: {} claves.", Datos.numero); }
         if codigo == "clave" { return @tr("Contraseña cambiada. Los respaldos que ya tenías se siguen abriendo con la anterior: haz uno nuevo."); }
         if codigo == "kit" { return @tr("La llave nueva ya sirve y la anterior dejó de abrir estos expedientes. Los respaldos que ya tenías se siguen abriendo con la anterior: haz uno nuevo."); }
         if codigo == "recuperada" { return @tr("Ya puedes entrar con la contraseña nueva, y la llave que usaste dejó de servir. Los respaldos que ya tenías se siguen abriendo con lo anterior: haz uno nuevo."); }
@@ -95,9 +117,18 @@ export global Textos {
         if codigo == "pacientes.alta" { return @tr("Paciente nuevo"); }
         if codigo == "pacientes.editar" { return @tr("Cambio en los datos de un paciente"); }
         if codigo == "pacientes.ver" { return @tr("Consulta de un paciente"); }
+        if codigo == "pacientes.listar" { return @tr("Consulta de la lista de pacientes"); }
+        if codigo == "pacientes.posible_duplicado" { return @tr("Aviso de un posible paciente duplicado"); }
+        if codigo == "pacientes.archivar" { return @tr("Paciente archivado"); }
+        if codigo == "pacientes.desarchivar" { return @tr("Paciente de vuelta entre los activos"); }
+        if codigo == "pacientes.bloqueo" { return @tr("Paciente bloqueado por solicitud ARCO"); }
+        if codigo == "expedientes.ver" { return @tr("Consulta de un expediente"); }
+        if codigo == "expedientes.seccion" { return @tr("Versión nueva de una sección"); }
+        if codigo == "expedientes.historial" { return @tr("Consulta de una versión anterior"); }
         if codigo == "expedientes.alta" { return @tr("Expediente nuevo"); }
         if codigo == "expedientes.pdf" { return @tr("PDF de una nota"); }
         if codigo == "notas.borrador" { return @tr("Nota guardada"); }
+        if codigo == "notas.listar" { return @tr("Consulta de las notas"); }
         if codigo == "agenda.alta" { return @tr("Cita nueva"); }
         if codigo == "agenda.listar" { return @tr("Consulta de la agenda"); }
         return codigo;

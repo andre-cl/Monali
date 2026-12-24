@@ -1,106 +1,13 @@
-import { ListView, ScrollView } from "std-widgets.slint";
-import { Tema, Titulo, Boton, Campo, AreaTexto, Destino, Avisos, Parrafo } from "piezas.slint";
+import { ScrollView } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Destino, Avisos } from "piezas.slint";
 import { Acceso, Alta, Kit, Recuperar, ClaveOlvidada, Restaurar } from "acceso.slint";
 import { PantallaAjustes } from "ajustes.slint";
 import { PantallaBitacora } from "bitacora.slint";
-import { Editor } from "editor.slint";
-import { Datos, Acciones, Pantalla, Seccion } from "datos.slint";
+import { Pacientes, Formulario, FichaPaciente, Familia } from "pacientes.slint";
+import { Expediente } from "expediente.slint";
+import { Datos, Acciones, Pantalla } from "datos.slint";
 import { Textos } from "textos.slint";
 export { Textos, Datos, Acciones }
-
-component Pacientes inherits VerticalLayout {
-    padding: 40px;
-    spacing: 20px;
-    Titulo { text: @tr("Pacientes"); vertical-stretch: 0; }
-    if Datos.error != "" || Datos.aviso != "": Avisos { }
-    if Datos.respaldo-urge && Datos.total > 0: Rectangle {
-        height: 72px;
-        vertical-stretch: 0;
-        background: Tema.lavanda;
-        HorizontalLayout {
-            padding: 14px; padding-left: 16px;
-            spacing: 16px;
-            Text { text: @tr("Hay cambios que no están en ningún respaldo."); wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
-            Boton { texto: @tr("Ver respaldos"); pulsado => { Datos.seccion = Seccion.respaldos; Acciones.ir(Pantalla.ajustes); } }
-        }
-    }
-    if Datos.total == 0: VerticalLayout {
-        vertical-stretch: 1;
-        spacing: 16px;
-        alignment: start;
-        Text { text: @tr("Todavía no hay pacientes. Carga los de ejemplo para probar."); wrap: word-wrap; }
-        HorizontalLayout {
-            alignment: start;
-            Boton { texto: @tr("Cargar datos de ejemplo"); pulsado => { Acciones.ejemplo(); } }
-        }
-    }
-    if Datos.total > 0: VerticalLayout {
-        spacing: 16px;
-        Campo { etiqueta: @tr("Buscar por nombre"); cambio(t) => { Acciones.buscar(t); } }
-        Text { text: @tr("{n} paciente" | "{n} pacientes" % Datos.pacientes.length); color: Tema.tinta-2; accessible-live-region: polite; }
-        ListView {
-            vertical-stretch: 1;
-            accessible-role: list;
-            accessible-label: @tr("Pacientes");
-            for p[i] in Datos.pacientes: fila := Rectangle {
-                height: 60px;
-                background: zona.has-hover || foco.has-focus ? Tema.lavanda : Tema.patio;
-                accessible-role: list-item;
-                accessible-label: p.nombre;
-                accessible-item-index: i;
-                accessible-action-default => { Acciones.paciente(p.uid); }
-                HorizontalLayout {
-                    padding-left: 12px; padding-right: 24px;
-                    Text { text: p.nombre; vertical-alignment: center; font-weight: 700; accessible-role: none; overflow: elide; horizontal-stretch: 1; }
-                    Text { text: p.telefono; vertical-alignment: center; color: Tema.tinta-2; accessible-role: none; }
-                }
-                Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
-                zona := TouchArea { mouse-cursor: pointer; clicked => { Acciones.paciente(p.uid); } }
-                foco := FocusScope {
-                    focus-on-click: false; // si no, se queda con el primer clic
-                    key-pressed(e) => {
-                        if e.text == Key.Return || e.text == Key.Space { Acciones.paciente(p.uid); return accept; }
-                        reject
-                    }
-                }
-                if foco.has-focus: Rectangle { border-width: 2px; border-color: Tema.morado; }
-            }
-        }
-    }
-}
-
-component Nota inherits VerticalLayout {
-    padding: 40px;
-    spacing: 16px;
-    Titulo { text: Datos.paciente.nombre; }
-    if Datos.con-formato: VerticalLayout {
-        spacing: 16px;
-        vertical-stretch: 1;
-        HorizontalLayout {
-            spacing: 12px;
-            Boton { texto: @tr("Título"); secundario: true; conmutador: true; activo: Datos.titulo; pulsado => { editor.formato("titulo"); } }
-            Boton { texto: @tr("Negritas"); secundario: true; conmutador: true; activo: Datos.negritas; pulsado => { editor.formato("negritas"); } }
-            Boton { texto: @tr("Cursiva"); secundario: true; conmutador: true; activo: Datos.cursiva; pulsado => { editor.formato("cursiva"); } }
-            Boton { texto: @tr("Lista"); secundario: true; conmutador: true; activo: Datos.lista; pulsado => { editor.formato("lista"); } }
-            Boton { texto: @tr("Lista numerada"); secundario: true; conmutador: true; activo: Datos.numerada; pulsado => { editor.formato("numerada"); } }
-            Rectangle { horizontal-stretch: 1; }
-        }
-        editor := Editor { vertical-stretch: 1; etiqueta: @tr("Nota"); }
-    }
-    if !Datos.con-formato: VerticalLayout {
-        spacing: 16px;
-        vertical-stretch: 1;
-        Text { text: @tr("Esta nota tiene tablas u otro contenido que el editor no muestra. Aquí la editas como texto, sin perder nada."); wrap: word-wrap; color: Tema.tinta-2; }
-        AreaTexto { vertical-stretch: 1; etiqueta: @tr("Nota"); texto <=> Datos.nota; editado => { Acciones.editado(); } }
-    }
-    if Datos.error != "" || Datos.aviso != "": Avisos { }
-    HorizontalLayout {
-        spacing: 16px;
-        Text { text: Datos.guardado ? @tr("Guardado") : @tr("Escribiendo…"); color: Tema.tinta-2; vertical-alignment: center; horizontal-stretch: 1; }
-        Boton { texto: @tr("Crear PDF"); pulsado => { Acciones.pdf(); } }
-    }
-    Timer { interval: 400ms; running: !Datos.guardado; triggered => { Acciones.reposo(); } }
-}
 
 component Agenda inherits VerticalLayout {
     property <length> hora: 56px;
@@ -177,7 +84,8 @@ export component Ventana inherits Window {
     background: Tema.patio;
     default-font-family: "Atkinson Hyperlegible Next";
     default-font-size: Tema.texto;
-    property <bool> con-sesion: Datos.pantalla == Pantalla.pacientes || Datos.pantalla == Pantalla.nota || Datos.pantalla == Pantalla.agenda || Datos.pantalla == Pantalla.bitacora || Datos.pantalla == Pantalla.ajustes;
+    property <bool> en-pacientes: Datos.pantalla == Pantalla.pacientes || Datos.pantalla == Pantalla.formulario || Datos.pantalla == Pantalla.ficha || Datos.pantalla == Pantalla.familia || Datos.pantalla == Pantalla.expediente;
+    property <bool> con-sesion: root.en-pacientes || Datos.pantalla == Pantalla.agenda || Datos.pantalla == Pantalla.bitacora || Datos.pantalla == Pantalla.ajustes;
 
     // Todo pasa por aquí antes de llegar a su control: así se sabe si alguien la está usando.
     FocusScope {
@@ -206,7 +114,7 @@ export component Ventana inherits Window {
                             Image { source: @image-url("logo.svg"); width: 36px; height: 36px; accessible-role: none; }
                             Text { text: "Monali Lite"; color: Tema.muro-texto; font-weight: 700; font-size: 20px; vertical-alignment: center; }
                         }
-                        Destino { texto: @tr("Pacientes"); actual: Datos.pantalla == Pantalla.pacientes; pulsado => { Acciones.ir(Pantalla.pacientes); } }
+                        Destino { texto: @tr("Pacientes"); actual: root.en-pacientes; pulsado => { Acciones.ir(Pantalla.pacientes); } }
                         Destino { texto: @tr("Agenda"); actual: Datos.pantalla == Pantalla.agenda; pulsado => { Acciones.ir(Pantalla.agenda); } }
                         Rectangle { vertical-stretch: 1; }
                         Destino { texto: @tr("Bitácora"); actual: Datos.pantalla == Pantalla.bitacora; pulsado => { Acciones.ir(Pantalla.bitacora); } }
@@ -217,7 +125,10 @@ export component Ventana inherits Window {
                 Rectangle {
                     horizontal-stretch: 1;
                     if Datos.pantalla == Pantalla.pacientes: Pacientes { }
-                    if Datos.pantalla == Pantalla.nota: Nota { }
+                    if Datos.pantalla == Pantalla.formulario: Formulario { }
+                    if Datos.pantalla == Pantalla.ficha: FichaPaciente { }
+                    if Datos.pantalla == Pantalla.familia: Familia { }
+                    if Datos.pantalla == Pantalla.expediente: Expediente { }
                     if Datos.pantalla == Pantalla.agenda: Agenda { }
                     if Datos.pantalla == Pantalla.bitacora: PantallaBitacora { }
                     if Datos.pantalla == Pantalla.ajustes: PantallaAjustes { }

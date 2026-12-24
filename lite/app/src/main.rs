@@ -2,6 +2,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod cuenta;
+mod expedientes;
 mod lienzo;
 mod llavero;
 #[cfg(test)]
@@ -9,16 +10,20 @@ mod pruebas;
 mod suspension;
 
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Instant, SystemTime};
 
 use jiff::{ToSpan, civil::Date};
 use lienzo::Lienzo;
-use monali_nucleo::base::{self, Boveda, Paciente, simple};
+use monali_nucleo::base::{self, Boveda};
 use monali_nucleo::bitacora::Accion;
+use monali_nucleo::cie::{Catalogo, Diagnostico};
 use monali_nucleo::editor::{CURSIVA, Editor, NEGRITA, SALTO, Tipo};
+use monali_nucleo::pacientes::Paciente;
 use monali_nucleo::perfil::Perfil as MiPerfil;
+use monali_nucleo::secciones;
 use monali_nucleo::testigo::Testigo;
 use monali_nucleo::{Error, Resultado, agenda, ejemplo, markdown, pdf};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -30,6 +35,17 @@ struct Sesion {
     boveda: Boveda,
     pacientes: Vec<Paciente>,
     actual: Option<Paciente>,
+    expediente: Option<secciones::Expediente>,
+    /// La versión más nueva de cada sección del expediente abierto.
+    secciones: BTreeMap<secciones::Seccion, secciones::Version>,
+    /// Con quién se va a abrir un expediente de pareja o familia.
+    elegidos: Vec<String>,
+    /// Lo que se busca en esa pantalla o en el catálogo.
+    buscado: String,
+    agregados: Vec<Diagnostico>,
+    hallados: Vec<Diagnostico>,
+    cie10: Option<Catalogo>,
+    /// Falta guardar la nota.
     pendiente: bool,
     /// `None`: la nota trae algo que el editor no sabe mostrar y se edita como Markdown.
     editor: Option<Editor>,
@@ -67,10 +83,6 @@ fn modelo<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(v))
 }
 
-fn fila(p: &Paciente) -> Fila {
-    Fila { uid: (&p.uid).into(), nombre: p.nombre().into(), telefono: (&p.telefono).into() }
-}
-
 impl App {
     /// Corre `f` con la sesión abierta y muestra el error, si lo hay. Sin sesión no hace nada.
     fn con(&self, f: impl FnOnce(&Datos, &mut Sesion) -> Resultado<()>) -> bool {
@@ -79,6 +91,9 @@ impl App {
         let mut sesion = self.sesion.borrow_mut();
         let Some(s) = sesion.as_mut() else { return false };
         let resultado = f(&datos, s);
+        if let Err(Error::Cie(linea)) = &resultado {
+            datos.set_numero(*linea as i32);
+        }
         datos.set_error(resultado.as_ref().err().map_or("", Error::codigo).into());
         resultado.is_ok()
     }
@@ -87,26 +102,15 @@ impl App {
         self.actividad(); // abrir o restaurar algo grande no es una suspensión
         let Some(v) = self.ventana.upgrade() else { return };
         let datos = v.global::<Datos>();
-        let abierta = resultado.and_then(|boveda| {
-            let pacientes = boveda.pacientes()?;
-            let zona = boveda.perfil()?.zona();
-            boveda.atestiguar(&*self.testigo);
-            Ok(Sesion {
-                boveda,
-                pacientes,
-                actual: None,
-                pendiente: false,
-                editor: None,
-                lunes: agenda::lunes(agenda::hoy(&zona)),
-            })
+        let abierta = resultado.and_then(expedientes::sesion).inspect(|s| {
+            s.boveda.atestiguar(&*self.testigo);
         });
         match abierta {
             Ok(s) => {
                 *self.sesion.borrow_mut() = Some(s);
                 datos.set_aviso("".into());
-                self.listar("");
                 self.revisar_respaldo();
-                datos.set_pantalla(Pantalla::Pacientes);
+                self.ver_lista();
             }
             Err(e) => {
                 datos.set_aviso("".into());
@@ -115,25 +119,15 @@ impl App {
         }
     }
 
-    fn listar(&self, buscado: &str) {
-        self.con(|datos, s| {
-            let buscado = simple(buscado.trim());
-            let filas = s.pacientes.iter().filter(|p| simple(&p.nombre()).contains(&buscado));
-            datos.set_pacientes(modelo(filas.map(fila).collect()));
-            datos.set_total(s.pacientes.len() as i32);
-            Ok(())
-        });
-    }
-
     /// Guarda lo escrito, si falta. `false` si no se pudo: quien llama no debe cambiar de pantalla.
     fn guardar(&self) -> bool {
         self.con(|datos, s| {
-            if let (true, Some(p)) = (s.pendiente, &s.actual) {
-                s.boveda.guardar_nota(&p.uid, &s.nota(datos))?;
+            if let (true, Some(e)) = (s.pendiente, &s.expediente) {
+                s.boveda.guardar_nota(&e.uid, &s.nota(datos))?;
                 s.pendiente = false;
                 datos.set_guardado(true);
             }
-            Ok(())
+            Self::guardar_seccion_abierta(datos, s).map(|_| ())
         })
     }
 
@@ -245,30 +239,6 @@ impl App {
         });
     }
 
-    fn ver_paciente(&self, uid: &str) {
-        if !self.guardar() {
-            return;
-        }
-        let bien = self.con(|datos, s| {
-            let Some(p) = s.pacientes.iter().find(|p| p.uid == uid).cloned() else { return Ok(()) };
-            let nota = s.boveda.nota(uid)?;
-            s.editor = Editor::de_markdown(&nota);
-            datos.set_con_formato(s.editor.is_some());
-            datos.set_nota(nota.into());
-            datos.set_paciente(fila(&p));
-            datos.set_guardado(true);
-            s.actual = Some(p);
-            Ok(())
-        });
-        if bien {
-            self.editar(|_, _| false);
-            self.con(|datos, _| {
-                datos.set_pantalla(Pantalla::Nota);
-                Ok(())
-            });
-        }
-    }
-
     fn ver_semana(&self, cambio: i32) {
         self.con(|datos, s| {
             let zona = s.boveda.perfil()?.zona();
@@ -297,30 +267,17 @@ impl App {
         });
     }
 
-    /// Quita de la ventana todo lo de los pacientes.
-    fn vaciar_expedientes(&self) {
-        let Some(v) = self.ventana.upgrade() else { return };
-        let datos = v.global::<Datos>();
-        datos.set_pacientes(ModelRc::default());
-        datos.set_total(0);
-        datos.set_citas(ModelRc::default());
-        datos.set_tramos(ModelRc::default());
-        datos.set_seleccion(ModelRc::default());
-        datos.set_escrito("".into());
-        *self.lienzo.borrow_mut() = Lienzo::nuevo();
-        datos.set_paciente(Fila::default());
-        datos.set_nota("".into());
-    }
-
     fn crear_pdf(&self) {
         self.guardar();
         let Some(v) = self.ventana.upgrade() else { return };
         let t = v.global::<Textos>();
         let mut bytes = vec![];
         let bien = self.con(|datos, s| {
-            let Some(p) = &s.actual else { return Ok(()) };
+            let Some(e) = &s.expediente else { return Ok(()) };
+            let pacientes = s.pacientes.iter().filter(|p| e.pacientes.contains(&p.uid));
             let yo = s.boveda.perfil()?;
-            bytes = pdf::crear(pdf::Plantilla::Nota, &datos_pdf(&t, &yo, p, &s.nota(datos)))?;
+            let datos = datos_pdf(&t, &yo, pacientes, &s.nota(datos));
+            bytes = pdf::crear(pdf::Plantilla::Nota, &datos)?;
             Ok(())
         });
         if !bien || bytes.is_empty() {
@@ -336,17 +293,26 @@ impl App {
         if let Some(ruta) = ruta {
             self.con(|_, s| {
                 std::fs::write(ruta, bytes)?;
-                let paciente = s.actual.as_ref().map_or("", |p| &p.uid);
-                s.boveda.registrar(Accion::ExpedientePdf, paciente, &[])
+                let expediente = s.expediente.as_ref().map_or("", |e| &e.uid);
+                s.boveda.registrar(Accion::ExpedientePdf, expediente, &[])
             });
         }
     }
 }
 
 /// Los datos que esperan las plantillas de Monali (`frontend/src/pdf/datos.ts`).
-fn datos_pdf(t: &Textos, yo: &MiPerfil, p: &Paciente, nota: &str) -> serde_json::Value {
+fn datos_pdf<'a>(
+    t: &Textos,
+    yo: &MiPerfil,
+    pacientes: impl Iterator<Item = &'a Paciente>,
+    nota: &str,
+) -> serde_json::Value {
     let s = |v: SharedString| v.to_string();
     let hoy = agenda::hoy(&yo.zona()).strftime("%d/%m/%Y").to_string();
+    let telefono = s(t.get_pdf_telefono());
+    let pacientes = pacientes
+        .map(|p| serde_json::json!({ "nombre": p.nombre(), "filas": [[telefono, p.telefono]] }))
+        .collect::<Vec<_>>();
     serde_json::json!({
         "tipo": "nota",
         "idioma": "es",
@@ -358,7 +324,7 @@ fn datos_pdf(t: &Textos, yo: &MiPerfil, p: &Paciente, nota: &str) -> serde_json:
             "leyenda": s(t.get_pdf_leyenda()), "pagina": s(t.get_pdf_pagina()), "de": s(t.get_pdf_de()),
             "hash": "", "cedula": s(t.get_pdf_cedula()), "anexos": "",
         },
-        "pacientes": [{ "nombre": p.nombre(), "filas": [[s(t.get_pdf_telefono()), p.telefono]] }],
+        "pacientes": pacientes,
         "secciones": [],
         "notas": [{
             "titulo": s(t.get_pdf_nota()),
@@ -433,16 +399,15 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
         }};
     }
     cuenta::conectar(&acciones, &app);
+    expedientes::conectar(&acciones, &app);
     al!(on_ejemplo, |app| {
         app.con(|_, s| {
-            ejemplo::cargar(&s.boveda)?;
+            ejemplo::cargar(&s.boveda, 60)?;
             s.pacientes = s.boveda.pacientes()?;
             Ok(())
         });
         app.listar("");
     });
-    al!(on_buscar, |app, texto| app.listar(&texto));
-    al!(on_paciente, |app, uid| app.ver_paciente(&uid));
     al!(on_ir, |app, pantalla| {
         if !app.guardar() {
             return;
@@ -455,10 +420,11 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
             Pantalla::Agenda => app.ver_semana(0),
             Pantalla::Ajustes => return app.ver_ajustes(),
             Pantalla::Bitacora => return app.ver_bitacora(),
-            _ => {
-                app.listar("");
+            Pantalla::Pacientes => {
                 app.revisar_respaldo();
+                return app.ver_lista();
             }
+            _ => {}
         }
         app.con(|datos, _| {
             datos.set_pantalla(pantalla);
@@ -553,7 +519,10 @@ mod tests {
         acciones.invoke_buscar("zoe inventado".into());
         let encontrado = datos.get_pacientes().row_data(0).unwrap();
         acciones.invoke_paciente(encontrado.uid.clone());
-        assert_eq!(datos.get_pantalla(), Pantalla::Nota);
+        assert_eq!(datos.get_pantalla(), Pantalla::Ficha);
+        let expediente = datos.get_expedientes().row_data(0).unwrap().uid;
+        acciones.invoke_expediente(expediente.clone());
+        assert_eq!(datos.get_pantalla(), Pantalla::Expediente);
         assert!(datos.get_con_formato() && datos.get_tramos().row_count() > 3);
 
         // Todo lo escrito se reemplaza, y las negritas se ponen con el botón y con el teclado.
@@ -567,9 +536,11 @@ mod tests {
         assert_eq!(datos.get_tramos().row_data(0).unwrap().texto, "Acción");
         {
             let sesion = app.sesion.borrow();
-            let p = sesion.as_ref().unwrap().actual.as_ref().unwrap();
-            let yo = sesion.as_ref().unwrap().boveda.perfil().unwrap();
-            let json = datos_pdf(&v.global::<Textos>(), &yo, p, &sesion.as_ref().unwrap().nota(&datos));
+            let s = sesion.as_ref().unwrap();
+            let yo = s.boveda.perfil().unwrap();
+            let dos = s.pacientes[..2].iter();
+            let json = datos_pdf(&v.global::<Textos>(), &yo, dos, &s.nota(&datos));
+            assert_eq!(json["pacientes"][1]["nombre"], s.pacientes[1].nombre());
             assert_eq!(json["profesionista"]["nombre"], "Ada Inventada");
             assert!(pdf::crear(pdf::Plantilla::Nota, &json).unwrap().starts_with(b"%PDF"));
         }
@@ -583,13 +554,15 @@ mod tests {
         assert_eq!(datos.get_pantalla(), Pantalla::Pacientes);
         acciones.invoke_buscar("zoe inventado".into());
         clic(&v, &encontrado.nombre);
-        assert_eq!(datos.get_pantalla(), Pantalla::Nota);
+        assert_eq!(datos.get_pantalla(), Pantalla::Ficha);
+        clic(&v, &format!("Individual, desde {}", datos.get_alta()));
+        assert_eq!(datos.get_pantalla(), Pantalla::Expediente);
         clic(&v, "Cursiva");
         assert!(datos.get_cursiva());
         clic(&v, "Agenda");
         let cita = datos.get_citas().iter().find(|c| c.minuto < 13 * 60).unwrap();
         clic(&v, &format!("{}, {}, {}", v.global::<Textos>().invoke_dia(cita.dia), cita.hora, cita.nombre));
-        assert_eq!((datos.get_pantalla(), datos.get_paciente().uid), (Pantalla::Nota, cita.uid));
+        assert_eq!((datos.get_pantalla(), datos.get_paciente()), (Pantalla::Ficha, cita.uid));
 
         // Bloquear no deja nada en la ventana, y lo escrito sigue ahí al volver.
         acciones.invoke_bloquear();
@@ -598,14 +571,13 @@ mod tests {
         acciones.invoke_abrir("equivocada".into());
         assert_eq!((datos.get_error().as_str(), datos.get_pantalla()), ("autenticacion", Pantalla::Acceso));
         acciones.invoke_abrir(CLAVE.into());
-        acciones.invoke_paciente(encontrado.uid);
+        acciones.invoke_expediente(expediente.clone());
         assert_eq!(datos.get_nota(), "## **Acción** y pingüino");
 
         // Lo que el editor no sabe mostrar se edita como Markdown, sin perderlo.
         let tabla = "| a |\n|---|\n| b |";
-        app.con(|_, s| s.boveda.guardar_nota(&s.actual.as_ref().unwrap().uid, tabla));
-        let uid = datos.get_paciente().uid;
-        acciones.invoke_paciente(uid);
+        app.con(|_, s| s.boveda.guardar_nota(&expediente, tabla));
+        acciones.invoke_expediente(expediente);
         assert_eq!((datos.get_con_formato(), datos.get_nota().as_str()), (false, tabla));
         app.sesion.take(); // Windows no borra archivos abiertos
         std::fs::remove_dir_all(dir).unwrap();

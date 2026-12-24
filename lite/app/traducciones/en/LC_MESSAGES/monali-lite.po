@@ -91,14 +91,8 @@ msgstr "Open"
 msgid "Pacientes"
 msgstr "Patients"
 
-msgid "Todavía no hay pacientes. Carga los de ejemplo para probar."
-msgstr "There are no patients yet. Load the sample ones to try it out."
-
 msgid "Cargar datos de ejemplo"
 msgstr "Load sample data"
-
-msgid "Buscar por nombre"
-msgstr "Search by name"
 
 msgid "Negritas"
 msgstr "Bold"
@@ -589,3 +583,320 @@ msgstr "Line {} of that file has a value that is missing, too long or repeated. 
 
 msgid "Catálogo CIE-10 importado"
 msgstr "ICD-10 catalog imported"
+
+msgid "CIE-11"
+msgstr "ICD-11"
+
+msgid "CIE-10"
+msgstr "ICD-10"
+
+msgid "CIE-11, Organización Mundial de la Salud 2019, https://icd.who.int/browse11. Licencia CC BY-ND 3.0 IGO."
+msgstr "ICD-11, World Health Organization 2019, https://icd.who.int/browse11. Licensed under CC BY-ND 3.0 IGO."
+
+msgid "Catálogo"
+msgstr "Catalog"
+
+msgid "Buscar por clave o nombre"
+msgstr "Search by code or name"
+
+msgid "La CIE-10 no viene incluida. Impórtala de un CSV en UTF-8 con las columnas clave y descripcion."
+msgstr "ICD-10 is not included. Import it from a UTF-8 CSV with the columns clave and descripcion."
+
+msgid "Resultados"
+msgstr "Results"
+
+msgid "Agregar"
+msgstr "Add"
+
+msgid "Importar la CIE-10"
+msgstr "Import ICD-10"
+
+msgid "Importar otra CIE-10"
+msgstr "Import another ICD-10"
+
+msgid "Diagnósticos agregados"
+msgstr "Diagnoses added"
+
+msgid "Sin diagnósticos registrados."
+msgstr "No diagnoses recorded."
+
+msgid "Quitar"
+msgstr "Remove"
+
+msgid "Texto"
+msgstr "Text"
+
+msgid "Si cambias de pantalla o la app se bloquea, lo que llevas se guarda como versión nueva."
+msgstr "If you change screens or the app locks, what you have so far is saved as a new version."
+
+msgid "Guardar versión nueva"
+msgstr "Save new version"
+
+msgid "Aún no hay nada aquí."
+msgstr "Nothing here yet."
+
+msgid "Versión (la más nueva primero)"
+msgstr "Version (newest first)"
+
+msgid "Contenido de esta versión"
+msgstr "Contents of this version"
+
+msgid "Editar"
+msgstr "Edit"
+
+msgid "Volver a la ficha"
+msgstr "Back to details"
+
+msgid "Historia clínica"
+msgstr "Clinical history"
+
+msgid "Diagnósticos"
+msgstr "Diagnoses"
+
+msgid "Medicación"
+msgstr "Medication"
+
+msgid "Contactos de emergencia"
+msgstr "Emergency contacts"
+
+msgid "Siguiente sesión"
+msgstr "Next session"
+
+msgid "Nuevo paciente"
+msgstr "New patient"
+
+msgid "Todavía no hay pacientes. Da de alta el primero, o carga los de ejemplo para probar."
+msgstr "There are no patients yet. Add the first one, or load the sample ones to try it out."
+
+msgid "Buscar por nombre, teléfono o CURP"
+msgstr "Search by name, phone or CURP"
+
+msgid "Ver archivados"
+msgstr "Show archived"
+
+msgid "Solo los nombres y los apellidos son obligatorios. Escribe la fecha como 24/12/1990."
+msgstr "Only first and last names are required. Write the date as day/month/year, like 24/12/1990."
+
+msgid "Nombres"
+msgstr "First names"
+
+msgid "Apellidos"
+msgstr "Last names"
+
+msgid "Fecha de nacimiento"
+msgstr "Date of birth"
+
+msgid "Sexo"
+msgstr "Sex"
+
+msgid "Correo"
+msgstr "Email"
+
+msgid "CURP"
+msgstr "CURP"
+
+msgid "Enlace fijo (https)"
+msgstr "Fixed link (https)"
+
+msgid "Domicilio"
+msgstr "Address"
+
+msgid "Dar de alta"
+msgstr "Add patient"
+
+msgid "Editar datos"
+msgstr "Edit details"
+
+msgid "Ya hay pacientes que podrían ser la misma persona. Todavía no se guardó nada."
+msgstr "Some existing patients could be the same person. Nothing has been saved yet."
+
+msgid "Pacientes parecidos"
+msgstr "Similar patients"
+
+msgid "Ver"
+msgstr "View"
+
+msgid "Archivado"
+msgstr "Archived"
+
+msgid "Corregir datos"
+msgstr "Correct details"
+
+msgid "Crear de todos modos"
+msgstr "Create anyway"
+
+msgid "Volver a pacientes"
+msgstr "Back to patients"
+
+msgid "Bloquear por solicitud ARCO"
+msgstr "Block due to an ARCO request"
+
+msgid "Si la persona pidió cancelar sus datos (ARCO), aquí dejan de verse su ficha, sus citas y todos sus expedientes, también los de pareja o familia. Siguen guardados y cifrados, porque la ley pide conservarlos un tiempo, y también están en los respaldos que ya hiciste."
+msgstr "If the person asked to have their data cancelled (ARCO), their details, appointments and all their records, including couple or family ones, are no longer shown here. They stay stored and encrypted, because the law requires keeping them for a time, and they are also in the backups you already made."
+
+msgid "No se puede deshacer."
+msgstr "This cannot be undone."
+
+msgid "Motivo (queda cifrado)"
+msgstr "Reason (stored encrypted)"
+
+msgid "Sí, bloquear para siempre"
+msgstr "Yes, block forever"
+
+msgid "Alta"
+msgstr "Added"
+
+msgid "Nacimiento"
+msgstr "Born"
+
+msgid "Enlace fijo"
+msgstr "Fixed link"
+
+msgid "Archivar no borra nada: el expediente se conserva y puedes volver a activarlo."
+msgstr "Archiving deletes nothing: the record is kept and you can make it active again."
+
+msgid "Sí, archivar"
+msgstr "Yes, archive"
+
+msgid "Archivar"
+msgstr "Archive"
+
+msgid "Volver a activos"
+msgstr "Make active again"
+
+msgid "Bloquear (ARCO)"
+msgstr "Block (ARCO)"
+
+msgid "Sin expediente todavía."
+msgstr "No record yet."
+
+msgid "Individual, desde {}"
+msgstr "Individual, since {}"
+
+msgid "Con {}, desde {}"
+msgstr "With {}, since {}"
+
+msgid "Abrir expediente"
+msgstr "Open record"
+
+msgid "Expediente de pareja o familia"
+msgstr "Couple or family record"
+
+msgid "Un solo expediente para {} y las personas que elijas. Cada una conserva su ficha y verá el expediente en ella."
+msgstr "A single record for {} and the people you choose. Each one keeps their own details, and the record appears in all of them."
+
+msgid "Pacientes que puedes agregar"
+msgstr "Patients you can add"
+
+msgid "Elegidos"
+msgstr "Chosen"
+
+msgid "Todavía nadie."
+msgstr "No one yet."
+
+msgid "Sin especificar"
+msgstr "Not specified"
+
+msgid "Femenino"
+msgstr "Female"
+
+msgid "Masculino"
+msgstr "Male"
+
+msgid "Otro"
+msgstr "Other"
+
+msgid "Elige el CSV de la CIE-10"
+msgstr "Choose the ICD-10 CSV"
+
+msgid "Faltan los nombres o los apellidos."
+msgstr "First or last names are missing."
+
+msgid "El correo no es válido."
+msgstr "The email is not valid."
+
+msgid "El enlace fijo debe empezar con https://."
+msgstr "The fixed link must start with https://."
+
+msgid "La CURP no tiene el formato correcto."
+msgstr "The CURP is not in the right format."
+
+msgid "La fecha de nacimiento de la CURP no existe."
+msgstr "The date of birth in the CURP does not exist."
+
+msgid "El dígito verificador de la CURP no coincide: revisa que esté bien copiada."
+msgstr "The CURP check digit does not match: make sure it was copied correctly."
+
+msgid "Vuelve a activar al paciente antes de editarlo."
+msgstr "Make the patient active again before editing."
+
+msgid "Este paciente ya tiene su expediente individual."
+msgstr "This patient already has an individual record."
+
+msgid "Ese paciente o expediente ya no está."
+msgstr "That patient or record is no longer there."
+
+msgid "Monali Lite se bloqueó con la ficha de un paciente a medias. Lo que no habías guardado en ella se perdió."
+msgstr "Monali Lite locked while a patient's details were half filled in. Anything you had not saved there was lost."
+
+msgid "Paciente dado de alta."
+msgstr "Patient added."
+
+msgid "Paciente archivado."
+msgstr "Patient archived."
+
+msgid "El paciente está otra vez entre los activos."
+msgstr "The patient is active again."
+
+msgid "Paciente bloqueado."
+msgstr "Patient blocked."
+
+msgid "Expediente abierto."
+msgstr "Record opened."
+
+msgid "Datos guardados."
+msgstr "Details saved."
+
+msgid "No cambió nada: no hizo falta una versión nueva."
+msgstr "Nothing changed: no new version was needed."
+
+msgid "Versión nueva guardada."
+msgstr "New version saved."
+
+msgid "CIE-10 importada: {} claves."
+msgstr "ICD-10 imported: {} codes."
+
+msgid "Consulta de la lista de pacientes"
+msgstr "Patient list viewed"
+
+msgid "Aviso de un posible paciente duplicado"
+msgstr "Possible duplicate patient warning"
+
+msgid "Paciente archivado"
+msgstr "Patient archived"
+
+msgid "Paciente de vuelta entre los activos"
+msgstr "Patient made active again"
+
+msgid "Paciente bloqueado por solicitud ARCO"
+msgstr "Patient blocked due to an ARCO request"
+
+msgid "Consulta de un expediente"
+msgstr "Record viewed"
+
+msgid "Versión nueva de una sección"
+msgstr "New version of a section"
+
+msgid "Consulta de una versión anterior"
+msgstr "Earlier version viewed"
+
+msgid "Consulta de las notas"
+msgstr "Notes viewed"
+
+msgid "{n} nota"
+msgid_plural "{n} notas"
+msgstr[0] "{n} note"
+msgstr[1] "{n} notes"
+
+msgid "Lista de pacientes"
+msgstr "Patient list"

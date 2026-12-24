@@ -53,7 +53,7 @@ fn lugar(opciones: &[u32], valor: u32, de_fabrica: u32) -> i32 {
     de(valor).or_else(|| de(de_fabrica)).unwrap_or(0) as i32
 }
 
-fn hora(milisegundos: i64, zona: &TimeZone) -> String {
+pub fn hora(milisegundos: i64, zona: &TimeZone) -> String {
     let momento = Timestamp::from_millisecond(milisegundos).unwrap_or_default();
     momento.to_zoned(zona.clone()).strftime("%d/%m/%Y %H:%M").to_string()
 }
@@ -80,7 +80,7 @@ impl App {
         resultado.ok()
     }
 
-    fn avisar(&self, codigo: &str) {
+    pub fn avisar(&self, codigo: &str) {
         self.datos(|_, d| d.set_aviso(codigo.into()));
     }
 
@@ -521,10 +521,13 @@ impl App {
             s.boveda.atestiguar(&*self.testigo);
             Ok(())
         });
+        let mut a_medias = false;
+        self.datos(|_, d| a_medias = d.get_pantalla() == Pantalla::Formulario);
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado
         self.vaciar();
         self.ir_a_acceso();
         self.avisar(match motivo {
+            _ if a_medias => "ficha_perdida",
             Motivo::Persona => "",
             Motivo::Inactividad => "inactividad",
             Motivo::Suspension => "suspension",
