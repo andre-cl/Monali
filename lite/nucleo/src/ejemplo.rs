@@ -1,7 +1,6 @@
 //! Datos sintéticos para probar. Ningún nombre ni texto viene de una persona real.
 
 use jiff::ToSpan;
-use jiff::tz::TimeZone;
 
 use crate::agenda::{hoy, instante, lunes};
 use crate::base::{Boveda, Cita, Paciente};
@@ -19,7 +18,8 @@ diafragmática dos veces al día\n- Revisar el registro de actividades\n\n1. Age
 
 /// 60 pacientes, una nota cada uno (la primera, muy larga) y una semana de citas.
 pub fn cargar(b: &Boveda) -> Resultado<()> {
-    let (zona, inicio) = (TimeZone::system(), lunes(hoy()));
+    let zona = b.perfil()?.zona();
+    let inicio = lunes(hoy(&zona));
     b.juntos(|| {
         for i in 0..60usize {
             let p = Paciente {

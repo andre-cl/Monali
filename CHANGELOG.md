@@ -14,7 +14,20 @@ avisos, IA opcional y respaldos cifrados.
 
 - Prototipo de Monali Lite en `lite/`: app de escritorio en Rust, sin internet y para una sola persona.
   Las notas se escriben con un editor propio: títulos, negritas, cursivas y listas a la vista, guardadas
-  como Markdown. Solo para datos sintéticos: todavía no hay kit de recuperación, respaldos ni bitácora.
+  como Markdown. Solo para datos sintéticos.
+- Monali Lite: con una llave de recuperación y un respaldo, perder la contraseña, la computadora o un
+  archivo ya no es perder los expedientes.
+  - Al crear la cuenta se guarda una llave de recuperación en PDF, y no hay cuenta hasta teclear un grupo de
+    ella. Con esa llave se elige otra contraseña; la llave usada deja de servir. Las contraseñas piden
+    lo mismo que en Monali: al menos 12 caracteres y 3 de 4 puntos.
+  - Respaldos cifrados en la carpeta que se elija, a mano y solos al cerrar. Se comprueban después de
+    escribirse, se conservan los últimos y se restauran en una computadora sin datos. Cada respaldo se abre
+    con la contraseña o la llave que había al hacerlo.
+  - Bitácora encadenada, sin nombres ni texto clínico, que se consulta, se filtra y se verifica.
+  - Se bloquea sola por inactividad y al suspender la computadora, y antes guarda lo escrito.
+  - Perfil con nombre, cédula, consultorio y zona horaria, que salen en los PDF y la agenda.
+  - La base de datos cambia de versión sin perder nada: primero se copia. Los datos del primer prototipo no
+    se convierten ni se borran.
 - Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
   sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
   plantilla y paquetes `.monali`. Todavía no se usa en la ventana. `make lite-muestras` regenera los dos

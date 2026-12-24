@@ -1,84 +1,31 @@
 import { ListView, ScrollView } from "std-widgets.slint";
-import { Tema, Titulo, Boton, Campo, AreaTexto, Destino } from "piezas.slint";
+import { Tema, Titulo, Boton, Campo, AreaTexto, Destino, Avisos, Parrafo } from "piezas.slint";
+import { Acceso, Alta, Kit, Recuperar, ClaveOlvidada, Restaurar } from "acceso.slint";
+import { PantallaAjustes } from "ajustes.slint";
+import { PantallaBitacora } from "bitacora.slint";
 import { Editor } from "editor.slint";
-import { Datos, Acciones, Pantalla } from "datos.slint";
+import { Datos, Acciones, Pantalla, Seccion } from "datos.slint";
 import { Textos } from "textos.slint";
 export { Textos, Datos, Acciones }
-
-component Aviso inherits Rectangle {
-    in property <string> codigo;
-    height: letras.preferred-height + 28px;
-    background: #fbeceb;
-    letras := Text {
-        x: 16px; width: parent.width - 32px;
-        text: Textos.error(root.codigo);
-        color: Tema.error;
-        wrap: word-wrap;
-        accessible-live-region: assertive;
-    }
-}
-
-component Acceso inherits Rectangle {
-    background: Tema.cal;
-    Rectangle { y: parent.height - 96px; height: 96px; background: Tema.ocre; }
-    Rectangle {
-        width: 480px;
-        height: caja.preferred-height;
-        background: Tema.patio;
-        border-width: 3px;
-        border-color: Tema.muro;
-        caja := VerticalLayout {
-            padding: 40px;
-            spacing: 20px;
-            Titulo { text: "Monali Lite"; }
-            Text {
-                text: Datos.hay-cuenta ? @tr("Escribe tu contraseña para abrir tus expedientes.") : @tr("Elige una contraseña. Es lo único que abre tus expedientes: si la pierdes, nadie puede recuperarlos.");
-                wrap: word-wrap;
-                color: Tema.tinta-2;
-            }
-            Text {
-                text: @tr("Prototipo: úsalo solo con datos inventados.");
-                font-weight: 700;
-                wrap: word-wrap;
-            }
-            if Datos.error != "": Aviso { codigo: Datos.error; }
-            clave := Campo {
-                etiqueta: @tr("Contraseña");
-                secreto: true;
-                aceptado => { if Datos.hay-cuenta { boton.pulsado(); } else { otra.focus(); } }
-            }
-            otra := Campo {
-                visible: !Datos.hay-cuenta;
-                height: Datos.hay-cuenta ? 0px : 74px;
-                etiqueta: @tr("Repite la contraseña");
-                secreto: true;
-                aceptado => { boton.pulsado(); }
-            }
-            boton := Boton {
-                texto: Datos.hay-cuenta ? @tr("Abrir") : @tr("Crear");
-                pulsado => {
-                    if Datos.hay-cuenta { Acciones.abrir(clave.texto); } else { Acciones.crear(clave.texto, otra.texto); }
-                    clave.texto = "";
-                    otra.texto = "";
-                    clave.focus();
-                }
-            }
-            HorizontalLayout {
-                spacing: 12px;
-                alignment: start;
-                Boton { texto: "Español"; secundario: true; pulsado => { Acciones.idioma(""); } }
-                Boton { texto: "English"; secundario: true; pulsado => { Acciones.idioma("en"); } }
-            }
-        }
-    }
-    init => { clave.focus(); }
-}
 
 component Pacientes inherits VerticalLayout {
     padding: 40px;
     spacing: 20px;
-    Titulo { text: @tr("Pacientes"); }
+    Titulo { text: @tr("Pacientes"); vertical-stretch: 0; }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.respaldo-urge && Datos.total > 0: Rectangle {
+        height: 72px;
+        vertical-stretch: 0;
+        background: Tema.lavanda;
+        HorizontalLayout {
+            padding: 14px; padding-left: 16px;
+            spacing: 16px;
+            Text { text: @tr("Hay cambios que no están en ningún respaldo."); wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+            Boton { texto: @tr("Ver respaldos"); pulsado => { Datos.seccion = Seccion.respaldos; Acciones.ir(Pantalla.ajustes); } }
+        }
+    }
     if Datos.total == 0: VerticalLayout {
+        vertical-stretch: 1;
         spacing: 16px;
         alignment: start;
         Text { text: @tr("Todavía no hay pacientes. Carga los de ejemplo para probar."); wrap: word-wrap; }
@@ -146,7 +93,7 @@ component Nota inherits VerticalLayout {
         Text { text: @tr("Esta nota tiene tablas u otro contenido que el editor no muestra. Aquí la editas como texto, sin perder nada."); wrap: word-wrap; color: Tema.tinta-2; }
         AreaTexto { vertical-stretch: 1; etiqueta: @tr("Nota"); texto <=> Datos.nota; editado => { Acciones.editado(); } }
     }
-    if Datos.error != "": Aviso { codigo: Datos.error; }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
     HorizontalLayout {
         spacing: 16px;
         Text { text: Datos.guardado ? @tr("Guardado") : @tr("Escribiendo…"); color: Tema.tinta-2; vertical-alignment: center; horizontal-stretch: 1; }
@@ -162,6 +109,7 @@ component Agenda inherits VerticalLayout {
     padding: 40px;
     spacing: 16px;
     Titulo { text: @tr("Agenda"); }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
     HorizontalLayout {
         spacing: 12px;
         alignment: start;
@@ -223,38 +171,60 @@ export component Ventana inherits Window {
     title: "Monali Lite";
     icon: @image-url("logo.svg");
     min-width: 900px;
-    min-height: 620px;
+    min-height: 680px;
     preferred-width: 1280px;
     preferred-height: 820px;
     background: Tema.patio;
     default-font-family: "Atkinson Hyperlegible Next";
     default-font-size: Tema.texto;
+    property <bool> con-sesion: Datos.pantalla == Pantalla.pacientes || Datos.pantalla == Pantalla.nota || Datos.pantalla == Pantalla.agenda || Datos.pantalla == Pantalla.bitacora || Datos.pantalla == Pantalla.ajustes;
 
-    if Datos.pantalla == Pantalla.acceso: Acceso { }
-    if Datos.pantalla != Pantalla.acceso: HorizontalLayout {
-        Rectangle {
-            width: 240px;
-            background: Tema.muro;
-            VerticalLayout {
-                padding-top: 24px;
-                padding-bottom: 24px;
-                HorizontalLayout {
-                    padding-left: 24px; padding-bottom: 24px; spacing: 12px;
-                    Image { source: @image-url("logo.svg"); width: 36px; height: 36px; accessible-role: none; }
-                    Text { text: "Monali Lite"; color: Tema.muro-texto; font-weight: 700; font-size: 20px; vertical-alignment: center; }
+    // Todo pasa por aquí antes de llegar a su control: así se sabe si alguien la está usando.
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        capture-key-pressed => { Acciones.actividad(); reject }
+        TouchArea {
+            changed mouse-x => { Acciones.actividad(); }
+            changed mouse-y => { Acciones.actividad(); }
+
+            if Datos.pantalla == Pantalla.acceso: Acceso { }
+            if Datos.pantalla == Pantalla.alta: Alta { }
+            if Datos.pantalla == Pantalla.kit: Kit { }
+            if Datos.pantalla == Pantalla.recuperar: Recuperar { }
+            if Datos.pantalla == Pantalla.clave-nueva: ClaveOlvidada { }
+            if Datos.pantalla == Pantalla.restaurar: Restaurar { }
+            if root.con-sesion: HorizontalLayout {
+                Rectangle {
+                    width: 240px;
+                    background: Tema.muro;
+                    VerticalLayout {
+                        padding-top: 24px;
+                        padding-bottom: 24px;
+                        HorizontalLayout {
+                            padding-left: 24px; padding-bottom: 24px; spacing: 12px;
+                            Image { source: @image-url("logo.svg"); width: 36px; height: 36px; accessible-role: none; }
+                            Text { text: "Monali Lite"; color: Tema.muro-texto; font-weight: 700; font-size: 20px; vertical-alignment: center; }
+                        }
+                        Destino { texto: @tr("Pacientes"); actual: Datos.pantalla == Pantalla.pacientes; pulsado => { Acciones.ir(Pantalla.pacientes); } }
+                        Destino { texto: @tr("Agenda"); actual: Datos.pantalla == Pantalla.agenda; pulsado => { Acciones.ir(Pantalla.agenda); } }
+                        Rectangle { vertical-stretch: 1; }
+                        Destino { texto: @tr("Bitácora"); actual: Datos.pantalla == Pantalla.bitacora; pulsado => { Acciones.ir(Pantalla.bitacora); } }
+                        Destino { texto: @tr("Ajustes"); actual: Datos.pantalla == Pantalla.ajustes; pulsado => { Acciones.ir(Pantalla.ajustes); } }
+                        Destino { texto: @tr("Bloquear"); pulsado => { Acciones.bloquear(); } }
+                    }
                 }
-                Destino { texto: @tr("Pacientes"); actual: Datos.pantalla == Pantalla.pacientes; pulsado => { Acciones.ir(Pantalla.pacientes); } }
-                Destino { texto: @tr("Agenda"); actual: Datos.pantalla == Pantalla.agenda; pulsado => { Acciones.ir(Pantalla.agenda); } }
-                Rectangle { vertical-stretch: 1; }
-                Destino { texto: @tr("Bloquear"); pulsado => { Acciones.bloquear(); } }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    if Datos.pantalla == Pantalla.pacientes: Pacientes { }
+                    if Datos.pantalla == Pantalla.nota: Nota { }
+                    if Datos.pantalla == Pantalla.agenda: Agenda { }
+                    if Datos.pantalla == Pantalla.bitacora: PantallaBitacora { }
+                    if Datos.pantalla == Pantalla.ajustes: PantallaAjustes { }
+                }
+                Rectangle { width: 24px; background: Tema.marco; }
             }
         }
-        Rectangle {
-            horizontal-stretch: 1;
-            if Datos.pantalla == Pantalla.pacientes: Pacientes { }
-            if Datos.pantalla == Pantalla.nota: Nota { }
-            if Datos.pantalla == Pantalla.agenda: Agenda { }
-        }
-        Rectangle { width: 24px; background: Tema.marco; }
     }
+    Timer { interval: 5s; running: true; triggered => { Acciones.revisar-tiempo(); } }
 }

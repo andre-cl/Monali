@@ -80,6 +80,17 @@ pub fn sha256(datos: &[u8]) -> [u8; 32] {
     out
 }
 
+pub fn hmac_sha256(llave: &Llave, datos: &[u8]) -> [u8; 32] {
+    iniciar();
+    let mut out = [0u8; 32];
+    // SAFETY: out mide crypto_auth_hmacsha256_BYTES y la llave KEYBYTES; puntero y largo, del mismo slice.
+    let ok = unsafe {
+        c::crypto_auth_hmacsha256(out.as_mut_ptr(), datos.as_ptr(), datos.len() as u64, llave.as_ptr())
+    };
+    assert_eq!(ok, 0, "un HMAC en memoria no falla");
+    out
+}
+
 /// La pública X25519 de una privada.
 pub fn publica(privada: &Llave) -> Llave {
     iniciar();
@@ -330,6 +341,13 @@ mod tests {
     #[test]
     fn sha256_da_el_resumen_conocido_de_la_cadena_vacia() {
         assert!(sha256(b"").starts_with(&[0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14]));
+    }
+
+    #[test]
+    fn el_hmac_es_el_del_rfc_4231() {
+        let mut llave = [0; LLAVE]; // la del caso 1 mide 20 bytes; HMAC la completa con ceros
+        llave[..20].fill(0x0b);
+        assert!(hmac_sha256(&llave, b"Hi There").starts_with(&[0xb0, 0x34, 0x4c, 0x61, 0xd8, 0xdb]));
     }
 
     #[test]

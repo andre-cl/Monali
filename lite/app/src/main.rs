@@ -1,20 +1,25 @@
 //! Ventana de Monali Lite. Aquí solo se conecta la interfaz con `monali-nucleo`.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod cuenta;
 mod lienzo;
+#[cfg(test)]
+mod pruebas;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
-use jiff::tz::TimeZone;
 use jiff::{ToSpan, civil::Date};
 use lienzo::Lienzo;
 use monali_nucleo::base::{self, Boveda, Paciente, simple};
+use monali_nucleo::bitacora::Accion;
 use monali_nucleo::editor::{CURSIVA, Editor, NEGRITA, SALTO, Tipo};
+use monali_nucleo::perfil::Perfil as MiPerfil;
 use monali_nucleo::{Error, Resultado, agenda, ejemplo, markdown, pdf};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use zeroize::Zeroizing;
 
 slint::include_modules!();
 
@@ -44,6 +49,13 @@ struct App {
     lienzo: RefCell<Lienzo>,
     /// Último clic en el editor: cuándo, dónde y cuántos seguidos.
     clics: RefCell<(Instant, f32, f32, i32)>,
+    tramite: RefCell<Option<cuenta::Tramite>>,
+    /// Abierta con la llave de recuperación: falta elegir la contraseña nueva.
+    recuperada: RefCell<Option<(Boveda, Zeroizing<[u8; 32]>)>>,
+    /// El respaldo que se va a restaurar.
+    archivo: RefCell<Option<PathBuf>>,
+    /// La última vez que alguien la usó, y el último vistazo al reloj de la pared.
+    reloj: Cell<(Instant, SystemTime)>,
 }
 
 fn modelo<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
@@ -67,27 +79,33 @@ impl App {
     }
 
     fn entrar(&self, resultado: Resultado<Boveda>) {
+        self.actividad(); // abrir o restaurar algo grande no es una suspensión
         let Some(v) = self.ventana.upgrade() else { return };
         let datos = v.global::<Datos>();
         let abierta = resultado.and_then(|boveda| {
             let pacientes = boveda.pacientes()?;
+            let zona = boveda.perfil()?.zona();
             Ok(Sesion {
                 boveda,
                 pacientes,
                 actual: None,
                 pendiente: false,
                 editor: None,
-                lunes: agenda::lunes(agenda::hoy()),
+                lunes: agenda::lunes(agenda::hoy(&zona)),
             })
         });
         match abierta {
             Ok(s) => {
                 *self.sesion.borrow_mut() = Some(s);
-                datos.set_hay_cuenta(true);
+                datos.set_aviso("".into());
                 self.listar("");
+                self.revisar_respaldo();
                 datos.set_pantalla(Pantalla::Pacientes);
             }
-            Err(e) => datos.set_error(e.codigo().into()),
+            Err(e) => {
+                datos.set_aviso("".into());
+                datos.set_error(e.codigo().into());
+            }
         }
     }
 
@@ -247,12 +265,12 @@ impl App {
 
     fn ver_semana(&self, cambio: i32) {
         self.con(|datos, s| {
+            let zona = s.boveda.perfil()?.zona();
             s.lunes = if cambio == 0 {
-                agenda::lunes(agenda::hoy())
+                agenda::lunes(agenda::hoy(&zona))
             } else {
                 s.lunes + (7 * i64::from(cambio)).days()
             };
-            let zona = TimeZone::system();
             let limite = |dias: i64| agenda::instante(s.lunes + dias.days(), 0, 0, &zona);
             let citas = s.boveda.citas(limite(0), limite(7))?.into_iter().map(|c| {
                 let (dia, minuto) = agenda::lugar(c.inicio, &zona);
@@ -273,15 +291,12 @@ impl App {
         });
     }
 
-    fn bloquear(&self) {
-        if !self.guardar() {
-            return;
-        }
-        *self.sesion.borrow_mut() = None; // borra la llave de la memoria y suelta el candado
+    /// Quita de la ventana todo lo de los pacientes.
+    fn vaciar_expedientes(&self) {
         let Some(v) = self.ventana.upgrade() else { return };
         let datos = v.global::<Datos>();
-        datos.set_pantalla(Pantalla::Acceso);
         datos.set_pacientes(ModelRc::default());
+        datos.set_total(0);
         datos.set_citas(ModelRc::default());
         datos.set_tramos(ModelRc::default());
         datos.set_seleccion(ModelRc::default());
@@ -289,7 +304,6 @@ impl App {
         *self.lienzo.borrow_mut() = Lienzo::nuevo();
         datos.set_paciente(Fila::default());
         datos.set_nota("".into());
-        datos.set_error("".into());
     }
 
     fn crear_pdf(&self) {
@@ -299,7 +313,8 @@ impl App {
         let mut bytes = vec![];
         let bien = self.con(|datos, s| {
             let Some(p) = &s.actual else { return Ok(()) };
-            bytes = pdf::crear(pdf::Plantilla::Nota, &datos_pdf(&t, p, &s.nota(datos)))?;
+            let yo = s.boveda.perfil()?;
+            bytes = pdf::crear(pdf::Plantilla::Nota, &datos_pdf(&t, &yo, p, &s.nota(datos)))?;
             Ok(())
         });
         if !bien || bytes.is_empty() {
@@ -310,23 +325,29 @@ impl App {
             .set_parent(&v.window().window_handle())
             .set_file_name(t.get_pdf_archivo())
             .add_filter("PDF", &["pdf"]);
-        if let Some(ruta) = dialogo.save_file() {
-            self.con(|_, _| Ok(std::fs::write(ruta, bytes)?));
+        let ruta = dialogo.save_file();
+        self.actividad();
+        if let Some(ruta) = ruta {
+            self.con(|_, s| {
+                std::fs::write(ruta, bytes)?;
+                let paciente = s.actual.as_ref().map_or("", |p| &p.uid);
+                s.boveda.registrar(Accion::ExpedientePdf, paciente, &[])
+            });
         }
     }
 }
 
 /// Los datos que esperan las plantillas de Monali (`frontend/src/pdf/datos.ts`).
-fn datos_pdf(t: &Textos, p: &Paciente, nota: &str) -> serde_json::Value {
+fn datos_pdf(t: &Textos, yo: &MiPerfil, p: &Paciente, nota: &str) -> serde_json::Value {
     let s = |v: SharedString| v.to_string();
-    let hoy = agenda::hoy().strftime("%d/%m/%Y").to_string();
+    let hoy = agenda::hoy(&yo.zona()).strftime("%d/%m/%Y").to_string();
     serde_json::json!({
         "tipo": "nota",
         "idioma": "es",
         "titulo": s(t.get_pdf_titulo()),
         "generado": hoy,
-        "organizacion": s(t.get_organizacion()),
-        "profesionista": { "nombre": "", "cedula": "" },
+        "organizacion": yo.consultorio,
+        "profesionista": { "nombre": yo.nombre, "cedula": yo.cedula },
         "textos": {
             "leyenda": s(t.get_pdf_leyenda()), "pagina": s(t.get_pdf_pagina()), "de": s(t.get_pdf_de()),
             "hash": "", "cedula": s(t.get_pdf_cedula()), "anexos": "",
@@ -374,21 +395,27 @@ fn dibujar(datos: &Datos, e: &Editor, l: &mut Lienzo) {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = base::carpeta().ok_or("no se encontró la carpeta de datos")?;
-    montar(dir)?.0.run()?;
+    let (ventana, app) = montar(dir)?;
+    ventana.run()?;
+    app.despedirse(); // con la ventana ya cerrada: un disco lento no la deja trabada
     Ok(())
 }
 
 /// La ventana con todas sus acciones conectadas.
 fn montar(dir: PathBuf) -> Result<(Ventana, Rc<App>), slint::PlatformError> {
     let ventana = Ventana::new()?;
-    ventana.global::<Datos>().set_hay_cuenta(base::existe(&dir));
     let app = Rc::new(App {
         ventana: ventana.as_weak(),
         dir,
         sesion: RefCell::default(),
         lienzo: Lienzo::nuevo().into(),
         clics: (Instant::now(), 0.0, 0.0, 0).into(),
+        tramite: RefCell::default(),
+        recuperada: RefCell::default(),
+        archivo: RefCell::default(),
+        reloj: (Instant::now(), SystemTime::now()).into(),
     });
+    app.empezar();
     let acciones = ventana.global::<Acciones>();
 
     macro_rules! al {
@@ -397,12 +424,7 @@ fn montar(dir: PathBuf) -> Result<(Ventana, Rc<App>), slint::PlatformError> {
             acciones.$evento(move |$($arg),*| $cuerpo);
         }};
     }
-    al!(on_crear, |app, clave, otra| {
-        let igual = if clave == otra { Ok(()) } else { Err(Error::NoCoincide) };
-        app.entrar(igual.and_then(|()| Boveda::crear(&app.dir, &clave)));
-    });
-    al!(on_abrir, |app, clave| app.entrar(Boveda::abrir(&app.dir, &clave)));
-    al!(on_bloquear, |app| app.bloquear());
+    cuenta::conectar(&acciones, &app);
     al!(on_ejemplo, |app| {
         app.con(|_, s| {
             ejemplo::cargar(&s.boveda)?;
@@ -417,9 +439,18 @@ fn montar(dir: PathBuf) -> Result<(Ventana, Rc<App>), slint::PlatformError> {
         if !app.guardar() {
             return;
         }
+        app.con(|datos, _| {
+            datos.set_aviso("".into());
+            Ok(())
+        });
         match pantalla {
             Pantalla::Agenda => app.ver_semana(0),
-            _ => app.listar(""),
+            Pantalla::Ajustes => return app.ver_ajustes(),
+            Pantalla::Bitacora => return app.ver_bitacora(),
+            _ => {
+                app.listar("");
+                app.revisar_respaldo();
+            }
         }
         app.con(|datos, _| {
             datos.set_pantalla(pantalla);
@@ -488,24 +519,9 @@ fn montar(dir: PathBuf) -> Result<(Ventana, Rc<App>), slint::PlatformError> {
 mod tests {
     use slint::Model;
 
+    use super::pruebas::{CLAVE, clic};
     use super::*;
 
-    const CLAVE: &str = "contraseña sintética";
-
-    /// Un solo clic de ratón en el centro de lo que se llama `nombre`.
-    fn clic(v: &Ventana, nombre: &str) {
-        use slint::platform::{PointerEventButton, WindowEvent};
-        let e = i_slint_backend_testing::ElementHandle::find_by_accessible_label(v, nombre).next();
-        let e = e.unwrap_or_else(|| panic!("no está «{nombre}»"));
-        let (p, t) = (e.absolute_position(), e.size());
-        let position = slint::LogicalPosition::new(p.x + t.width / 2.0, p.y + t.height / 2.0);
-        let button = PointerEventButton::Left;
-        v.window().dispatch_event(WindowEvent::PointerMoved { position });
-        v.window().dispatch_event(WindowEvent::PointerPressed { position, button });
-        v.window().dispatch_event(WindowEvent::PointerReleased { position, button });
-    }
-
-    /// Una sola prueba: Slint admite una plataforma por proceso y la ventana vive en un hilo.
     #[test]
     fn de_crear_la_cuenta_al_pdf() {
         i_slint_backend_testing::init_no_event_loop();
@@ -514,9 +530,15 @@ mod tests {
         slint::select_bundled_translation("").unwrap(); // español, sin importar el idioma del equipo
         let (datos, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
 
-        acciones.invoke_crear(CLAVE.into(), "otra contraseña".into());
-        assert_eq!((datos.get_error().as_str(), datos.get_hay_cuenta()), ("no_coincide", false));
-        acciones.invoke_crear(CLAVE.into(), CLAVE.into());
+        acciones.invoke_alta("Ada Inventada".into(), CLAVE.into(), "otra contraseña".into());
+        assert_eq!((datos.get_error().as_str(), base::existe(&dir)), ("no_coincide", false));
+        acciones.invoke_alta("Ada Inventada".into(), CLAVE.into(), CLAVE.into());
+        let kit = std::env::temp_dir().join(format!("monali-lite-kit-{}.pdf", std::process::id()));
+        app.guardar_kit_en(&kit);
+        std::fs::remove_file(kit).unwrap();
+        let grupos = app.kit_en_tramite().unwrap();
+        let grupo = grupos.split('-').nth(datos.get_kit_grupo() as usize - 1).unwrap();
+        acciones.invoke_confirmar_kit(grupo.into());
         assert_eq!((datos.get_error().as_str(), datos.get_pantalla()), ("", Pantalla::Pacientes));
 
         acciones.invoke_ejemplo();
@@ -538,7 +560,9 @@ mod tests {
         {
             let sesion = app.sesion.borrow();
             let p = sesion.as_ref().unwrap().actual.as_ref().unwrap();
-            let json = datos_pdf(&v.global::<Textos>(), p, &sesion.as_ref().unwrap().nota(&datos));
+            let yo = sesion.as_ref().unwrap().boveda.perfil().unwrap();
+            let json = datos_pdf(&v.global::<Textos>(), &yo, p, &sesion.as_ref().unwrap().nota(&datos));
+            assert_eq!(json["profesionista"]["nombre"], "Ada Inventada");
             assert!(pdf::crear(pdf::Plantilla::Nota, &json).unwrap().starts_with(b"%PDF"));
         }
 

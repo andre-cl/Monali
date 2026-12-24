@@ -1,0 +1,247 @@
+//! Un apagón en cada paso: en cada `paso(…)` se copia la carpeta como estaba y se abre la copia; y en otra
+//! vuelta se hace fallar ese paso y se abre la original.
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use crate::base::{Boveda, Entrada, existe};
+use crate::bitacora::Estado;
+use crate::esquema::MIGRACIONES;
+use crate::pruebas::*;
+use crate::{Error, Resultado, esquema, respaldo};
+
+const NUEVO: [u8; 32] = [9; 32];
+
+type Accion = fn(&Path) -> Resultado<()>;
+
+struct Caso {
+    nombre: &'static str,
+    preparar: fn(&Path),
+    accion: Accion,
+    /// Lo que debe cumplir la carpeta después de un corte.
+    comprobar: fn(&Path),
+}
+
+/// Copia la carpeta y sus subcarpetas, sin el candado ni el índice del WAL: SQLite lo rehace, y Windows
+/// no deja leerlos.
+fn copiar(de: &Path, a: &Path) {
+    fs::create_dir_all(a).unwrap();
+    for archivo in fs::read_dir(de).unwrap() {
+        let archivo = archivo.unwrap();
+        let (ruta, nombre) = (archivo.path(), archivo.file_name());
+        if ruta.is_dir() {
+            copiar(&ruta, &a.join(nombre));
+        } else if nombre != "candado" && !nombre.to_string_lossy().ends_with("-shm") {
+            fs::copy(ruta, a.join(nombre)).unwrap();
+        }
+    }
+}
+
+fn datos(dir: &Path) -> PathBuf {
+    dir.join("datos")
+}
+
+fn usb(dir: &Path) -> PathBuf {
+    dir.join("usb")
+}
+
+/// La base abierta está completa y su bitácora también.
+fn sana(b: &Boveda) {
+    let p = b.pacientes().unwrap().remove(0);
+    assert_eq!(b.nota(&p.uid).unwrap(), NOTA);
+    assert!(matches!(b.verificar_bitacora().unwrap(), Estado::Integra(_)));
+}
+
+fn preparar(dir: &Path) {
+    drop(llena(&datos(dir)));
+    fs::create_dir(usb(dir)).unwrap();
+}
+
+fn cambiar(dir: &Path, clave: Option<&str>, kit: Option<&[u8; 32]>) -> Resultado<()> {
+    // Una copia previa a migrar, que también abre con lo de antes.
+    let b = abre(&datos(dir), CLAVE)?;
+    esquema::copiar(&b.con, &datos(dir).join("antes-de-migrar-v0.sqlite3"))?;
+    b.cambiar_con(Entrada::Clave(CLAVE), clave, kit, BARATO)
+}
+
+/// Exactamente una contraseña y un kit abren: los de antes o los nuevos, nunca una mezcla sin salida.
+fn abre_con_uno(dir: &Path) {
+    let dir = &datos(dir);
+    let abren = [Entrada::Clave(CLAVE), Entrada::Clave(OTRA), Entrada::Kit(&KIT), Entrada::Kit(&NUEVO)]
+        .map(|con| Boveda::abrir(dir, con).map(|b| sana(&b)).is_ok());
+    assert!(abren[0] != abren[1] && abren[2] != abren[3], "{abren:?}");
+}
+
+const CASOS: [Caso; 8] = [
+    Caso {
+        nombre: "crear",
+        preparar: |_| (),
+        accion: |dir| crear(&datos(dir)).map(drop),
+        comprobar: |dir| {
+            if !existe(&datos(dir)) {
+                crear(&datos(dir)).unwrap();
+            }
+            for con in [Entrada::Clave(CLAVE), Entrada::Kit(&KIT)] {
+                let b = Boveda::abrir(&datos(dir), con).unwrap();
+                assert!(matches!(b.verificar_bitacora().unwrap(), Estado::Integra(_)));
+            }
+        },
+    },
+    Caso {
+        nombre: "escribir",
+        preparar,
+        accion: |dir| {
+            let b = abre(&datos(dir), CLAVE)?;
+            let p = b.pacientes()?.remove(0);
+            b.guardar_nota(&p.uid, NOTA)
+        },
+        comprobar: |dir| sana(&abre(&datos(dir), CLAVE).unwrap()),
+    },
+    Caso {
+        nombre: "migrar",
+        preparar,
+        accion: |dir| migrar(dir).map(drop),
+        comprobar: |dir| {
+            // Si no alcanzó a migrar, el programa anterior todavía la abre.
+            if esquema::version(&datos(dir).join("expedientes.sqlite3"), 2).unwrap() == 1 {
+                sana(&abre(&datos(dir), CLAVE).unwrap());
+            }
+            sana(&migrar(dir).unwrap());
+        },
+    },
+    Caso {
+        nombre: "cambiar la contraseña",
+        preparar,
+        accion: |dir| cambiar(dir, Some(OTRA), None),
+        comprobar: abre_con_uno,
+    },
+    Caso {
+        nombre: "cambiar el kit",
+        preparar,
+        accion: |dir| cambiar(dir, None, Some(&NUEVO)),
+        comprobar: abre_con_uno,
+    },
+    Caso {
+        nombre: "recuperar",
+        preparar,
+        accion: |dir| cambiar(dir, Some(OTRA), Some(&NUEVO)),
+        comprobar: abre_con_uno,
+    },
+    Caso {
+        nombre: "respaldar",
+        preparar,
+        accion: |dir| respaldar(dir),
+        comprobar: |dir| {
+            sana(&abre(&datos(dir), CLAVE).unwrap());
+            // Lo que tiene nombre de respaldo está completo, y un corte no estorba al siguiente.
+            for _ in 0..2 {
+                for (nombre, _) in archivos(&usb(dir)) {
+                    if nombre.ends_with(respaldo::EXTENSION) {
+                        let a = tempfile::tempdir().unwrap();
+                        let ruta = usb(dir).join(nombre);
+                        sana(&respaldo::restaurar(&ruta, a.path(), Entrada::Clave(CLAVE)).unwrap());
+                    }
+                }
+                respaldar(dir).unwrap();
+                assert!(archivos(&usb(dir)).iter().all(|(n, _)| n.ends_with(respaldo::EXTENSION)));
+            }
+        },
+    },
+    Caso {
+        nombre: "restaurar",
+        preparar: |dir| {
+            preparar(dir);
+            respaldar(dir).unwrap();
+            fs::remove_dir_all(datos(dir)).unwrap();
+        },
+        accion: restaurar,
+        comprobar: |dir| {
+            if !existe(&datos(dir)) {
+                restaurar(dir).unwrap();
+            }
+            sana(&abre(&datos(dir), CLAVE).unwrap());
+        },
+    },
+];
+
+fn migrar(dir: &Path) -> Resultado<Boveda> {
+    let segunda: esquema::Migracion =
+        |tx, _| Ok(tx.execute_batch("CREATE TABLE otra (uid TEXT PRIMARY KEY) STRICT")?);
+    let candado = fs::File::create(datos(dir).join("candado"))?;
+    Boveda::abrir_con(&datos(dir), Entrada::Clave(CLAVE), candado, &[MIGRACIONES[0], segunda])
+}
+
+fn respaldar(dir: &Path) -> Resultado<()> {
+    respaldo::crear(&abre(&datos(dir), CLAVE)?, &usb(dir), 3).map(drop)
+}
+
+fn restaurar(dir: &Path) -> Resultado<()> {
+    let ruta = usb(dir).join(&archivos(&usb(dir))[0].0);
+    respaldo::restaurar(&ruta, &datos(dir), Entrada::Clave(CLAVE)).map(drop)
+}
+
+#[test]
+fn un_corte_en_cada_paso_deja_una_base_que_abre() {
+    let mut vistos = BTreeSet::new();
+    for Caso { nombre, preparar, accion, comprobar } in CASOS {
+        // Primera vuelta: la carpeta como la dejaría un apagón en cada paso.
+        let (dir, copias) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        preparar(dir.path());
+        let pasos = Rc::new(RefCell::new(vec![]));
+        let gancho = {
+            let (pasos, de, a) = (Rc::clone(&pasos), dir.path().to_owned(), copias.path().to_owned());
+            move |paso| {
+                copiar(&de, &a.join(pasos.borrow().len().to_string()));
+                pasos.borrow_mut().push(paso);
+                Ok(())
+            }
+        };
+        en_cada_paso(gancho, || accion(dir.path())).unwrap();
+        comprobar(dir.path());
+        let pasos = pasos.take();
+        assert!(!pasos.is_empty(), "{nombre}");
+        for (i, paso) in pasos.iter().enumerate() {
+            println!("{nombre}: corte en «{paso}»");
+            let copia = copias.path().join(i.to_string());
+            for carpeta in [datos(&copia), usb(&copia)] {
+                if carpeta.exists() {
+                    nada_legible(&carpeta);
+                }
+            }
+            comprobar(&copia);
+        }
+
+        // Segunda: ese paso falla (disco lleno, USB desconectada) y el programa sigue.
+        for (i, paso) in pasos.iter().enumerate() {
+            println!("{nombre}: falla en «{paso}»");
+            let dir = tempfile::tempdir().unwrap();
+            preparar(dir.path());
+            let mut faltan = i;
+            let gancho = move |_| match faltan.checked_sub(1) {
+                Some(n) => {
+                    faltan = n;
+                    Ok(())
+                }
+                None => Err(Error::Archivo(std::io::ErrorKind::StorageFull.into())),
+            };
+            let _ = en_cada_paso(gancho, || accion(dir.path()));
+            comprobar(dir.path());
+        }
+        vistos.extend(pasos);
+    }
+
+    // Un paso nuevo que ningún caso recorra hace fallar la prueba.
+    let fuentes = [
+        include_str!("base.rs"),
+        include_str!("disco.rs"),
+        include_str!("esquema.rs"),
+        include_str!("respaldo.rs"),
+    ]
+    .concat();
+    let todos: BTreeSet<_> =
+        fuentes.split("paso(\"").skip(1).filter_map(|resto| resto.split('"').next()).collect();
+    assert_eq!(vistos, todos);
+}

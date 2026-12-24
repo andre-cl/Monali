@@ -1,11 +1,11 @@
-//! Fechas de la agenda. Las citas se guardan en segundos UTC y se muestran en la hora del equipo.
+//! Fechas de la agenda. Las citas se guardan en segundos UTC y se muestran en la zona del perfil.
 
 use jiff::civil::{Date, Weekday};
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, ToSpan, Zoned};
+use jiff::{Timestamp, ToSpan};
 
-pub fn hoy() -> Date {
-    Zoned::now().date()
+pub fn hoy(zona: &TimeZone) -> Date {
+    Timestamp::now().to_zoned(zona.clone()).date()
 }
 
 /// El lunes de la semana de `fecha`.

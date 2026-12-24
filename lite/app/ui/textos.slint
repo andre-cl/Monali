@@ -1,6 +1,5 @@
 // Los textos que necesita Rust. Todo lo visible vive en .slint para que se traduzca.
 export global Textos {
-    out property <string> organizacion: @tr("Consultorio de ejemplo");
     out property <string> pdf-titulo: @tr("Nota de sesión");
     out property <string> pdf-aviso: @tr("Borrador sin firmar");
     out property <string> pdf-leyenda: @tr("Basado en Monali");
@@ -10,17 +9,92 @@ export global Textos {
     out property <string> pdf-telefono: @tr("Teléfono");
     out property <string> pdf-nota: @tr("Nota");
     out property <string> pdf-archivo: @tr("nota.pdf");
+    out property <string> kit-titulo: @tr("Llave de recuperación");
+    out property <string> kit-archivo: @tr("Llave de recuperación de Monali Lite.pdf");
+    out property <string> kit-para-que: @tr("Con esta llave abres tus expedientes si olvidas la contraseña. Quien la tenga puede leerlos: guárdala como guardarías las llaves del consultorio, impresa o en una USB, y nunca junto a la computadora.");
+    out property <string> kit-como: @tr("Para usarla, abre Monali Lite, elige «Olvidé mi contraseña» y teclea los 13 grupos en orden. No importan los guiones ni las mayúsculas.");
+    out property <string> kit-sin: @tr("Sin esta llave y sin tu contraseña, nadie puede abrir los expedientes: tampoco quien hizo el programa.");
+    out property <string> elige-carpeta: @tr("Elige dónde guardar los respaldos");
+    out property <string> elige-respaldo: @tr("Elige un respaldo de Monali Lite");
+    out property <string> respaldo: @tr("Respaldo de Monali Lite");
+    // De aquí salen los minutos y los números: el orden es el de `BLOQUEOS` y `CONSERVAR` en Rust.
+    out property <[string]> bloqueos: [@tr("5 minutos"), @tr("10 minutos"), @tr("15 minutos"), @tr("30 minutos"), @tr("1 hora"), @tr("Nunca")];
+    out property <[string]> conservar: ["5", "14", "30", "60"];
+    // El orden es el de `GRUPOS` en Rust.
+    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Notas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
 
     public pure function error(codigo: string) -> string {
         if codigo == "" { return ""; }
-        if codigo == "autenticacion" { return @tr("La contraseña no es correcta."); }
+        if codigo == "autenticacion" { return @tr("La contraseña o la llave de recuperación no es correcta."); }
         if codigo == "clave_corta" { return @tr("La contraseña necesita al menos 12 caracteres."); }
         if codigo == "clave_debil" { return @tr("Esa contraseña se adivina fácil. Prueba con cuatro palabras que no tengan relación entre sí."); }
         if codigo == "no_coincide" { return @tr("Las dos contraseñas no son iguales."); }
         if codigo == "en_uso" { return @tr("Monali Lite ya está abierto en otra ventana."); }
         if codigo == "pdf" { return @tr("No se pudo crear el PDF."); }
+        if codigo == "nombre" { return @tr("Falta tu nombre."); }
+        if codigo == "cedula" { return @tr("La cédula profesional tiene 7 u 8 dígitos."); }
+        if codigo == "zona" { return @tr("Elige una zona horaria de la lista."); }
+        if codigo == "fecha" { return @tr("Escribe la fecha como 24/12/2026."); }
+        if codigo == "grupo" { return @tr("Ese grupo no es el de la llave que acabas de guardar. Revísalo en el PDF."); }
+        if codigo == "formato" { return @tr("Eso no es una llave de recuperación completa. Son 13 grupos de 4 letras o números."); }
+        if codigo == "mas_nueva" { return @tr("Estos datos son de una versión más nueva de Monali Lite. Actualiza el programa para abrirlos; no se cambió nada."); }
+        if codigo == "base_ajena" { return @tr("El archivo de datos no es de esta versión de Monali Lite, o está dañado. No se cambió nada."); }
+        if codigo == "alterada" || codigo == "base" { return @tr("No se pudo leer o guardar la base de datos. Revisa que haya espacio en el disco."); }
+        if codigo == "ya_existe" { return @tr("En esta computadora ya hay expedientes. Un respaldo solo se restaura donde no hay datos."); }
+        if codigo == "sin_carpeta" { return @tr("No está la carpeta de los respaldos. Si es una USB, conéctala y vuelve a intentar."); }
+        if codigo == "respaldo_formato" { return @tr("Ese archivo no es un respaldo de Monali Lite."); }
+        if codigo == "respaldo_version" { return @tr("Ese respaldo es de una versión más nueva de Monali Lite. Actualiza el programa para restaurarlo."); }
+        if codigo == "respaldo_danado" { return @tr("Ese respaldo está incompleto o dañado. Prueba con otro; aquí no se cambió nada."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
+    }
+
+    public pure function aviso(codigo: string) -> string {
+        if codigo == "inactividad" { return @tr("Monali Lite se bloqueó porque nadie lo usaba. Lo que escribiste está guardado."); }
+        if codigo == "suspension" { return @tr("Monali Lite se bloqueó porque la computadora se suspendió. Lo que escribiste está guardado."); }
+        if codigo == "clave" { return @tr("Contraseña cambiada. Los respaldos que ya tenías se siguen abriendo con la anterior: haz uno nuevo."); }
+        if codigo == "kit" { return @tr("La llave nueva ya sirve y la anterior dejó de abrir estos expedientes. Los respaldos que ya tenías se siguen abriendo con la anterior: haz uno nuevo."); }
+        if codigo == "recuperada" { return @tr("Ya puedes entrar con la contraseña nueva, y la llave que usaste dejó de servir. Los respaldos que ya tenías se siguen abriendo con lo anterior: haz uno nuevo."); }
+        if codigo == "perfil" { return @tr("Perfil guardado."); }
+        if codigo == "ajustes" { return @tr("Guardado."); }
+        if codigo == "respaldo" { return @tr("Respaldo hecho y comprobado."); }
+        if codigo == "restaurado" { return @tr("Respaldo restaurado. La bitácora está completa."); }
+        return @tr("Respaldo restaurado, pero su bitácora no está completa: revísala en Bitácora.");
+    }
+
+    public pure function fuerza(puntos: int) -> string {
+        if puntos < 0 { return @tr("Al menos 12 caracteres. Cuatro palabras sin relación entre sí son fáciles de recordar y difíciles de adivinar."); }
+        if puntos < 2 { return @tr("Muy débil: se adivina enseguida."); }
+        if puntos < 3 { return @tr("Débil: todavía se puede adivinar."); }
+        if puntos < 4 { return @tr("Fuerte."); }
+        return @tr("Muy fuerte.");
+    }
+
+    public pure function accion(codigo: string) -> string {
+        if codigo == "cuenta.alta" { return @tr("Se creó la cuenta"); }
+        if codigo == "auth.login" { return @tr("Entrar"); }
+        if codigo == "auth.recuperacion" { return @tr("Contraseña y llave nuevas con la llave de recuperación"); }
+        if codigo == "auth.contrasena" { return @tr("Cambio de contraseña"); }
+        if codigo == "auth.kit" { return @tr("Llave de recuperación nueva"); }
+        if codigo == "auth.bloqueo" { return @tr("Bloqueo"); }
+        if codigo == "cuenta.perfil" { return @tr("Cambio de perfil"); }
+        if codigo == "cuenta.ajustes" { return @tr("Cambio de ajustes"); }
+        if codigo == "cuenta.migrar" { return @tr("Actualización de la base de datos"); }
+        if codigo == "respaldo.crear" { return @tr("Respaldo hecho"); }
+        if codigo == "respaldo.error" { return @tr("Respaldo que no se pudo hacer"); }
+        if codigo == "respaldo.restaurar" { return @tr("Respaldo restaurado"); }
+        if codigo == "bitacora.ver" { return @tr("Consulta de la bitácora"); }
+        if codigo == "bitacora.verificar" { return @tr("Verificación de la bitácora"); }
+        if codigo == "bitacora.cortada" { return @tr("Aviso: faltaban eventos en la bitácora"); }
+        if codigo == "pacientes.alta" { return @tr("Paciente nuevo"); }
+        if codigo == "pacientes.editar" { return @tr("Cambio en los datos de un paciente"); }
+        if codigo == "pacientes.ver" { return @tr("Consulta de un paciente"); }
+        if codigo == "expedientes.alta" { return @tr("Expediente nuevo"); }
+        if codigo == "expedientes.pdf" { return @tr("PDF de una nota"); }
+        if codigo == "notas.borrador" { return @tr("Nota guardada"); }
+        if codigo == "agenda.alta" { return @tr("Cita nueva"); }
+        if codigo == "agenda.listar" { return @tr("Consulta de la agenda"); }
+        return codigo;
     }
 
     public pure function dia(i: int) -> string {

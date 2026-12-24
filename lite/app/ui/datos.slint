@@ -4,12 +4,35 @@ export struct Bloque { dia: int, minuto: int, duracion: int, hora: string, nombr
 // Medidas del editor en pixeles lógicos, relativas a la hoja.
 export struct Caja { x: float, y: float, ancho: float, alto: float }
 export struct Tramo { sitio: Caja, texto: string, tamano: float, negrita: bool, cursiva: bool, titulo: bool }
-export enum Pantalla { acceso, pacientes, nota, agenda }
+export struct Perfil { nombre: string, cedula: string, consultorio: string, zona: string }
+// `bloqueo` y `conservar` son lugares en sus listas de opciones.
+export struct Ajustes { bloqueo: int, carpeta: string, automatico: bool, conservar: int }
+export struct Suceso { id: int, cuando: string, accion: string, objeto: string }
+// Hasta `restaurar` van sin sesión, en su propio recuadro.
+export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, nota, agenda, bitacora, ajustes }
+export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
 
 export global Datos {
     in-out property <Pantalla> pantalla;
-    in property <bool> hay-cuenta;
-    in property <string> error; // código; Textos.error lo traduce
+    in-out property <string> error; // código; Textos.error lo traduce
+    in-out property <string> aviso; // código; Textos.aviso lo traduce
+    in property <bool> hay-prototipo;
+    in property <int> puntos; // de la contraseña que se está escribiendo, de 0 a 4
+    // Llave de recuperación nueva, antes de que empiece a servir.
+    in property <bool> kit-guardado;
+    in property <int> kit-grupo; // el que hay que teclear, desde 1
+    in property <bool> kit-reemplaza;
+    in property <string> archivo; // el respaldo que se va a restaurar
+    in-out property <Seccion> seccion;
+    in property <Perfil> perfil;
+    in property <[string]> zonas;
+    in property <Ajustes> ajustes;
+    in property <string> ultimo-respaldo;
+    in property <bool> respaldo-urge;
+    in property <[Suceso]> sucesos;
+    in property <int> limite-sucesos;
+    in property <string> bitacora-estado;
+    in property <int> bitacora-numero;
     in property <[Fila]> pacientes;
     in property <int> total;
     in property <Fila> paciente;
@@ -38,8 +61,27 @@ export global Datos {
 }
 
 export global Acciones {
-    callback crear(string, string);
+    callback medir(string, string);
+    callback alta(string, string, string);
+    callback guardar-kit();
+    callback confirmar-kit(string);
+    callback cancelar();
     callback abrir(string);
+    callback abrir-con-kit(string);
+    callback clave-nueva(string, string);
+    callback elegir-respaldo();
+    callback restaurar(string);
+    callback guardar-perfil(Perfil);
+    callback cambiar-clave(string, string, string);
+    callback cambiar-kit(string);
+    callback guardar-ajustes(Ajustes);
+    callback elegir-carpeta();
+    callback respaldar();
+    callback filtrar(int, string, string);
+    callback verificar();
+    callback actividad();
+    callback revisar-tiempo();
+    callback suspender();
     callback bloquear();
     callback idioma(string);
     callback ejemplo();

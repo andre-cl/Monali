@@ -1,0 +1,137 @@
+import { CheckBox } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Lista, ClaveNueva } from "piezas.slint";
+import { Datos, Acciones, Seccion } from "datos.slint";
+import { Textos } from "textos.slint";
+
+component Pestana inherits Boton {
+    in property <Seccion> seccion;
+    secundario: true;
+    conmutador: true;
+    activo: Datos.seccion == root.seccion;
+    pulsado => {
+        Datos.error = "";
+        Datos.aviso = "";
+        Datos.seccion = root.seccion;
+    }
+}
+
+component MiPerfil inherits VerticalLayout {
+    spacing: 16px;
+    alignment: start;
+    Parrafo { text: @tr("Tu nombre, tu cédula y tu consultorio salen en los PDF. La zona horaria es la de la agenda."); }
+    nombre := Campo { etiqueta: @tr("Tu nombre"); texto: Datos.perfil.nombre; aceptado => { guardar.pulsado(); } }
+    cedula := Campo { etiqueta: @tr("Cédula profesional"); texto: Datos.perfil.cedula; aceptado => { guardar.pulsado(); } }
+    consultorio := Campo { etiqueta: @tr("Nombre del consultorio"); texto: Datos.perfil.consultorio; aceptado => { guardar.pulsado(); } }
+    zona := Lista { etiqueta: @tr("Zona horaria"); opciones: Datos.zonas; valor: Datos.perfil.zona; }
+    HorizontalLayout {
+        alignment: start;
+        guardar := Boton {
+            texto: @tr("Guardar");
+            pulsado => { Acciones.guardar-perfil({ nombre: nombre.texto, cedula: cedula.texto, consultorio: consultorio.texto, zona: zona.valor }); }
+        }
+    }
+}
+
+component CambiarClave inherits VerticalLayout {
+    spacing: 16px;
+    alignment: start;
+    Parrafo { text: @tr("Los respaldos que ya hiciste se siguen abriendo con la contraseña de entonces."); }
+    actual := Campo { etiqueta: @tr("Contraseña actual"); secreto: true; aceptado => { clave.enfocar(); } }
+    clave := ClaveNueva { nombre: ""; aceptado => { cambiar.pulsado(); } }
+    HorizontalLayout {
+        alignment: start;
+        cambiar := Boton {
+            texto: @tr("Cambiar la contraseña");
+            pulsado => {
+                Acciones.cambiar-clave(actual.texto, clave.clave, clave.otra);
+                if Datos.error == "" {
+                    actual.texto = "";
+                    clave.limpiar();
+                }
+            }
+        }
+    }
+}
+
+component CambiarKit inherits VerticalLayout {
+    spacing: 16px;
+    alignment: start;
+    Parrafo { text: @tr("Si perdiste tu llave de recuperación, o alguien más pudo verla, crea otra. La anterior dejará de abrir estos expedientes, pero seguirá abriendo los respaldos que ya hiciste."); }
+    actual := Campo { etiqueta: @tr("Contraseña actual"); secreto: true; aceptado => { crear.pulsado(); } }
+    HorizontalLayout {
+        alignment: start;
+        crear := Boton { texto: @tr("Crear una llave nueva"); pulsado => { Acciones.cambiar-kit(actual.texto); } }
+    }
+}
+
+component Bloqueo inherits VerticalLayout {
+    spacing: 16px;
+    alignment: start;
+    Parrafo { text: @tr("Cuando nadie usa el teclado ni el ratón, Monali Lite guarda lo que escribiste, borra las llaves de la memoria y pide otra vez la contraseña. También al suspender la computadora."); }
+    Lista {
+        etiqueta: @tr("Bloquear después de");
+        opciones: Textos.bloqueos;
+        elegida: Datos.ajustes.bloqueo;
+        cambio(i) => {
+            Acciones.guardar-ajustes({ bloqueo: i, carpeta: Datos.ajustes.carpeta, automatico: Datos.ajustes.automatico, conservar: Datos.ajustes.conservar });
+        }
+    }
+}
+
+component Respaldos inherits VerticalLayout {
+    spacing: 16px;
+    alignment: start;
+    Parrafo { text: @tr("Un respaldo es una copia cifrada de todo. Guárdalos en una USB u otro disco: en esta misma computadora no te protegen si se pierde o se descompone. Se abren con la contraseña o la llave de recuperación que tenías al hacerlos."); }
+    Text { text: Datos.ajustes.carpeta == "" ? @tr("Todavía no eliges una carpeta.") : @tr("Carpeta: {}", Datos.ajustes.carpeta); wrap: word-wrap; font-weight: 700; accessible-live-region: polite; }
+    Parrafo { text: Datos.ultimo-respaldo == "" ? @tr("Todavía no hay respaldos.") : @tr("Último respaldo: {}", Datos.ultimo-respaldo); }
+    HorizontalLayout {
+        alignment: start;
+        spacing: 12px;
+        if Datos.ajustes.carpeta != "": Boton { texto: @tr("Respaldar ahora"); pulsado => { Acciones.respaldar(); } }
+        Boton { texto: Datos.ajustes.carpeta == "" ? @tr("Elegir la carpeta") : @tr("Cambiar la carpeta"); secundario: Datos.ajustes.carpeta != ""; pulsado => { Acciones.elegir-carpeta(); } }
+    }
+    CheckBox {
+        text: @tr("Respaldar solo, al cerrar Monali Lite");
+        checked: Datos.ajustes.automatico;
+        toggled => {
+            Acciones.guardar-ajustes({ bloqueo: Datos.ajustes.bloqueo, carpeta: Datos.ajustes.carpeta, automatico: self.checked, conservar: Datos.ajustes.conservar });
+        }
+    }
+    Lista {
+        etiqueta: @tr("Respaldos que se conservan; los más viejos se borran");
+        opciones: Textos.conservar;
+        elegida: Datos.ajustes.conservar;
+        cambio(i) => {
+            Acciones.guardar-ajustes({ bloqueo: Datos.ajustes.bloqueo, carpeta: Datos.ajustes.carpeta, automatico: Datos.ajustes.automatico, conservar: i });
+        }
+    }
+}
+
+export component PantallaAjustes inherits VerticalLayout {
+    padding: 40px;
+    spacing: 20px;
+    Titulo { text: @tr("Ajustes"); vertical-stretch: 0; }
+    HorizontalLayout {
+        spacing: 2px;
+        alignment: start;
+        vertical-stretch: 0;
+        Pestana { texto: @tr("Perfil"); seccion: Seccion.perfil; }
+        Pestana { texto: @tr("Contraseña"); seccion: Seccion.clave; }
+        Pestana { texto: @tr("Llave"); seccion: Seccion.kit; }
+        Pestana { texto: @tr("Bloqueo"); seccion: Seccion.bloqueo; }
+        Pestana { texto: @tr("Respaldos"); seccion: Seccion.respaldos; }
+    }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 1;
+        VerticalLayout {
+            width: 560px;
+            if Datos.seccion == Seccion.perfil: MiPerfil { }
+            if Datos.seccion == Seccion.clave: CambiarClave { }
+            if Datos.seccion == Seccion.kit: CambiarKit { }
+            if Datos.seccion == Seccion.bloqueo: Bloqueo { }
+            if Datos.seccion == Seccion.respaldos: Respaldos { }
+        }
+    }
+}

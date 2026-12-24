@@ -3419,6 +3419,7 @@ name = "monali-lite"
 version = "0.0.1"
 dependencies = [
  "i-slint-backend-testing",
+ "i-slint-core",
  "jiff",
  "monali-nucleo",
  "parley",
@@ -3426,6 +3427,7 @@ dependencies = [
  "serde_json",
  "slint",
  "slint-build",
+ "zeroize",
 ]
 
 [[package]]

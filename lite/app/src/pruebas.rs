@@ -1,0 +1,558 @@
+//! La ventana de punta a punta, sin pantalla: teclado, nombres accesibles, cuenta, bloqueo y respaldos.
+//!
+//! Con `MONALI_CAPTURAS=<carpeta>` deja ahí una imagen de cada pantalla (`.ppm`), con datos inventados.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::time::{Duration, Instant, SystemTime};
+
+use i_slint_backend_testing::{
+    AccessibleRole, ElementHandle, ElementRoot, TestingBackend, TestingBackendOptions,
+};
+use slint::platform::{Key, PointerEventButton, WindowEvent};
+use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model, SharedString};
+
+use super::cuenta::GRUPOS;
+use super::*;
+
+pub const CLAVE: &str = "girasol tranvía cuaderno lluvia 41";
+const OTRA: &str = "77 pingüinos leen bajo un alero";
+const TERCERA: &str = "marea violín escalera cobre 58";
+const NOTA: &str = "Habló de su mudanza al faro sintético";
+
+/// Un solo clic de ratón en el centro de lo que se llama `nombre`.
+pub fn clic(v: &Ventana, nombre: &str) {
+    let e = ElementHandle::find_by_accessible_label(v, nombre).next();
+    let e = e.unwrap_or_else(|| panic!("no está «{nombre}»"));
+    let (p, t) = (e.absolute_position(), e.size());
+    let position = LogicalPosition::new(p.x + t.width / 2.0, p.y + t.height / 2.0);
+    let button = PointerEventButton::Left;
+    v.window().dispatch_event(WindowEvent::PointerMoved { position });
+    v.window().dispatch_event(WindowEvent::PointerPressed { position, button });
+    v.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+}
+
+fn pulsar(v: &Ventana, tecla: impl Into<SharedString>) {
+    let text = tecla.into();
+    v.window().dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    v.window().dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+fn escribir(v: &Ventana, texto: &str) {
+    texto.chars().for_each(|c| pulsar(v, c));
+}
+
+/// Cómo se llama lo que tiene el foco del teclado.
+fn enfocado(v: &Ventana) -> Option<String> {
+    use i_slint_core::accessibility::AccessibleStringProperty::Label;
+    use i_slint_core::item_tree::ParentItemTraversalMode::StopAtPopups;
+    let ventana = i_slint_core::window::WindowInner::from_pub(v.window());
+    let mut item = ventana.focus_item.borrow().upgrade()?;
+    loop {
+        match item.accessible_string_property(Label) {
+            Some(nombre) if !nombre.is_empty() => return Some(nombre.into()),
+            _ => item = item.parent_item(StopAtPopups)?,
+        }
+    }
+}
+
+/// Avanza con el tabulador hasta `nombre`.
+fn ir(v: &Ventana, nombre: &str) {
+    for _ in 0..80 {
+        if enfocado(v).as_deref() == Some(nombre) {
+            return;
+        }
+        pulsar(v, Key::Tab);
+    }
+    panic!("el tabulador no llega a «{nombre}»");
+}
+
+fn teclear_en(v: &Ventana, nombre: &str, texto: &str) {
+    ir(v, nombre);
+    escribir(v, texto);
+}
+
+fn oprimir(v: &Ventana, nombre: &str) {
+    ir(v, nombre);
+    pulsar(v, Key::Return);
+}
+
+/// Lo que se usa en esta pantalla. Todo tiene nombre y cabe en la ventana.
+fn controles(v: &Ventana, pantalla: &str) -> BTreeSet<String> {
+    use AccessibleRole::{Button, Checkbox, Combobox, List, TextInput};
+    let tamano = v.window().size().to_logical(v.window().scale_factor());
+    let mut nombres = BTreeSet::new();
+    for e in v.root_element().query_descendants().find_all() {
+        if !matches!(e.accessible_role(), Some(Button | Checkbox | Combobox | List | TextInput)) {
+            continue;
+        }
+        let nombre = e.accessible_label().unwrap_or_default();
+        assert!(!nombre.is_empty(), "{pantalla}: hay un {:?} sin nombre", e.accessible_role());
+        let (p, t) = (e.absolute_position(), e.size());
+        let cabe =
+            p.x >= 0.0 && p.y >= 0.0 && p.x + t.width <= tamano.width && p.y + t.height <= tamano.height;
+        assert!(cabe, "{pantalla}: «{nombre}» no cabe: {p:?} {t:?}");
+        nombres.insert(nombre.to_string());
+    }
+    assert!(!nombres.is_empty(), "{pantalla}: vacía");
+    nombres
+}
+
+/// Recorre la pantalla con el tabulador, y la revisa también en la ventana más chica y en inglés.
+fn recorrer(v: &Ventana, pantalla: &str) {
+    let mut faltan = controles(v, pantalla);
+    for _ in 0..100 {
+        if let Some(nombre) = enfocado(v) {
+            faltan.remove(&nombre);
+        }
+        pulsar(v, Key::Tab);
+    }
+    assert!(faltan.is_empty(), "{pantalla}: el tabulador no llega a {faltan:?}");
+    captura(v, pantalla);
+    let grande = v.window().size();
+    v.window().set_size(LogicalSize::new(900.0, 680.0));
+    controles(v, pantalla);
+    slint::select_bundled_translation("en").unwrap();
+    controles(v, pantalla);
+    captura(v, &format!("{pantalla}-chica-en"));
+    slint::select_bundled_translation("").unwrap();
+    v.window().set_size(grande);
+}
+
+fn captura(v: &Ventana, nombre: &str) {
+    let Ok(carpeta) = std::env::var("MONALI_CAPTURAS") else { return };
+    let imagen = v.window().take_snapshot().unwrap();
+    let mut ppm = format!("P6\n{} {}\n255\n", imagen.width(), imagen.height()).into_bytes();
+    imagen.as_slice().iter().for_each(|p| ppm.extend([p.r, p.g, p.b]));
+    std::fs::write(Path::new(&carpeta).join(format!("{nombre}.ppm")), ppm).unwrap();
+}
+
+struct Carpetas(PathBuf);
+
+impl Carpetas {
+    fn nuevas(nombre: &str) -> Self {
+        let raiz = std::env::temp_dir().join(format!("monali-lite-{nombre}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&raiz);
+        for c in ["datos", "usb", "kit"] {
+            std::fs::create_dir_all(raiz.join(c)).unwrap();
+        }
+        Self(raiz)
+    }
+
+    fn de(&self, nombre: &str) -> PathBuf {
+        self.0.join(nombre)
+    }
+}
+
+fn abrir_ventana(dir: PathBuf) -> (Ventana, Rc<App>) {
+    let (v, app) = montar(dir).unwrap();
+    slint::select_bundled_translation("").unwrap();
+    v.window().set_size(LogicalSize::new(1280.0, 820.0));
+    v.show().unwrap();
+    v.window().dispatch_event(WindowEvent::WindowActiveChanged(true));
+    (v, app)
+}
+
+fn plataforma() {
+    slint::platform::set_platform(Box::new(TestingBackend::new(TestingBackendOptions {
+        mock_time: true,
+        threading: false,
+        renderer_name: Some("software".into()),
+    })))
+    .unwrap();
+}
+
+/// Guarda el PDF y teclea el grupo que pide la pantalla. Devuelve la llave como se imprime.
+fn terminar_kit(v: &Ventana, app: &App, ruta: &Path) -> String {
+    app.guardar_kit_en(ruta);
+    assert!(std::fs::read(ruta).unwrap().starts_with(b"%PDF"));
+    if let Ok(carpeta) = std::env::var("MONALI_CAPTURAS") {
+        std::fs::copy(ruta, Path::new(&carpeta).join("kit.pdf")).unwrap();
+    }
+    let texto = app.kit_en_tramite().unwrap();
+    let grupo = v.global::<Datos>().get_kit_grupo() as usize;
+    let campo = format!("Grupo {grupo}");
+    teclear_en(v, &campo, "ZZZZ");
+    pulsar(v, Key::Return);
+    assert_eq!(v.global::<Datos>().get_error(), "grupo");
+    ir(v, &campo);
+    (0..4).for_each(|_| pulsar(v, Key::Backspace));
+    escribir(v, &texto.split('-').nth(grupo - 1).unwrap().to_lowercase());
+    pulsar(v, Key::Return);
+    assert_eq!(v.global::<Datos>().get_error(), "");
+    texto
+}
+
+/// Ningún archivo de estas carpetas trae estos textos en claro.
+fn nada_legible(carpetas: &[PathBuf], textos: &[&str]) {
+    for c in carpetas {
+        for entrada in std::fs::read_dir(c).unwrap() {
+            let ruta = entrada.unwrap().path();
+            // Windows no deja leerlos mientras están tomados: uno va vacío y el otro es el índice del WAL.
+            let nombre = ruta.to_string_lossy();
+            if cfg!(windows) && (nombre.ends_with("candado") || nombre.ends_with("-shm")) {
+                continue;
+            }
+            let datos = std::fs::read(&ruta).unwrap();
+            for t in textos {
+                let utf16: Vec<u8> = t.encode_utf16().flat_map(u16::to_le_bytes).collect();
+                for aguja in [t.as_bytes(), utf16.as_slice()] {
+                    assert!(!datos.windows(aguja.len()).any(|w| w == aguja), "{ruta:?} trae «{t}»");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn la_cuenta_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("cuenta");
+    let datos_en = c.de("datos");
+    std::fs::write(datos_en.join("monali-lite.sqlite3"), b"del prototipo").unwrap();
+    let (v, app) = abrir_ventana(datos_en.clone());
+    let d = v.global::<Datos>();
+
+    // Alta: nada en el disco hasta probar que la llave se guardó.
+    assert_eq!((d.get_pantalla(), d.get_hay_prototipo()), (Pantalla::Alta, true));
+    recorrer(&v, "alta");
+    oprimir(&v, "Continuar");
+    assert_eq!(d.get_error(), "nombre");
+    teclear_en(&v, "Tu nombre", "Ada Inventada");
+    teclear_en(&v, "Contraseña nueva", "adainventada");
+    assert!(d.get_puntos() < 3, "el nombre propio no hace fuerte a una contraseña");
+    teclear_en(&v, "Repite la contraseña", "adainventada");
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_error(), "clave_debil");
+    captura(&v, "alta-error");
+    teclear_en(&v, "Contraseña nueva", CLAVE);
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_error(), "clave_debil", "Intro en el primer campo solo avanza");
+    ir(&v, "Contraseña nueva");
+    v.window().dispatch_event(WindowEvent::KeyPressed { text: Key::Control.into() });
+    pulsar(&v, "a");
+    v.window().dispatch_event(WindowEvent::KeyReleased { text: Key::Control.into() });
+    escribir(&v, CLAVE);
+    assert_eq!(d.get_puntos(), 4);
+    oprimir(&v, "Continuar");
+    assert_eq!(d.get_error(), "no_coincide");
+    ir(&v, "Repite la contraseña");
+    (0..12).for_each(|_| pulsar(&v, Key::Backspace));
+    escribir(&v, CLAVE);
+    pulsar(&v, Key::Return);
+    assert_eq!((d.get_error().as_str(), d.get_pantalla()), ("", Pantalla::Kit));
+    recorrer(&v, "kit-guardar");
+    app.confirmar_kit("AAAA"); // sin haberlo guardado no se puede seguir
+    assert_eq!((d.get_error().as_str(), base::existe(&datos_en)), ("grupo", false));
+    app.guardar_kit_en(&c.de("no-existe").join("kit.pdf"));
+    assert_eq!((d.get_error().as_str(), d.get_kit_guardado()), ("archivo", false));
+    app.guardar_kit_en(&c.de("kit").join("uno.pdf"));
+    recorrer(&v, "kit-confirmar");
+    assert!(!base::existe(&datos_en));
+    let kit = terminar_kit(&v, &app, &c.de("kit").join("uno.pdf"));
+    assert_eq!((d.get_pantalla(), base::existe(&datos_en)), (Pantalla::Pacientes, true));
+    assert_eq!(std::fs::read(datos_en.join("monali-lite.sqlite3")).unwrap(), b"del prototipo");
+
+    // Todas las pantallas con sesión.
+    recorrer(&v, "pacientes-vacio");
+    v.global::<Acciones>().invoke_ejemplo();
+    recorrer(&v, "pacientes");
+    oprimir(&v, "Ajustes");
+    recorrer(&v, "ajustes-perfil");
+    teclear_en(&v, "Cédula profesional", "12");
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_error(), "cedula");
+    teclear_en(&v, "Cédula profesional", "34567");
+    teclear_en(&v, "Nombre del consultorio", "Consultorio Inventado");
+    oprimir(&v, "Guardar");
+    assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), ("", "perfil"));
+    assert_eq!(d.get_perfil().cedula, "1234567");
+    captura(&v, "ajustes-perfil-guardado");
+
+    // Contraseña.
+    oprimir(&v, "Contraseña");
+    recorrer(&v, "ajustes-clave");
+    teclear_en(&v, "Contraseña actual", "no es esta");
+    teclear_en(&v, "Contraseña nueva", OTRA);
+    teclear_en(&v, "Repite la contraseña", OTRA);
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_error(), "autenticacion");
+    ir(&v, "Contraseña actual");
+    (0..10).for_each(|_| pulsar(&v, Key::Backspace));
+    escribir(&v, CLAVE);
+    oprimir(&v, "Cambiar la contraseña");
+    assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), ("", "clave"));
+    captura(&v, "ajustes-clave-cambiada");
+
+    // Llave nueva: cancelar deja la anterior; terminar la jubila.
+    oprimir(&v, "Llave");
+    recorrer(&v, "ajustes-llave");
+    teclear_en(&v, "Contraseña actual", OTRA);
+    pulsar(&v, Key::Return);
+    assert_eq!((d.get_pantalla(), d.get_kit_reemplaza()), (Pantalla::Kit, true));
+    captura(&v, "kit-reemplazo");
+    oprimir(&v, "Cancelar");
+    assert_eq!((d.get_pantalla(), d.get_seccion()), (Pantalla::Ajustes, Seccion::Kit));
+
+    oprimir(&v, "Bloqueo");
+    recorrer(&v, "ajustes-bloqueo");
+    ir(&v, "Bloquear después de");
+    pulsar(&v, Key::DownArrow);
+    assert_eq!((d.get_aviso().as_str(), d.get_ajustes().bloqueo), ("ajustes", 2));
+
+    oprimir(&v, "Bitácora");
+    recorrer(&v, "bitacora");
+    let todos = d.get_sucesos().row_count();
+    teclear_en(&v, "Desde (día/mes/año)", "ayer");
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_error(), "fecha");
+    oprimir(&v, "Quitar filtros");
+    assert_eq!((d.get_error().as_str(), d.get_sucesos().row_count()), ("", todos));
+    teclear_en(&v, "Desde (día/mes/año)", "01/01/2100");
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_sucesos().row_count(), 0);
+    oprimir(&v, "Quitar filtros");
+    ir(&v, "Mostrar");
+    pulsar(&v, Key::DownArrow);
+    let accesos = d.get_sucesos().iter().map(|s| s.accion.to_string()).collect::<Vec<_>>();
+    assert!(!accesos.is_empty() && accesos.iter().all(|a| a.starts_with("auth.")), "{accesos:?}");
+    oprimir(&v, "Verificar");
+    assert_eq!(d.get_bitacora_estado(), "integra");
+    captura(&v, "bitacora-verificada");
+
+    // Olvidó la contraseña: la llave impresa abre, y después de usarla ya no.
+    oprimir(&v, "Bloquear");
+    assert_eq!(d.get_pantalla(), Pantalla::Acceso);
+    assert_eq!((d.get_perfil().nombre.as_str(), d.get_sucesos().row_count()), ("", 0));
+    recorrer(&v, "acceso");
+    teclear_en(&v, "Contraseña", CLAVE);
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_error(), "autenticacion");
+    captura(&v, "acceso-error");
+    oprimir(&v, "Olvidé mi contraseña");
+    recorrer(&v, "recuperar");
+    teclear_en(&v, "Llave de recuperación", "1234");
+    pulsar(&v, Key::Return);
+    assert_eq!(d.get_error(), "formato");
+    (0..4).for_each(|_| pulsar(&v, Key::Backspace));
+    escribir(&v, &kit);
+    oprimir(&v, "Continuar");
+    assert_eq!((d.get_error().as_str(), d.get_pantalla()), ("", Pantalla::ClaveNueva));
+    recorrer(&v, "clave-nueva");
+    teclear_en(&v, "Contraseña nueva", TERCERA);
+    teclear_en(&v, "Repite la contraseña", TERCERA);
+    pulsar(&v, Key::Return);
+    let kit_2 = terminar_kit(&v, &app, &c.de("kit").join("dos.pdf"));
+    assert_eq!((d.get_pantalla(), d.get_aviso().as_str()), (Pantalla::Pacientes, "recuperada"));
+    captura(&v, "recuperada");
+    v.global::<Acciones>().invoke_bloquear();
+    app.abrir(OTRA);
+    assert_eq!(d.get_error(), "autenticacion");
+    app.abrir_con_kit(&kit);
+    assert_eq!((d.get_error().as_str(), d.get_pantalla()), ("autenticacion", Pantalla::Acceso));
+    app.abrir(TERCERA);
+    assert_eq!(d.get_pantalla(), Pantalla::Pacientes);
+
+    let de_la_llave =
+        [kit.as_str(), &kit_2, &kit.replace('-', ""), &kit_2.replace('-', "")].map(str::to_owned);
+    let mut buscados = vec!["Ada Inventada", "Consultorio Inventado", CLAVE, OTRA, TERCERA, "Zoe"];
+    buscados.extend(de_la_llave.iter().map(String::as_str));
+    nada_legible(std::slice::from_ref(&datos_en), &buscados);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+#[test]
+fn bloqueo_y_respaldos() {
+    plataforma();
+    let c = Carpetas::nuevas("respaldos");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    let kit = terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    acciones.invoke_ejemplo();
+    let paciente = d.get_pacientes().row_data(0).unwrap();
+
+    // Sin usarla, guarda lo escrito y se bloquea; con uso, no.
+    let escribe = |texto: &str| {
+        acciones.invoke_paciente(paciente.uid.clone());
+        acciones.invoke_escrito(texto.into(), texto.len() as i32);
+        assert!(!d.get_guardado());
+    };
+    escribe(NOTA);
+    let (ahora, pared) = (Instant::now(), SystemTime::now());
+    app.revisar_tiempo(ahora + Duration::from_secs(9 * 60), pared);
+    assert_eq!(d.get_pantalla(), Pantalla::Nota);
+    app.revisar_tiempo(ahora + Duration::from_secs(10 * 60 + 5), pared);
+    assert_eq!((d.get_pantalla(), d.get_aviso().as_str()), (Pantalla::Acceso, "inactividad"));
+    assert_eq!((d.get_escrito().as_str(), d.get_paciente().nombre.as_str()), ("", ""));
+    assert!(app.sesion.borrow().is_none());
+    captura(&v, "acceso-inactividad");
+    app.abrir(CLAVE);
+    acciones.invoke_paciente(paciente.uid.clone());
+    assert_eq!(d.get_nota().trim_start_matches("## "), NOTA); // el primer renglón era un título
+
+    // El teclado y el ratón cuentan como uso.
+    let antes = app.reloj.get().0;
+    std::thread::sleep(Duration::from_millis(2));
+    pulsar(&v, "x");
+    let tecla = app.reloj.get().0;
+    assert!(tecla > antes);
+    std::thread::sleep(Duration::from_millis(2));
+    v.window().dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(400.0, 300.0) });
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+    assert!(app.reloj.get().0 > tecla);
+
+    // La computadora se suspendió: con aviso del sistema, o al notar que el reloj saltó.
+    escribe("Algo a medias");
+    acciones.invoke_suspender();
+    assert_eq!((d.get_pantalla(), d.get_aviso().as_str()), (Pantalla::Acceso, "suspension"));
+    app.abrir(CLAVE);
+    app.actividad();
+    app.revisar_tiempo(Instant::now(), SystemTime::now() + Duration::from_secs(3600));
+    assert_eq!((d.get_pantalla(), d.get_aviso().as_str()), (Pantalla::Acceso, "suspension"));
+
+    // Un trámite a medias tampoco se queda abierto.
+    app.actividad();
+    app.abrir_con_kit(&kit);
+    assert_eq!(d.get_pantalla(), Pantalla::ClaveNueva);
+    acciones.invoke_suspender();
+    assert!(app.recuperada.borrow().is_none());
+    assert_eq!(d.get_pantalla(), Pantalla::Acceso);
+
+    // Si no se puede guardar, no se pierde lo escrito: sigue abierta y lo dice.
+    app.abrir(CLAVE);
+    escribe(NOTA);
+    let uid = app.sesion.borrow_mut().as_mut().unwrap().actual.as_mut().map(|p| std::mem::take(&mut p.uid));
+    acciones.invoke_bloquear();
+    assert_eq!((d.get_pantalla(), d.get_escrito().as_str()), (Pantalla::Nota, NOTA));
+    assert_ne!(d.get_error(), "");
+    app.sesion.borrow_mut().as_mut().unwrap().actual.as_mut().unwrap().uid = uid.unwrap();
+
+    // Respaldar a mano, y solo al cerrar.
+    d.set_seccion(Seccion::Respaldos);
+    acciones.invoke_ir(Pantalla::Ajustes);
+    recorrer(&v, "respaldos-sin-carpeta");
+    app.respaldar();
+    assert_eq!(d.get_error(), "sin_carpeta");
+    app.con_carpeta(c.de("usb").to_str().unwrap());
+    app.con(|datos, _| {
+        // La carpeta temporal cambia en cada equipo; en la captura va una inventada.
+        let real = datos.get_ajustes();
+        datos.set_ajustes(Ajustes { carpeta: "/media/usb/Respaldos".into(), ..real.clone() });
+        captura(&v, "respaldos");
+        datos.set_ajustes(real);
+        Ok(())
+    });
+    recorrer(&v, "respaldos-con-carpeta");
+    oprimir(&v, "Respaldar ahora");
+    assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), ("", "respaldo"));
+    assert_ne!(d.get_ultimo_respaldo(), "");
+    let en_usb = || std::fs::read_dir(c.de("usb")).unwrap().map(|e| e.unwrap().path()).collect::<Vec<_>>();
+    assert_eq!(en_usb().len(), 1);
+    app.con(|_, s| s.boveda.guardar_nota(&paciente.uid, NOTA));
+    app.despedirse();
+    assert_eq!(en_usb().len(), 2, "al cerrar, si algo cambió");
+    app.abrir(CLAVE);
+    app.despedirse();
+    assert_eq!(en_usb().len(), 2, "sin cambios no hace falta otro");
+
+    // Sin la carpeta, cierra igual y lo dice al volver.
+    let guardados = en_usb();
+    std::fs::rename(c.de("usb"), c.de("lejos")).unwrap();
+    app.abrir(CLAVE);
+    app.con(|_, s| s.boveda.guardar_nota(&paciente.uid, "otra cosa"));
+    app.despedirse();
+    app.abrir(CLAVE);
+    assert!(d.get_respaldo_urge());
+    recorrer(&v, "respaldo-urge");
+    std::fs::rename(c.de("lejos"), c.de("usb")).unwrap();
+    nada_legible(
+        &[c.de("datos"), c.de("usb")],
+        &["Ada Inventada", CLAVE, NOTA, "faro", &kit, &paciente.nombre],
+    );
+
+    // En otra computadora: se comprueba antes de escribir, y queda igual.
+    let otra = c.de("otra");
+    let (v2, app2) = abrir_ventana(otra.clone());
+    let d2 = v2.global::<Datos>();
+    oprimir(&v2, "Restaurar un respaldo");
+    recorrer(&v2, "restaurar");
+    app2.restaurar(CLAVE);
+    assert_eq!(d2.get_error(), "respaldo_formato");
+    let respaldo = guardados.iter().max().unwrap();
+    app2.con_respaldo(respaldo);
+    captura(&v2, "restaurar-elegido");
+    teclear_en(&v2, "Contraseña o llave de recuperación", OTRA);
+    pulsar(&v2, Key::Return);
+    assert_eq!((d2.get_error().as_str(), base::existe(&otra)), ("autenticacion", false));
+    teclear_en(&v2, "Contraseña o llave de recuperación", &kit);
+    oprimir(&v2, "Restaurar");
+    assert_eq!((d2.get_error().as_str(), d2.get_aviso().as_str()), ("", "restaurado"));
+    captura(&v2, "restaurado");
+    v2.global::<Acciones>().invoke_paciente(paciente.uid.clone());
+    assert_eq!(d2.get_nota().trim_start_matches("## "), NOTA);
+
+    app.sesion.take(); // Windows no borra archivos abiertos
+    app2.sesion.take();
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Los textos que van a `@tr(…)` y los que tienen traducción son los mismos, y ninguna está vacía.
+#[test]
+fn no_falta_ninguna_traduccion() {
+    let ui = [
+        include_str!("../ui/acceso.slint"),
+        include_str!("../ui/ajustes.slint"),
+        include_str!("../ui/bitacora.slint"),
+        include_str!("../ui/datos.slint"),
+        include_str!("../ui/editor.slint"),
+        include_str!("../ui/piezas.slint"),
+        include_str!("../ui/principal.slint"),
+        include_str!("../ui/textos.slint"),
+    ];
+    let archivos = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/ui")).unwrap();
+    let archivos = archivos.filter(|a| a.as_ref().unwrap().path().extension().is_some_and(|e| e == "slint"));
+    assert_eq!(archivos.count(), ui.len(), "hay un archivo de ui/ que esta prueba no lee");
+    let entre_comillas = |t: &str| t.split_once('"').unwrap().1.split_once('"').unwrap().0.to_owned();
+    let usados: BTreeSet<String> =
+        ui.iter().flat_map(|u| u.split("@tr(").skip(1)).map(entre_comillas).collect();
+
+    let po = include_str!("../traducciones/en/LC_MESSAGES/monali-lite.po").replace("\r\n", "\n");
+    let mut traducidos = BTreeSet::new();
+    for entrada in po.split("\n\n").skip(1) {
+        for renglon in entrada.lines() {
+            assert!(!entre_comillas(renglon).is_empty(), "sin traducir: {entrada}");
+        }
+        assert!(traducidos.insert(entre_comillas(entrada)), "repetida: {entrada}");
+    }
+    assert_eq!(usados.difference(&traducidos).collect::<Vec<_>>(), Vec::<&String>::new(), "sin traducir");
+    assert_eq!(traducidos.difference(&usados).collect::<Vec<_>>(), Vec::<&String>::new(), "ya no se usan");
+}
+
+/// Cada código que puede salir del núcleo tiene su texto.
+#[test]
+fn cada_codigo_tiene_su_texto() {
+    let textos = include_str!("../ui/textos.slint");
+    let bitacora = include_str!("../../nucleo/src/bitacora.rs");
+    let acciones: Vec<&str> = bitacora
+        .split('"')
+        .filter(|t| {
+            GRUPOS.iter().any(|g| {
+                !g.is_empty()
+                    && t.strip_prefix(g).is_some_and(|r| r.starts_with('.'))
+                    && !t.ends_with("sqlite3")
+            })
+        })
+        .collect();
+    assert!(acciones.len() >= 23, "{acciones:?}");
+    let errores = include_str!("../../nucleo/src/lib.rs").split("=> \"").skip(1);
+    let errores: Vec<&str> = errores.map(|t| t.split_once('"').unwrap().0).collect();
+    assert!(errores.len() >= 16, "{errores:?}");
+    // `sin_cuenta` y `contenido` no llegan a la ventana: hoy no hay desde dónde provocarlos.
+    let llegan = errores.into_iter().filter(|e| !["sin_cuenta", "contenido"].contains(e));
+    for codigo in acciones.into_iter().chain(llegan) {
+        assert!(textos.contains(&format!("codigo == \"{codigo}\"")), "falta el texto de {codigo}");
+    }
+}

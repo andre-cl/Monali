@@ -2,20 +2,28 @@
 
 pub mod agenda;
 pub mod base;
+pub mod bitacora;
 pub mod clave;
 pub mod contenido;
+#[cfg(test)]
+mod cortes;
+mod disco;
 pub mod editor;
 pub mod ejemplo;
+mod esquema;
 pub mod expediente;
 pub mod identidad;
 pub mod llaves;
 pub mod markdown;
+pub mod pais;
 pub mod paquete;
 pub mod pdf;
+pub mod perfil;
 pub mod plantilla;
 #[cfg(test)]
 mod pruebas;
 pub mod recuperacion;
+pub mod respaldo;
 pub mod sobre;
 mod sodio;
 
@@ -41,6 +49,18 @@ pub enum Error {
     /// Se adivina con pocos intentos.
     ClaveDebil,
     NoCoincide,
+    /// Un campo del perfil no es válido: `nombre`, `cedula` o `zona`.
+    Dato(&'static str),
+    /// La base la escribió una versión más nueva de Lite. No se toca.
+    MasNueva,
+    /// El archivo no es una base de Lite, o es del prototipo. No se toca.
+    BaseAjena,
+    /// Las relaciones de la base no cuadran después de migrar; no se guardó el cambio.
+    Alterada,
+    /// No está la carpeta de los respaldos.
+    SinCarpeta,
+    /// Un respaldo que no abre: `formato`, `version` o `danado`.
+    Respaldo(&'static str),
 }
 
 impl Error {
@@ -57,6 +77,14 @@ impl Error {
             Self::ClaveCorta => "clave_corta",
             Self::ClaveDebil => "clave_debil",
             Self::NoCoincide => "no_coincide",
+            Self::Dato(campo) => campo,
+            Self::MasNueva => "mas_nueva",
+            Self::BaseAjena => "base_ajena",
+            Self::Alterada => "alterada",
+            Self::SinCarpeta => "sin_carpeta",
+            Self::Respaldo("formato") => "respaldo_formato",
+            Self::Respaldo("version") => "respaldo_version",
+            Self::Respaldo(_) => "respaldo_danado",
         }
     }
 }

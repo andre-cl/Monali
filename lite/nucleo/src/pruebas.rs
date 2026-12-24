@@ -1,7 +1,134 @@
-//! Lo que comparten las pruebas: los vectores de `spec/` y sus formatos.
+//! Lo que comparten las pruebas: los vectores de `spec/`, sus formatos y una bóveda sintética.
+
+use std::cell::RefCell;
+use std::path::Path;
 
 use base64::prelude::*;
 use serde_json::Value;
+
+use crate::Resultado;
+use crate::base::{Boveda, Cita, Entrada, Paciente};
+use crate::esquema::MIGRACIONES;
+use crate::llaves::{self, Costo};
+use crate::perfil::Perfil;
+
+pub const CLAVE: &str = "girasol tranvía cuaderno lluvia 41";
+pub const OTRA: &str = "77 pingüinos leen bajo un alero";
+pub const KIT: [u8; 32] = [7; 32];
+pub const BARATO: Costo = Costo { ops: 1, mem: 8192 };
+pub const NOTA: &str = "Duró **50** minutos: pingüino, acción, 😀. Refiere insomnio";
+/// Un horario que no se confunde con otra cosa al buscarlo en un archivo.
+pub const INICIO: i64 = 0x6a5b_4c3d;
+
+type Gancho = Box<dyn FnMut(&'static str) -> Resultado<()>>;
+
+thread_local! {
+    static GANCHO: RefCell<Option<Gancho>> = const { RefCell::new(None) };
+}
+
+/// Lo que llama el programa en cada paso donde un corte importa.
+pub fn paso(nombre: &'static str) -> Resultado<()> {
+    // Se quita mientras corre: el gancho también usa el programa.
+    let Some(mut gancho) = GANCHO.take() else { return Ok(()) };
+    let sigue = gancho(nombre);
+    GANCHO.set(Some(gancho));
+    sigue
+}
+
+/// Corre `trabajo` con un gancho en cada paso.
+pub fn en_cada_paso<T>(
+    gancho: impl FnMut(&'static str) -> Resultado<()> + 'static,
+    trabajo: impl FnOnce() -> T,
+) -> T {
+    GANCHO.set(Some(Box::new(gancho)));
+    let valor = trabajo();
+    GANCHO.set(None);
+    valor
+}
+
+pub fn perfil() -> Perfil {
+    Perfil {
+        nombre: "Mariana Sintética".into(),
+        cedula: "7654321".into(),
+        consultorio: "Consultorio Jacaranda".into(),
+        zona: "America/Mexico_City".into(),
+    }
+}
+
+pub fn paciente() -> Paciente {
+    Paciente {
+        uid: llaves::uid(),
+        nombres: "Zoraida".into(),
+        apellidos: "Ñúñez Prueba".into(),
+        telefono: "5512345678".into(),
+    }
+}
+
+pub fn crear(dir: &Path) -> Resultado<Boveda> {
+    Boveda::crear_con(dir, CLAVE, &KIT, &perfil(), BARATO, MIGRACIONES)
+}
+
+/// Una bóveda con un paciente, su nota y una cita.
+pub fn llena(dir: &Path) -> (Boveda, Paciente) {
+    let (b, p) = (crear(dir).unwrap(), paciente());
+    b.guardar_paciente(&p).unwrap();
+    b.guardar_nota(&p.uid, NOTA).unwrap();
+    b.agendar(&Cita { paciente: p.uid.clone(), inicio: INICIO, fin: INICIO + 3000 }).unwrap();
+    (b, p)
+}
+
+pub fn abre(dir: &Path, clave: &str) -> Resultado<Boveda> {
+    Boveda::abrir(dir, Entrada::Clave(clave))
+}
+
+/// Todos los archivos de la carpeta, con lo que traen.
+pub fn archivos(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    let mut out = vec![];
+    for archivo in std::fs::read_dir(dir).unwrap() {
+        let ruta = archivo.unwrap().path();
+        let nombre = ruta.file_name().unwrap().to_string_lossy().into_owned();
+        // Windows no deja leerlos mientras están bloqueados: uno va vacío y el otro es el índice del WAL.
+        if cfg!(windows) && (nombre == "candado" || nombre.ends_with("-shm")) {
+            continue;
+        }
+        out.push((nombre, std::fs::read(ruta).unwrap()));
+    }
+    out
+}
+
+pub fn contiene(bytes: &[u8], buscado: &[u8]) -> bool {
+    bytes.windows(buscado.len()).any(|v| v == buscado)
+}
+
+/// Ningún archivo de la carpeta trae la contraseña, el kit, el perfil, un nombre ni texto clínico.
+pub fn nada_legible(dir: &Path) {
+    let (kit, p, yo) = (crate::recuperacion::texto(&KIT), paciente(), perfil());
+    let sin_guiones = kit.replace('-', "");
+    let mut secretos: Vec<&[u8]> = vec![&KIT];
+    for texto in [
+        CLAVE,
+        OTRA,
+        &kit,
+        &sin_guiones,
+        &yo.nombre,
+        "Mariana",
+        &yo.cedula,
+        &yo.consultorio,
+        "Jacaranda",
+        "Mexico_City",
+        &p.nombres,
+        &p.apellidos,
+        &p.telefono,
+        "insomnio",
+    ] {
+        secretos.push(texto.as_bytes());
+    }
+    for (nombre, bytes) in archivos(dir) {
+        for secreto in &secretos {
+            assert!(!contiene(&bytes, secreto), "{nombre}: {}", String::from_utf8_lossy(secreto));
+        }
+    }
+}
 
 pub fn cripto() -> Value {
     serde_json::from_str(include_str!("../../../spec/crypto-vectors.json")).unwrap()
