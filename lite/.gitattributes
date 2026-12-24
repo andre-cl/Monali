@@ -1,0 +1,3 @@
+# Lo que se mete en el programa lleva los mismos bytes en todos los sistemas: SQLite guarda el texto del
+# esquema dentro de cada base.
+* text=auto eol=lf
