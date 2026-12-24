@@ -72,6 +72,9 @@ struct Sesion {
     consultorios: Vec<monali_nucleo::servicios::Consultorio>,
     /// Las que se ofrecen en la cita que se está escribiendo; `None`, en línea.
     salas: Vec<Option<String>>,
+    /// El primer y el último día de las finanzas que se ven.
+    periodo: (Date, Date),
+    gastos: Vec<monali_nucleo::finanzas::Gasto>,
     salida: Option<expedientes::Salida>,
 }
 
@@ -173,6 +176,7 @@ impl App {
         });
         match pantalla {
             Pantalla::Agenda => self.volver_a_agenda(),
+            Pantalla::Finanzas => return self.entrar_a_finanzas(),
             Pantalla::Ajustes => return self.ver_ajustes(),
             Pantalla::Bitacora => return self.ver_bitacora(),
             Pantalla::Plantillas => return self.ver_plantillas(),

@@ -7,9 +7,11 @@ use serde_json::Map;
 use crate::agenda::{hoy, lunes};
 use crate::base::Boveda;
 use crate::citas::{Estado, Pedido};
+use crate::finanzas::{Categoria, Gasto};
 use crate::horario::{Horario, Regla};
 use crate::notas::Borrador;
 use crate::pacientes::Paciente;
+use crate::pagos::{self, Metodo};
 use crate::pais::mx;
 use crate::servicios::{Consultorio, Modalidad, Sala, Tipo};
 use crate::{Error, Resultado, llaves};
@@ -24,7 +26,8 @@ tensión en el trabajo. ¿Qué cambió? *La rutina de la noche*.\n\n## Plan\n\n-
 diafragmática dos veces al día\n- Revisar el registro de actividades\n\n1. Agendar la próxima sesión\n\
 2. Traer el diario de sueño\n";
 
-/// Pacientes con su expediente y una nota (la primera, muy larga; un tercio sin firmar), y una semana de citas.
+/// Pacientes con su expediente y una nota (la primera, muy larga; un tercio sin firmar), una semana de citas con algunos
+/// anticipos, y dos gastos.
 pub fn cargar(b: &Boveda, cuantos: usize) -> Resultado<()> {
     let zona = b.perfil()?.zona();
     let inicio = lunes(hoy(&zona));
@@ -62,6 +65,12 @@ pub fn cargar(b: &Boveda, cuantos: usize) -> Resultado<()> {
                 festivos: true,
             })?;
         }
+        let gasto = |concepto: &str, categoria, monto, mensual| {
+            let (concepto, fecha) = (concepto.into(), inicio.first_of_month());
+            b.guardar_gasto(&Gasto { concepto, categoria, monto, fecha, mensual, ..Gasto::default() })
+        };
+        gasto("Renta del consultorio", Categoria::Renta, 650_000, true)?;
+        gasto("Hojas y plumones", Categoria::Material, 45_050, false)?;
         for i in 0..cuantos {
             let nacimiento = date(1950 + (i % 60) as i16, 1 + (i % 12) as i8, 1 + (i % 28) as i8);
             let p = Paciente {
@@ -105,6 +114,9 @@ pub fn cargar(b: &Boveda, cuantos: usize) -> Resultado<()> {
                     estado: if i % 3 == 0 { Estado::Solicitada } else { Estado::Confirmada },
                 };
                 match b.agendar(&pedido) {
+                    Ok(cita) if i % 3 == 1 => {
+                        b.cobrar(&cita, 30_000, pagos::Tipo::Anticipo, Metodo::Transferencia)?;
+                    }
                     // El horario que ya había no la admite: el ejemplo no lo cambia.
                     Ok(_) | Err(Error::Dato(_)) => {}
                     Err(otro) => return Err(otro),

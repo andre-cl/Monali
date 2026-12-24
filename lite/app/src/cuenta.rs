@@ -552,7 +552,8 @@ impl App {
             } else if crate::adjuntos::tarea_a_medias(d) {
                 perdido = "tarea_perdida";
             } else if crate::citas::agenda_a_medias(d) {
-                perdido = "agenda_perdida";
+                let gasto = d.get_pantalla() == Pantalla::Finanzas;
+                perdido = if gasto { "gasto_perdido" } else { "agenda_perdida" };
             }
         });
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado

@@ -2052,8 +2052,8 @@ msgstr "That receipt was already voided."
 msgid "Escribe el concepto, de hasta 200 letras."
 msgstr "Enter the description, up to 200 characters."
 
-msgid "Debe dejar de repetirse después de la fecha del gasto."
-msgstr "It must stop repeating after the date of the expense."
+msgid "El último día en que se repite no puede ser antes de la fecha del gasto."
+msgstr "The last day it repeats cannot be before the date of the expense."
 
 msgid "El último día no puede ser antes del primero."
 msgstr "The last day cannot be before the first."
@@ -2246,3 +2246,84 @@ msgstr "Void"
 
 msgid "Volver a los pagos"
 msgstr "Back to payments"
+
+msgid "Renta"
+msgstr "Rent"
+
+msgid "Servicios"
+msgstr "Utilities"
+
+msgid "Nómina"
+msgstr "Payroll"
+
+msgid "Material"
+msgstr "Supplies"
+
+msgid "Honorarios"
+msgstr "Fees"
+
+msgid "Impuestos"
+msgstr "Taxes"
+
+msgid "Gasto guardado."
+msgstr "Expense saved."
+
+msgid "Gasto borrado."
+msgstr "Expense deleted."
+
+msgid "Monali Lite se bloqueó con un gasto a medias. Lo que no habías guardado se perdió."
+msgstr "Monali Lite locked with an unfinished expense. What you had not saved was lost."
+
+msgid "Mes anterior"
+msgstr "Previous month"
+
+msgid "Este mes"
+msgstr "This month"
+
+msgid "Mes siguiente"
+msgstr "Next month"
+
+msgid "Del {} al {}"
+msgstr "From {} to {}"
+
+msgid "Cobrado"
+msgstr "Collected"
+
+msgid "Pendiente de cobro"
+msgstr "Outstanding"
+
+msgid "Utilidad"
+msgstr "Profit"
+
+msgid "Pendiente es lo que falta de pagar de las citas atendidas en estas fechas. Utilidad es lo cobrado menos los gastos."
+msgstr "Outstanding is what is still owed for appointments attended on these dates. Profit is what was collected minus expenses."
+
+msgid "No hay gastos en estas fechas."
+msgstr "There are no expenses on these dates."
+
+msgid "Gastos del periodo"
+msgstr "Expenses in this period"
+
+msgid "Nuevo gasto"
+msgstr "New expense"
+
+msgid "¿Borrar este gasto?"
+msgstr "Delete this expense?"
+
+msgid "No se puede deshacer. También deja de contar en los meses anteriores: si solo ya no se repite, ponle una fecha final."
+msgstr "This cannot be undone. It also stops counting in earlier months: if it just no longer repeats, give it an end date instead."
+
+msgid "Categoría"
+msgstr "Category"
+
+msgid "Se repite cada mes"
+msgstr "Repeats every month"
+
+msgid "Último día en que se repite (opcional)"
+msgstr "Last day it repeats (optional)"
+
+msgid "Guardar gasto"
+msgstr "Save expense"
+
+msgid "Editar gasto"
+msgstr "Edit expense"

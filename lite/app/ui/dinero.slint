@@ -1,4 +1,5 @@
-import { Tema, Boton, Parrafo, Renglones, Seguro, Medio, MediaLista } from "piezas.slint";
+import { CheckBox } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Renglones, Descartar, Seguro, Medio, MediaLista } from "piezas.slint";
 import { Dato } from "pacientes.slint";
 import { Datos, Acciones, Confirmar } from "datos.slint";
 import { Textos } from "textos.slint";
@@ -66,4 +67,110 @@ export component UnPago inherits VerticalLayout {
         }
         init => { recibo.focus(); }
     }
+}
+
+component Total inherits VerticalLayout {
+    in property <string> etiqueta;
+    in property <string> valor;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    spacing: 2px;
+    Text { text: root.etiqueta; color: Tema.tinta-2; font-size: Tema.chico; }
+    Text { text: root.valor; font-weight: 700; font-size: 18px; overflow: elide; }
+}
+
+component UnPeriodo inherits VerticalLayout {
+    spacing: 14px;
+    // Cambiar estas fechas no cambia ningún dato: no cuentan como algo sin guardar.
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        desde := Campo { etiqueta: @tr("Desde (día/mes/año)"); texto <=> Datos.finanzas-desde; horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; aceptado => { Acciones.cambiar-periodo(); } }
+        Campo { etiqueta: @tr("Hasta (día/mes/año)"); texto <=> Datos.finanzas-hasta; horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; aceptado => { Acciones.cambiar-periodo(); } }
+        VerticalLayout {
+            alignment: end;
+            Boton { texto: @tr("Ver"); pulsado => { Acciones.cambiar-periodo(); } }
+        }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Mes anterior"); secundario: true; pulsado => { Acciones.mover-mes(-1); } }
+        Boton { texto: @tr("Este mes"); secundario: true; pulsado => { Acciones.mover-mes(0); } }
+        Boton { texto: @tr("Mes siguiente"); secundario: true; pulsado => { Acciones.mover-mes(1); } }
+    }
+    Text { text: @tr("Del {} al {}", Datos.resumen.desde, Datos.resumen.hasta); font-weight: 700; font-size: 20px; vertical-stretch: 0; wrap: word-wrap; accessible-live-region: polite; }
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        Total { etiqueta: @tr("Cobrado"); valor: Datos.resumen.cobrado; }
+        Total { etiqueta: @tr("Pendiente de cobro"); valor: Datos.resumen.pendiente; }
+        Total { etiqueta: @tr("Gastos"); valor: Datos.resumen.gastos; }
+        Total { etiqueta: @tr("Utilidad"); valor: Datos.resumen.utilidad; }
+    }
+    Parrafo { text: @tr("Pendiente es lo que falta de pagar de las citas atendidas en estas fechas. Utilidad es lo cobrado menos los gastos."); font-size: Tema.chico; }
+    if Datos.gastos.length == 0: Parrafo { text: @tr("No hay gastos en estas fechas."); vertical-stretch: 1; }
+    if Datos.gastos.length > 0: Renglones {
+        etiqueta: @tr("Gastos del periodo");
+        accion: @tr("Editar");
+        filas: Datos.gastos;
+        apilada: true;
+        detalle(f) => { return Textos.categorias[mod(f.numero, 8)] + (f.numero > 7 ? " · " + @tr("Cada mes") : "") + " · " + f.detalle; }
+        elegido(uid) => { Acciones.abrir-gasto(uid); }
+    }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Nuevo gasto"); pulsado => { Acciones.abrir-gasto(""); } }
+    }
+    init => { desde.focus(); }
+}
+
+component UnGasto inherits VerticalLayout {
+    if Datos.confirmar == Confirmar.borrar: Seguro {
+        titulo: @tr("¿Borrar este gasto?");
+        texto: Datos.forma-gasto.mensual ? @tr("No se puede deshacer. También deja de contar en los meses anteriores: si solo ya no se repite, ponle una fecha final.") : @tr("No se puede deshacer.");
+        no: @tr("No borrar");
+        si: @tr("Sí, borrar");
+        aceptado => { Acciones.borrar-gasto(); }
+    }
+    if Datos.confirmar != Confirmar.borrar: VerticalLayout {
+        spacing: 14px;
+        alignment: start;
+        concepto := Medio { etiqueta: @tr("Concepto"); texto <=> Datos.forma-gasto.concepto; aceptado => { Acciones.guardar-gasto(); } }
+        HorizontalLayout {
+            spacing: 12px;
+            MediaLista { etiqueta: @tr("Categoría"); opciones: Textos.categorias; elegida <=> Datos.forma-gasto.categoria; }
+            Medio { etiqueta: @tr("Monto en pesos"); texto <=> Datos.forma-gasto.monto; aceptado => { Acciones.guardar-gasto(); } }
+        }
+        CheckBox { height: 36px; text: @tr("Se repite cada mes"); checked <=> Datos.forma-gasto.mensual; toggled => { Datos.agenda-tocada = true; } }
+        HorizontalLayout {
+            spacing: 12px;
+            Medio { etiqueta: @tr("Fecha (día/mes/año)"); texto <=> Datos.forma-gasto.fecha; aceptado => { Acciones.guardar-gasto(); } }
+            if Datos.forma-gasto.mensual: Medio { etiqueta: @tr("Último día en que se repite (opcional)"); texto <=> Datos.forma-gasto.hasta; aceptado => { Acciones.guardar-gasto(); } }
+            if !Datos.forma-gasto.mensual: Rectangle { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Boton { texto: @tr("Guardar gasto"); pulsado => { Acciones.guardar-gasto(); } }
+            if Datos.forma-gasto.uid != "": Boton { texto: @tr("Borrar"); secundario: true; pulsado => { Datos.confirmar = Confirmar.borrar; } }
+            Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.ver-finanzas(); } }
+        }
+        init => { concepto.focus(); }
+    }
+}
+
+export component Finanzas inherits VerticalLayout {
+    padding: 40px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    spacing: 14px;
+    Titulo { text: !Datos.editando-gasto ? @tr("Finanzas") : Datos.forma-gasto.uid == "" ? @tr("Nuevo gasto") : @tr("Editar gasto"); vertical-stretch: 0; }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.descartar: Descartar { }
+    if !Datos.descartar && !Datos.editando-gasto: UnPeriodo { vertical-stretch: 1; }
+    if !Datos.descartar && Datos.editando-gasto: UnGasto { vertical-stretch: 1; }
 }

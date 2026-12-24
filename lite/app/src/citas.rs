@@ -26,9 +26,9 @@ const CADA: [Cada; 3] = [Cada::Semana, Cada::Quincena, Cada::Mes];
 const HALLADOS: usize = 50;
 const HORAS: (i32, i32) = (8, 21);
 
-/// Hay algo escrito en la agenda que no se ha guardado.
+/// Hay algo escrito en la agenda, o un gasto, que no se ha guardado.
 pub fn agenda_a_medias(datos: &Datos<'_>) -> bool {
-    datos.get_pantalla() == Pantalla::Agenda && datos.get_agenda_tocada()
+    matches!(datos.get_pantalla(), Pantalla::Agenda | Pantalla::Finanzas) && datos.get_agenda_tocada()
 }
 
 fn es_calendario(vista: VistaAgenda) -> bool {

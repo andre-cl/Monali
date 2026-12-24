@@ -1741,6 +1741,168 @@ fn los_pagos_con_puro_teclado() {
     std::fs::remove_dir_all(&c.0).unwrap();
 }
 
+/// Gastos únicos y mensuales, y las cuentas de un periodo.
+#[test]
+fn las_finanzas_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("finanzas");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    let resumen = || {
+        let r = d.get_resumen();
+        [r.cobrado, r.pendiente, r.gastos, r.utilidad].map(|t| t.to_string())
+    };
+    let rango = || (d.get_resumen().desde.to_string(), d.get_resumen().hasta.to_string());
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let mut mes = (String::new(), String::new());
+    assert!(app.con(|_, s| {
+        let hoy = monali_nucleo::agenda::hoy(&s.boveda.perfil()?.zona());
+        mes = (
+            crate::citas::escribir_fecha(hoy.first_of_month()),
+            crate::citas::escribir_fecha(hoy.last_of_month()),
+        );
+        Ok(())
+    }));
+    oprimir(&v, "Finanzas");
+    assert_eq!((d.get_pantalla(), rango()), (Pantalla::Finanzas, mes.clone()));
+    assert_eq!(resumen(), ["$0.00"; 4]);
+    recorrer(&v, "finanzas-vacias");
+
+    // Un periodo escrito, y los meses.
+    let (desde, hasta) = ("Desde (día/mes/año)", "Hasta (día/mes/año)");
+    for (primero, ultimo, error) in [
+        ("01-01-2031", "31/01/2031", "fecha"),
+        ("02/01/2031", "01/01/2031", "rango"),
+        ("31/02/2031", "x", "fecha"),
+    ] {
+        reemplazar(&v, desde, primero);
+        reemplazar(&v, hasta, ultimo);
+        oprimir(&v, "Ver");
+        dice(error, "");
+        assert_eq!(
+            (rango(), d.get_finanzas_desde().as_str()),
+            (mes.clone(), primero),
+            "lo que se ve no cambió"
+        );
+    }
+    reemplazar(&v, desde, "31/01/2031");
+    reemplazar(&v, hasta, "31/01/2031");
+    pulsar(&v, Key::Return);
+    dice("", "");
+    assert_eq!(rango(), ("31/01/2031".into(), "31/01/2031".into()));
+    oprimir(&v, "Mes siguiente");
+    assert_eq!(rango(), ("01/02/2031".into(), "28/02/2031".into()));
+    oprimir(&v, "Mes anterior");
+    assert_eq!(rango(), ("01/01/2031".into(), "31/01/2031".into()));
+
+    // Un gasto: cada cosa que falta dice cuál es, y no se borra lo demás.
+    oprimir(&v, "Nuevo gasto");
+    assert_eq!(enfocado(&v).as_deref(), Some("Concepto"));
+    assert_eq!(d.get_forma_gasto().fecha, "01/01/2031");
+    recorrer(&v, "finanzas-gasto-nuevo");
+    oprimir(&v, "Guardar gasto");
+    dice("monto", "");
+    teclear_en(&v, "Monto en pesos", "6,500.55");
+    pulsar(&v, Key::Return);
+    dice("concepto", "");
+    teclear_en(&v, "Concepto", "Renta del Quiosco");
+    reemplazar(&v, "Fecha (día/mes/año)", "31/01/2031");
+    ir(&v, "Se repite cada mes");
+    pulsar(&v, " ");
+    let ultimo = "Último día en que se repite (opcional)";
+    teclear_en(&v, ultimo, "30/01/2031");
+    oprimir(&v, "Guardar gasto");
+    dice("hasta", "");
+    reemplazar(&v, ultimo, "31/03/2031");
+    pasan(1); // la casilla termina de pintarse
+    recorrer(&v, "finanzas-gasto-mensual");
+    oprimir(&v, "Guardar gasto");
+    dice("", "gasto");
+    assert_eq!(nombres(d.get_gastos()), ["Renta del Quiosco"]);
+    let fila = d.get_gastos().row_data(0).unwrap();
+    assert_eq!((fila.numero, fila.detalle.as_str()), (8, "$6,500.55 · 31/01/2031 – 31/03/2031"));
+    assert_eq!(resumen(), ["$0.00", "$0.00", "$6,500.55", "-$6,500.55"]);
+    oprimir(&v, "Nuevo gasto");
+    teclear_en(&v, "Concepto", "Lámpara Zafiro");
+    ir(&v, "Categoría");
+    [Key::DownArrow; 3].into_iter().for_each(|t| pulsar(&v, t));
+    teclear_en(&v, "Monto en pesos", "$99.45");
+    pulsar(&v, Key::Return);
+    assert_eq!(nombres(d.get_gastos()), ["Lámpara Zafiro", "Renta del Quiosco"]);
+    assert_eq!(resumen()[2], "$6,600.00");
+    recorrer(&v, "finanzas");
+
+    // El mensual también cae en febrero, el 28; en abril ya no.
+    for (veces, gastos) in [(1, "$6,500.55"), (2, "$0.00")] {
+        (0..veces).for_each(|_| acciones.invoke_mover_mes(1));
+        assert_eq!(resumen()[2], gastos);
+    }
+    (0..3).for_each(|_| acciones.invoke_mover_mes(-1));
+
+    // Editar.
+    let abrir = |tecla: Key| {
+        ir(&v, "Gastos del periodo");
+        [tecla, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+        assert_eq!(enfocado(&v).as_deref(), Some("Concepto"));
+    };
+    abrir(Key::Home);
+    let f = d.get_forma_gasto();
+    assert_eq!((f.concepto.as_str(), f.categoria, f.monto.as_str()), ("Lámpara Zafiro", 3, "99.45"));
+    recorrer(&v, "finanzas-gasto");
+    reemplazar(&v, "Monto en pesos", "100");
+    oprimir(&v, "Cancelar");
+    assert!(d.get_descartar());
+    recorrer(&v, "finanzas-descartar");
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(d.get_forma_gasto().monto, "100");
+    oprimir(&v, "Guardar gasto");
+    dice("", "gasto");
+    assert_eq!(resumen()[2], "$6,600.55");
+
+    // Borrar pregunta, con el foco en lo que no hace nada.
+    abrir(Key::End);
+    oprimir(&v, "Borrar");
+    assert_eq!((d.get_confirmar(), enfocado(&v).as_deref()), (Confirmar::Borrar, Some("No borrar")));
+    recorrer(&v, "finanzas-borrar");
+    oprimir(&v, "No borrar");
+    assert_eq!(
+        (d.get_confirmar(), d.get_forma_gasto().concepto.as_str()),
+        (Confirmar::Nada, "Renta del Quiosco")
+    );
+    oprimir(&v, "Borrar");
+    oprimir(&v, "Sí, borrar");
+    dice("", "gasto_borrado");
+    assert_eq!(
+        (nombres(d.get_gastos()), resumen()[3].clone()),
+        (vec!["Lámpara Zafiro".into()], "-$100.00".into())
+    );
+
+    // Salir con uno a medias pregunta, y lleva a donde se iba; bloquearse lo pierde y lo dice.
+    oprimir(&v, "Nuevo gasto");
+    teclear_en(&v, "Concepto", "Medias");
+    oprimir(&v, "Agenda");
+    assert!(d.get_descartar());
+    oprimir(&v, "Descartar cambios");
+    assert_eq!(d.get_pantalla(), Pantalla::Agenda);
+    oprimir(&v, "Finanzas");
+    assert_eq!(rango().0, "01/01/2031", "vuelve a lo que se estaba viendo");
+    oprimir(&v, "Este mes");
+    assert_eq!(rango(), mes);
+    oprimir(&v, "Nuevo gasto");
+    teclear_en(&v, "Concepto", "Medias");
+    acciones.invoke_suspender();
+    dice("", "gasto_perdido");
+    assert_eq!((d.get_forma_gasto(), d.get_resumen()), (FormaGasto::default(), ResumenVisto::default()));
+    assert_eq!((d.get_gastos().row_count(), d.get_finanzas_desde().as_str()), (0, ""));
+    nada_legible(&[c.de("datos")], &["Quiosco", "Zafiro", "Medias", "concepto", "Renta", "renta"]);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
 /// La carpeta de datos, copiada con el programa abierto y a medio escribir, es lo que queda si se cae.
 #[test]
 fn si_el_programa_se_cae_se_recupera_lo_escrito() {

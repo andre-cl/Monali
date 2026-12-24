@@ -76,6 +76,12 @@ avisos, IA opcional y respaldos cifrados.
   - Si la sala está ocupada, hay otra cita, queda fuera del horario, no deja el descanso o la hora no existe
     ese día, dice cuál es el problema y no agenda. La base de datos impide aparte que dos citas se encimen.
   - Las citas que ya había se conservan todas, aunque dos se encimen, con un tipo «Sesión» sin precio.
+- Monali Lite: pagos, recibos, gastos y finanzas con las cuentas de Monali.
+  - Anticipos y pagos de cada cita, con su saldo. Uno equivocado se anula, no se borra, y su número de recibo
+    no vuelve a usarse. El recibo sale en PDF con la misma plantilla que en Monali, también el de uno anulado.
+  - Gastos por categoría, únicos o de cada mes, con fecha final si la tienen. El concepto se guarda cifrado.
+  - Lo cobrado, lo pendiente de cobro, los gastos y la utilidad de las fechas que se elijan. Todo se cuenta en
+    centavos enteros, y las pruebas comparan los totales con los que da el código de Monali.
 - Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
   sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
   plantilla y paquetes `.monali`. Los paquetes todavía no se usan en la ventana. `make lite-muestras`

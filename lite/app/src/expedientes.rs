@@ -34,6 +34,7 @@ pub enum Salida {
     Agenda(VistaAgenda),
     Cita(String),
     Pago(String),
+    Finanzas,
     Cerrar,
 }
 
@@ -276,6 +277,7 @@ impl App {
             Some(Salida::Agenda(vista)) => self.ver_agenda(vista),
             Some(Salida::Cita(uid)) => self.abrir_cita(&uid),
             Some(Salida::Pago(uid)) => self.ver_pago(&uid),
+            Some(Salida::Finanzas) => self.ver_finanzas(),
             Some(Salida::Cerrar) => {
                 // Solo falla si la ventana ya no existe.
                 let _ = self.ventana.upgrade().map(|v| v.hide());
@@ -673,7 +675,7 @@ impl App {
 
 /// Una sesión recién abierta, con la lista ya en la memoria.
 pub fn sesion(boveda: Boveda) -> Resultado<Sesion> {
-    let zona = boveda.perfil()?.zona();
+    let hoy = monali_nucleo::agenda::hoy(&boveda.perfil()?.zona());
     Ok(Sesion {
         pacientes: boveda.pacientes()?,
         boveda,
@@ -695,7 +697,9 @@ pub fn sesion(boveda: Boveda) -> Resultado<Sesion> {
         tocado: false,
         editor: None,
         salida: None,
-        dia: monali_nucleo::agenda::hoy(&zona),
+        dia: hoy,
+        periodo: (hoy.first_of_month(), hoy.last_of_month()),
+        gastos: vec![],
         calendario: VistaAgenda::Semana,
         tipos: vec![],
         consultorios: vec![],

@@ -10,6 +10,10 @@ export struct Bloque { uid: string, nombre: string, dia: int, minuto: int, durac
 export struct CitaAbierta { uid: string, paciente: string, nombre: string, semana: int, numero: int, mes: int, anio: int, horas: string, tipo: string, sala: string, liga: string, estado: int, serie: bool }
 // Lo que se debe de una cita, ya escrito en pesos.
 export struct CuentaAbierta { precio: string, pagado: string, saldo: string }
+// `categoria` es un lugar en `Textos.categorias`.
+export struct FormaGasto { uid: string, concepto: string, categoria: int, monto: string, fecha: string, mensual: bool, hasta: string }
+// Lo de un periodo, ya escrito.
+export struct ResumenVisto { desde: string, hasta: string, cobrado: string, pendiente: string, gastos: string, utilidad: string }
 export struct FormaPago { monto: string, tipo: int, metodo: int }
 // Lo que se escribe. `tipo`, `sala` y lo demás que se elige son lugares en sus listas.
 export struct FormaCita { paciente: string, nombre: string, fecha: string, hora: string, tipo: int, sala: int, repetir: int, veces: string, confirmada: bool }
@@ -26,7 +30,7 @@ export struct Perfil { nombre: string, cedula: string, consultorio: string, zona
 export struct Ajustes { bloqueo: int, carpeta: string, automatico: bool, conservar: int }
 export struct Suceso { id: int, cuando: string, accion: string, objeto: string }
 // Hasta `restaurar` van sin sesión, en su propio recuadro.
-export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, bitacora, plantillas, ajustes }
+export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, finanzas, bitacora, plantillas, ajustes }
 export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
 
 // Las del expediente.
@@ -175,13 +179,20 @@ export global Datos {
     in-out property <int> cita-marcada; // por donde van las flechas
     in-out property <int> dia-marcado;
     in property <int> agenda-falta; // para agendar: 1, el horario; 2, un tipo de cita
-    in-out property <bool> agenda-tocada; // hay algo escrito sin guardar
+    in-out property <bool> agenda-tocada; // hay algo escrito sin guardar, en la agenda o en las finanzas
     in property <CitaAbierta> cita;
     in property <CuentaAbierta> cuenta; // la de esa cita
     // `numero`: el del recibo. `nombre`: su método, un lugar en `Textos.metodos`, + 4 × el tipo. `alerta`: está anulado.
     in property <[Fila]> pagos;
     in property <Fila> pago; // el que está a la vista
     in-out property <FormaPago> forma-pago;
+    // Las finanzas de un periodo. Lo que se escribe en un gasto también cuenta en `agenda-tocada`.
+    in-out property <string> finanzas-desde;
+    in-out property <string> finanzas-hasta;
+    in property <ResumenVisto> resumen;
+    in property <[Fila]> gastos; // `numero`: su categoría, + 8 si es mensual
+    in property <bool> editando-gasto;
+    in-out property <FormaGasto> forma-gasto;
     in-out property <FormaCita> forma-cita;
     in property <[string]> tipos-cita;
     in property <[string]> salas;
@@ -312,6 +323,12 @@ export global Acciones {
     callback cobrar();
     callback anular-pago();
     callback guardar-recibo();
+    callback ver-finanzas();
+    callback cambiar-periodo(); // al que está escrito
+    callback mover-mes(int); // -1, el anterior; 0, este; 1, el siguiente
+    callback abrir-gasto(string); // vacío: uno nuevo
+    callback guardar-gasto();
+    callback borrar-gasto();
     callback agregar-regla();
     callback quitar-regla(int);
     callback guardar-descanso();

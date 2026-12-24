@@ -75,6 +75,8 @@ export global Textos {
     public pure function instante(dia: int, mes: int, anio: int, hora: int, minuto: string) -> string {
         return @tr("{0} {1} {2}, {3}:{4} {5}", dia, self.meses-cortos[mes - 1], anio, mod(hora + 11, 12) + 1, minuto, hora < 12 ? @tr("a.m.") : @tr("p.m."));
     }
+    // En el orden de `Categoria` en Rust.
+    out property <[string]> categorias: [@tr("Renta"), @tr("Servicios"), @tr("Nómina"), @tr("Material"), @tr("Honorarios"), @tr("Impuestos"), @tr("Otro")];
     // Un renglón de `Datos.pagos`.
     public pure function pago(f: Fila) -> string {
         return self.tipos-pago[floor(f.nombre.to-float() / 4)] + " · " + self.metodos[mod(f.nombre.to-float(), 4)] + " · " + f.detalle;
@@ -202,7 +204,7 @@ export global Textos {
         if codigo == "cancelada" { return @tr("Esa cita está cancelada: ya no se cobra."); }
         if codigo == "anulado" { return @tr("Ese recibo ya estaba anulado."); }
         if codigo == "concepto" { return @tr("Escribe el concepto, de hasta 200 letras."); }
-        if codigo == "hasta" { return @tr("Debe dejar de repetirse después de la fecha del gasto."); }
+        if codigo == "hasta" { return @tr("El último día en que se repite no puede ser antes de la fecha del gasto."); }
         if codigo == "rango" { return @tr("El último día no puede ser antes del primero."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
@@ -225,6 +227,9 @@ export global Textos {
         if codigo == "serie_cancelada" { return @tr("Se canceló {n} cita de la serie." | "Se cancelaron {n} citas de la serie." % Datos.numero); }
         if codigo == "pago" { return @tr("Pago registrado."); }
         if codigo == "anulado" { return @tr("Recibo anulado."); }
+        if codigo == "gasto" { return @tr("Gasto guardado."); }
+        if codigo == "gasto_borrado" { return @tr("Gasto borrado."); }
+        if codigo == "gasto_perdido" { return @tr("Monali Lite se bloqueó con un gasto a medias. Lo que no habías guardado se perdió."); }
         if codigo == "horario" { return @tr("Horario guardado."); }
         if codigo == "excepcion" { return @tr("Agregado a la agenda."); }
         if codigo == "excepcion_quitada" { return @tr("Quitado de la agenda."); }

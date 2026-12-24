@@ -110,31 +110,36 @@ fn revisar(desde: Date, hasta: Date) -> Resultado<()> {
 impl Boveda {
     /// Los que caen en `[desde, hasta)` y los mensuales que siguen vigentes, por fecha. Queda en la bitácora.
     pub fn gastos(&self, desde: Date, hasta: Date) -> Resultado<Vec<Gasto>> {
-        revisar(desde, hasta)?;
         self.juntos(|| {
-            // Las fechas son AAAA-MM-DD: como texto quedan en orden.
-            let mut consulta = self.con.prepare(
-                "SELECT uid, sobre, monto, fecha, mensual, hasta FROM gasto
-                 WHERE fecha < ?2 AND iif(mensual, hasta IS NULL OR hasta >= ?1, fecha >= ?1) ORDER BY fecha, uid",
-            )?;
-            let mut filas = consulta.query([desde.to_string(), hasta.to_string()])?;
-            let mut gastos = vec![];
-            while let Some(f) = filas.next()? {
-                let (uid, fecha, hasta): (String, String, Option<String>) = (f.get(0)?, f.get(3)?, f.get(5)?);
-                let dia = |texto: String| texto.parse::<Date>().map_err(|_| Error::Dato("fecha"));
-                let sobre: Gasto = self.abrir_json(&f.get::<_, Vec<u8>>(1)?, &contexto("gasto", &uid))?;
-                gastos.push(Gasto {
-                    uid,
-                    monto: f.get(2)?,
-                    fecha: dia(fecha)?,
-                    mensual: f.get(4)?,
-                    hasta: hasta.map(dia).transpose()?,
-                    ..sobre
-                });
-            }
+            let gastos = self.leer_gastos(desde, hasta)?;
             self.registrar(Accion::GastoListar, "", &[("gastos", gastos.len() as i64)])?;
             Ok(gastos)
         })
+    }
+
+    fn leer_gastos(&self, desde: Date, hasta: Date) -> Resultado<Vec<Gasto>> {
+        revisar(desde, hasta)?;
+        // Las fechas son AAAA-MM-DD: como texto quedan en orden.
+        let mut consulta = self.con.prepare(
+                "SELECT uid, sobre, monto, fecha, mensual, hasta FROM gasto
+                 WHERE fecha < ?2 AND iif(mensual, hasta IS NULL OR hasta >= ?1, fecha >= ?1) ORDER BY fecha, uid",
+            )?;
+        let mut filas = consulta.query([desde.to_string(), hasta.to_string()])?;
+        let mut gastos = vec![];
+        while let Some(f) = filas.next()? {
+            let (uid, fecha, hasta): (String, String, Option<String>) = (f.get(0)?, f.get(3)?, f.get(5)?);
+            let dia = |texto: String| texto.parse::<Date>().map_err(|_| Error::Dato("fecha"));
+            let sobre: Gasto = self.abrir_json(&f.get::<_, Vec<u8>>(1)?, &contexto("gasto", &uid))?;
+            gastos.push(Gasto {
+                uid,
+                monto: f.get(2)?,
+                fecha: dia(fecha)?,
+                mensual: f.get(4)?,
+                hasta: hasta.map(dia).transpose()?,
+                ..sobre
+            });
+        }
+        Ok(gastos)
     }
 
     /// Lo crea o lo cambia, y devuelve su uid.
@@ -171,7 +176,8 @@ impl Boveda {
     /// pacientes bloqueados no cuentan, tampoco lo que pagaron, como en Monali.
     pub fn finanzas(&self, desde: Date, hasta: Date) -> Resultado<Resumen> {
         self.juntos(|| {
-            let gastos = self.gastos(desde, hasta)?.iter().map(|g| g.monto * g.veces(desde, hasta)).sum();
+            let gastos =
+                self.leer_gastos(desde, hasta)?.iter().map(|g| g.monto * g.veces(desde, hasta)).sum();
             let zona = self.perfil()?.zona();
             let bordes = [desde, hasta].map(|dia| instante(dia, 0, 0, &zona));
             let suma = |sql| self.con.query_row(sql, bordes, |f| f.get::<_, i64>(0));

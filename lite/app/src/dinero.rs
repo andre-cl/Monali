@@ -1,19 +1,23 @@
-//! Los pagos de una cita y sus recibos.
+//! Los pagos de una cita y sus recibos, los gastos y las finanzas de un periodo.
 
 use std::rc::Rc;
 
+use jiff::ToSpan;
+use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use monali_nucleo::agenda::{local, lugar};
+use monali_nucleo::agenda::{hoy, local, lugar};
+use monali_nucleo::finanzas::{Categoria, Gasto};
 use monali_nucleo::pagos::{Metodo, Recibo, Tipo};
 use monali_nucleo::perfil::Perfil;
 use monali_nucleo::{Error, Resultado, dinero, pdf};
 use serde_json::{Value, json};
 use slint::{Model, ModelRc, SharedString};
 
-use crate::citas::{escribir_fecha, poner_vista};
+use crate::citas::{escribir_fecha, leer_fecha, poner_vista};
 use crate::expedientes::Salida;
 use crate::{
-    Acciones, App, Confirmar, CuentaAbierta, Datos, Fila, FormaPago, Sesion, Textos, VistaAgenda, modelo,
+    Acciones, App, Confirmar, CuentaAbierta, Datos, Fila, FormaGasto, FormaPago, Pantalla, ResumenVisto,
+    Sesion, Textos, VistaAgenda, modelo,
 };
 
 /// «$1,200.50», o «-$5.00» si se pagó de más.
@@ -163,12 +167,152 @@ impl App {
     }
 }
 
+impl Sesion {
+    /// Lo de un periodo, con su último día incluido. Se queda con él solo si es válido.
+    fn mostrar_periodo(&mut self, datos: &Datos<'_>, desde: Date, hasta: Date) -> Resultado<()> {
+        // El núcleo cuenta hasta el día anterior al que se le da, como Monali.
+        let fin = hasta.checked_add(1.day()).map_err(|_| Error::Dato("fecha"))?;
+        let r = self.boveda.finanzas(desde, fin)?;
+        self.gastos = self.boveda.gastos(desde, fin)?;
+        self.periodo = (desde, hasta);
+        let (desde, hasta): (SharedString, SharedString) =
+            (escribir_fecha(desde).into(), escribir_fecha(hasta).into());
+        datos.set_finanzas_desde(desde.clone());
+        datos.set_finanzas_hasta(hasta.clone());
+        datos.set_resumen(ResumenVisto {
+            desde,
+            hasta,
+            cobrado: pesos(r.cobrado),
+            pendiente: pesos(r.pendiente),
+            gastos: pesos(r.gastos),
+            utilidad: pesos(r.utilidad()),
+        });
+        let filas = self.gastos.iter().map(|g| Fila {
+            uid: (&g.uid).into(),
+            nombre: (&g.concepto).into(),
+            detalle: {
+                let hasta = g.hasta.map(|h| format!(" – {}", escribir_fecha(h))).unwrap_or_default();
+                format!("{} · {}{hasta}", pesos(g.monto), escribir_fecha(g.fecha)).into()
+            },
+            numero: g.categoria as i32 + 8 * i32::from(g.mensual),
+            alerta: false,
+        });
+        datos.set_gastos(modelo(filas.collect()));
+        datos.set_forma_gasto(FormaGasto::default());
+        datos.set_editando_gasto(false);
+        datos.set_confirmar(Confirmar::Nada);
+        datos.set_agenda_tocada(false);
+        datos.set_aviso("".into());
+        datos.set_pantalla(Pantalla::Finanzas);
+        Ok(())
+    }
+}
+
+impl App {
+    /// Desde el menú; ya se preguntó por lo que hubiera sin guardar.
+    pub fn entrar_a_finanzas(&self) {
+        self.con(|datos, s| {
+            let (desde, hasta) = s.periodo;
+            s.mostrar_periodo(datos, desde, hasta)
+        });
+    }
+
+    /// Vuelve de un gasto al periodo que se estaba viendo.
+    pub fn ver_finanzas(&self) {
+        if self.puede_salir(Salida::Finanzas) {
+            self.entrar_a_finanzas();
+        }
+    }
+
+    fn cambiar_periodo(&self) {
+        self.con(|datos, s| {
+            datos.set_aviso("".into());
+            let desde = leer_fecha(&datos.get_finanzas_desde())?;
+            let hasta = leer_fecha(&datos.get_finanzas_hasta())?;
+            s.mostrar_periodo(datos, desde, hasta)
+        });
+    }
+
+    fn mover_mes(&self, cambio: i32) {
+        self.con(|datos, s| {
+            let de = if cambio == 0 { hoy(&s.boveda.perfil()?.zona()) } else { s.periodo.0 };
+            let mes = de.first_of_month().checked_add(i64::from(cambio).months());
+            let mes = mes.map_err(|_| Error::Dato("fecha"))?;
+            s.mostrar_periodo(datos, mes, mes.last_of_month())
+        });
+    }
+
+    fn abrir_gasto(&self, uid: &str) {
+        self.con(|datos, s| {
+            // Uno nuevo es de hoy, o del primer día que se ve si hoy no está ahí.
+            let hoy = hoy(&s.boveda.perfil()?.zona());
+            let (desde, hasta) = s.periodo;
+            let fecha = if (desde..=hasta).contains(&hoy) { hoy } else { desde };
+            let nuevo = FormaGasto { fecha: escribir_fecha(fecha).into(), ..FormaGasto::default() };
+            datos.set_forma_gasto(s.gastos.iter().find(|g| g.uid == uid).map_or(nuevo, |g| FormaGasto {
+                uid: uid.into(),
+                concepto: (&g.concepto).into(),
+                categoria: g.categoria as i32,
+                monto: dinero::monto(g.monto).into(),
+                fecha: escribir_fecha(g.fecha).into(),
+                mensual: g.mensual,
+                hasta: g.hasta.map(escribir_fecha).unwrap_or_default().into(),
+            }));
+            datos.set_editando_gasto(true);
+            datos.set_aviso("".into());
+            Ok(())
+        });
+    }
+
+    /// Cambia algo de los gastos y vuelve al periodo que se veía.
+    fn con_el_gasto(&self, aviso: &str, f: impl FnOnce(&Sesion, FormaGasto) -> Resultado<()>) {
+        let bien = self.con(|datos, s| {
+            datos.set_aviso("".into());
+            datos.set_confirmar(Confirmar::Nada);
+            f(s, datos.get_forma_gasto())?;
+            let (desde, hasta) = s.periodo;
+            s.mostrar_periodo(datos, desde, hasta)
+        });
+        if bien {
+            self.avisar(aviso);
+        }
+    }
+
+    fn guardar_gasto(&self) {
+        self.con_el_gasto("gasto", |s, f| {
+            let hasta =
+                if f.mensual && !f.hasta.trim().is_empty() { Some(leer_fecha(&f.hasta)?) } else { None };
+            s.boveda
+                .guardar_gasto(&Gasto {
+                    uid: f.uid.into(),
+                    concepto: f.concepto.into(),
+                    categoria: Categoria::TODAS.get(f.categoria as usize).copied().unwrap_or_default(),
+                    monto: dinero::centavos(&f.monto).ok_or(Error::Dato("monto"))?,
+                    fecha: leer_fecha(&f.fecha)?,
+                    mensual: f.mensual,
+                    hasta,
+                })
+                .map(drop)
+        });
+    }
+
+    fn borrar_gasto(&self) {
+        self.con_el_gasto("gasto_borrado", |s, f| s.boveda.borrar_gasto(&f.uid));
+    }
+}
+
 /// Quita de la ventana todo lo del dinero.
 pub fn vaciar(datos: &Datos<'_>) {
     datos.set_pagos(ModelRc::default());
     datos.set_pago(Fila::default());
     datos.set_cuenta(CuentaAbierta::default());
     datos.set_forma_pago(FormaPago::default());
+    datos.set_finanzas_desde("".into());
+    datos.set_finanzas_hasta("".into());
+    datos.set_resumen(ResumenVisto::default());
+    datos.set_gastos(ModelRc::default());
+    datos.set_forma_gasto(FormaGasto::default());
+    datos.set_editando_gasto(false);
 }
 
 /// Conecta estas acciones con la ventana.
@@ -184,4 +328,10 @@ pub fn conectar(acciones: &Acciones<'_>, app: &Rc<App>) {
     al!(on_cobrar, |app| app.cobrar());
     al!(on_anular_pago, |app| app.anular_pago());
     al!(on_guardar_recibo, |app| app.guardar_recibo());
+    al!(on_ver_finanzas, |app| app.ver_finanzas());
+    al!(on_cambiar_periodo, |app| app.cambiar_periodo());
+    al!(on_mover_mes, |app, cambio| app.mover_mes(cambio));
+    al!(on_abrir_gasto, |app, uid| app.abrir_gasto(&uid));
+    al!(on_guardar_gasto, |app| app.guardar_gasto());
+    al!(on_borrar_gasto, |app| app.borrar_gasto());
 }
