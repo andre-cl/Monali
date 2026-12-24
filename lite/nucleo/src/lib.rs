@@ -4,10 +4,12 @@ pub mod agenda;
 pub mod base;
 pub mod editor;
 pub mod ejemplo;
+pub mod expediente;
 pub mod identidad;
 pub mod llaves;
 pub mod markdown;
 pub mod pdf;
+pub mod plantilla;
 #[cfg(test)]
 mod pruebas;
 pub mod recuperacion;
