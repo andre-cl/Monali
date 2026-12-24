@@ -1,0 +1,46 @@
+# Monali con HTTPS detrás de Caddy. Se usa ENCIMA de docker-compose.yml:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml up -d --pull always
+# Requiere MONALI_DOMINIO en .env (ver docs/user/instalacion.md).
+services:
+  monali:
+    # El puerto 8000 deja de publicarse: solo Caddy llega a Monali, así nadie se salta
+    # el proxy para inventar un X-Forwarded-For.
+    ports: !reset []
+    environment:
+      MONALI_HTTPS: "true"
+      MONALI_ALLOWED_HOSTS: ${MONALI_DOMINIO:?define MONALI_DOMINIO en .env}
+      MONALI_CSRF_TRUSTED_ORIGINS: https://${MONALI_DOMINIO:?define MONALI_DOMINIO en .env}
+      # Solo la IP fija de Caddy (abajo), no toda la red: lo que entra por un puerto
+      # publicado llega con la IP de la puerta de enlace de Docker (172.30.80.1).
+      MONALI_PROXIES_CONFIABLES: 172.30.80.10
+
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "${CADDY_PUERTO_HTTP:-80}:80"
+      - "${CADDY_PUERTO_HTTPS:-443}:443"
+    environment:
+      MONALI_DOMINIO: ${MONALI_DOMINIO:?define MONALI_DOMINIO en .env}
+    volumes:
+      # Rutas relativas a la raíz del repositorio (el primer -f).
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data      # certificados: si se pierden, Caddy pide otros
+      - caddy-config:/config
+    networks:
+      default:
+        ipv4_address: 172.30.80.10
+    depends_on:
+      - monali
+    restart: unless-stopped
+
+networks:
+  default:
+    ipam:
+      config:
+        # Subred fija para que Caddy tenga siempre la misma IP. Si choca con tu red local
+        # (poco común), usa otra y cambia también las dos IPs de arriba.
+        - subnet: 172.30.80.0/24
+
+volumes:
+  caddy-data:
+  caddy-config:

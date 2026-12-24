@@ -1,0 +1,10 @@
+[
+  { "color": "#000000", "fondo": "#ffffff", "razon": 21.0, "aa": true },
+  { "color": "#777777", "fondo": "#ffffff", "razon": 4.48, "aa": false },
+  { "color": "#6f4fb5", "fondo": "#e4dcf3", "razon": 4.57, "aa": true },
+  { "color": "#6a3fb0", "fondo": "#e4dcf3", "razon": 5.36, "aa": true },
+  { "color": "#2d6a3e", "fondo": "#e4dcf3", "razon": 4.88, "aa": true },
+  { "color": "#1F5FA8", "fondo": "#e4dcf3", "razon": 4.86, "aa": true },
+  { "color": "#4caf50", "fondo": "#e4dcf3", "razon": 2.1, "aa": false },
+  { "color": "#c8962e", "fondo": "#e4dcf3", "razon": 2.01, "aa": false }
+]

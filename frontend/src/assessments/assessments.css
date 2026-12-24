@@ -1,0 +1,122 @@
+.elegir-prueba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: calc(var(--paso) * 4);
+}
+
+.historial-prueba {
+  margin-block: calc(var(--paso) * 8);
+}
+
+.evolucion {
+  margin: calc(var(--paso) * 4) 0;
+}
+
+.evolucion figcaption {
+  font-weight: 700;
+  margin-bottom: calc(var(--paso) * 2);
+}
+
+.evolucion > :is(svg, .detalle) + * {
+  margin-top: calc(var(--paso) * 3);
+}
+
+.evolucion svg {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+}
+
+/* Bandas: un solo tono (morado) de claro a oscuro conforme sube la gravedad. */
+.evolucion .banda {
+  fill: var(--morado);
+}
+
+.evolucion .banda-etiqueta,
+.evolucion .eje {
+  fill: var(--tinta-2);
+  font-size: 12px;
+}
+
+.evolucion .linea {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2;
+}
+
+.evolucion .punto {
+  fill: var(--tinta);
+  stroke: var(--patio);
+  stroke-width: 2;
+}
+
+/* Constructor de pruebas (fase 8d): una tarjeta por pregunta, como en un formulario. */
+.preguntas {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 calc(var(--paso) * 4);
+  display: grid;
+  gap: calc(var(--paso) * 4);
+}
+
+.pregunta {
+  border: 1px solid var(--linea);
+  background: var(--patio);
+  padding: calc(var(--paso) * 4);
+  margin: 0 0 calc(var(--paso) * 4);
+}
+
+.pregunta legend {
+  font-weight: 700;
+  padding-inline: calc(var(--paso) * 1);
+}
+
+.fila-corte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: calc(var(--paso) * 3);
+}
+
+.fila-corte .campo {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.opciones-pregunta {
+  border: 0;
+  padding: 0;
+  margin: calc(var(--paso) * 3) 0;
+  display: grid;
+  gap: calc(var(--paso) * 2);
+  justify-items: start;
+}
+
+.opciones-pregunta .fila-corte {
+  width: 100%;
+}
+
+.opciones-pregunta legend {
+  font-weight: 700;
+  margin-bottom: calc(var(--paso) * 2);
+}
+
+details.fuente pre {
+  overflow-x: auto;
+  background: var(--cal);
+  padding: calc(var(--paso) * 3);
+  font-size: 0.875rem;
+}
+
+.respuesta-texto {
+  display: block;
+  margin-top: calc(var(--paso) * 1);
+  white-space: pre-wrap;
+}
+
+/* h2 por orden de títulos (va bajo el h1 de la página), con el tamaño de un subtítulo. */
+.links-remotos h2 {
+  font-size: 1.17em;
+}

@@ -1,0 +1,149 @@
+[
+  {
+    "name": "informe.pdf",
+    "head": "255044462d312e370a25e2e3",
+    "audio": false,
+    "mime": "application/pdf",
+    "error": null
+  },
+  {
+    "name": "foto.JPG",
+    "head": "ffd8ffe000104a464946",
+    "audio": false,
+    "mime": "image/jpeg",
+    "error": null
+  },
+  {
+    "name": "foto.jpeg",
+    "head": "ffd8ffe000104a464946",
+    "audio": false,
+    "mime": "image/jpeg",
+    "error": null
+  },
+  {
+    "name": "dibujo.png",
+    "head": "89504e470d0a1a0a0000000d49484452",
+    "audio": false,
+    "mime": "image/png",
+    "error": null
+  },
+  {
+    "name": "informe.jpg",
+    "head": "255044462d312e370a25e2e3",
+    "audio": false,
+    "mime": null,
+    "error": "extension_no_coincide"
+  },
+  {
+    "name": "foto.pdf",
+    "head": "ffd8ffe000104a464946",
+    "audio": false,
+    "mime": null,
+    "error": "extension_no_coincide"
+  },
+  {
+    "name": "dibujo.jpg",
+    "head": "89504e470d0a1a0a0000000d49484452",
+    "audio": false,
+    "mime": null,
+    "error": "extension_no_coincide"
+  },
+  {
+    "name": "con-preambulo.pdf",
+    "head": "00006261737572610a255044462d312e34",
+    "audio": false,
+    "mime": "application/pdf",
+    "error": null
+  },
+  {
+    "name": "con-preambulo.jpg",
+    "head": "00006261737572610a255044462d312e34",
+    "audio": false,
+    "mime": null,
+    "error": "extension_no_coincide"
+  },
+  {
+    "name": "programa.pdf",
+    "head": "4d5a9000",
+    "audio": false,
+    "mime": null,
+    "error": "tipo_no_permitido"
+  },
+  {
+    "name": "vacio.pdf",
+    "head": "",
+    "audio": false,
+    "mime": null,
+    "error": "tipo_no_permitido"
+  },
+  {
+    "name": "texto.txt",
+    "head": "686f6c61",
+    "audio": false,
+    "mime": null,
+    "error": "tipo_no_permitido"
+  },
+  {
+    "name": "sesion.webm",
+    "head": "1a45dfa39f428681",
+    "audio": true,
+    "mime": "audio/webm",
+    "error": null
+  },
+  {
+    "name": "sesion.ogg",
+    "head": "4f6767530002",
+    "audio": true,
+    "mime": "audio/ogg",
+    "error": null
+  },
+  {
+    "name": "sesion.mp3",
+    "head": "4944330400",
+    "audio": true,
+    "mime": "audio/mpeg",
+    "error": null
+  },
+  {
+    "name": "sesion.wav",
+    "head": "524946462400000057415645666d7420",
+    "audio": true,
+    "mime": "audio/wav",
+    "error": null
+  },
+  {
+    "name": "sesion.m4a",
+    "head": "0000001c667479704d344120",
+    "audio": true,
+    "mime": "audio/mp4",
+    "error": null
+  },
+  {
+    "name": "video.avi",
+    "head": "5249464624000000415649204c495354",
+    "audio": true,
+    "mime": null,
+    "error": "tipo_no_permitido"
+  },
+  {
+    "name": "sesion.mp3",
+    "head": "1a45dfa39f428681",
+    "audio": true,
+    "mime": null,
+    "error": "extension_no_coincide"
+  },
+  {
+    "name": "informe.pdf",
+    "head": "255044462d312e370a",
+    "audio": true,
+    "mime": null,
+    "error": "tipo_no_permitido"
+  },
+  {
+    "name": "sesion.webm",
+    "head": "1a45dfa39f428681",
+    "audio": false,
+    "mime": null,
+    "error": "tipo_no_permitido"
+  }
+]

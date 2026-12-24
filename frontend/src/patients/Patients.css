@@ -1,0 +1,274 @@
+/* Pacientes: la búsqueda es la tarea, así que va en un plano de muro que cruza el patio de
+   borde a borde (como la cita actual en «Mi día»). Viendo archivados, el muro pasa a sombra. */
+.buscador {
+  /* Lo que mide el relleno del patio a cada lado (Shell.css): el plano llega a sus bordes. */
+  --sangria: clamp(1.5rem, 4vw, 3.5rem);
+  background: var(--muro);
+  color: var(--muro-texto);
+  margin: 0 calc(-1 * var(--sangria)) 1rem;
+  padding: 0.75rem var(--sangria) 1rem;
+  align-items: flex-end;
+  gap: 1rem 2rem;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.buscador:has(.casilla[data-selected]) {
+  background: var(--muro-activo);
+}
+
+.buscador .campo {
+  flex: 1 1 22rem;
+  max-width: 40rem;
+}
+
+.buscador .campo label {
+  color: var(--muro-texto);
+}
+
+/* Una ventana de patio en el muro: el campo crece y pierde el borde, el color ya lo separa. */
+.buscador .campo input {
+  font-size: 1.125rem;
+  min-height: 2.75rem;
+  border-color: transparent;
+}
+
+/* El botón de borrar del navegador, en el morado del sistema y no en su azul. */
+.buscador .campo input::-webkit-search-cancel-button {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+  background: var(--morado-fuerte);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' stroke='black' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.buscador .campo input[data-focused],
+.buscador :focus-visible {
+  outline-color: var(--muro-texto);
+}
+
+.buscador .casilla {
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.buscador .casilla .caja {
+  border-color: var(--muro-texto-2);
+  background: transparent;
+}
+
+.buscador .casilla[data-selected] .caja {
+  background: var(--muro-texto);
+  border-color: var(--muro-texto);
+}
+
+.buscador .casilla svg {
+  stroke: var(--muro-activo);
+}
+
+/* Sin marcar, la caja es transparente: la palomita no debe asomarse sobre el muro. */
+.buscador .casilla:not([data-selected]) svg {
+  visibility: hidden;
+}
+
+.buscador .casilla[data-focus-visible] .caja {
+  outline-color: var(--muro-texto);
+}
+
+.buscador-cuenta {
+  margin: 0 0 0 auto;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--muro-texto-2);
+}
+
+/* La tabla queda quieta debajo: el nombre manda, lo demás en tinta suave. Anchos fijos para que
+   las columnas no se recorran según los nombres de cada página. */
+.tabla-pacientes {
+  table-layout: fixed;
+}
+
+.tabla-pacientes .col-nombre {
+  width: 40%;
+}
+
+.tabla-pacientes th {
+  border-bottom: 1px solid var(--linea);
+  padding-top: 0.75rem;
+}
+
+.tabla-pacientes td {
+  color: var(--tinta-2);
+  vertical-align: baseline;
+  overflow-wrap: anywhere;
+  padding-block: 0.625rem;
+}
+
+.tabla-pacientes td:first-child a {
+  font-size: 1.0625rem;
+  color: var(--tinta);
+}
+
+/* Encabezados que ordenan: el triángulo de la columna activa en morado; los demás, apagados. */
+.orden-columna {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.orden-columna .triangulo {
+  font-size: 0.75em;
+  color: var(--tinta-3);
+}
+
+.orden-columna .triangulo.activo {
+  color: var(--morado-fuerte);
+}
+
+/* Pie: cuántos por página a la izquierda, los números a la derecha. */
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.paginacion .menu-select {
+  max-width: 12rem;
+}
+
+.paginacion nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.paginacion .pagina {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--linea);
+  background: none;
+  color: var(--tinta);
+  cursor: pointer;
+  /* Sin el relleno del navegador el dígito queda al centro del cuadro. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+
+.paginacion .pagina[aria-current='page'] {
+  background: var(--morado-fuerte);
+  border-color: var(--morado-fuerte);
+  color: var(--patio);
+  font-weight: 800;
+}
+
+/* En escritorio la pantalla cabe en la ventana (como Inicio): con 50 o 100 por página solo la
+   tabla desplaza y el buscador y la paginación quedan a la vista. En celular la página desplaza. */
+@media (min-width: 56.01rem) {
+  .patio:has(.pantalla-pacientes) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .pantalla-pacientes {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .tabla-desplazable {
+    flex: 1;
+    min-height: 0; /* si no, crece hasta su contenido y vuelve el scroll de la página */
+    overflow-y: auto;
+  }
+
+  .tabla-desplazable thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--patio);
+  }
+}
+
+@media (max-width: 56rem) {
+  .buscador {
+    --sangria: 1.25rem;
+  }
+}
+
+/* En el celular cada paciente se apila (como la bitácora): el nombre arriba y debajo sus datos
+   con su etiqueta, sin columnas que partan el teléfono o la fecha. */
+@media (max-width: 40rem) {
+  .buscador-cuenta {
+    margin-left: 0;
+  }
+
+  .tabla-pacientes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla-pacientes tr {
+    display: grid;
+    gap: 0.25rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .tabla-pacientes td {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .tabla-pacientes td:first-child {
+    display: block;
+    margin-bottom: 0.25rem;
+  }
+
+  .tabla-pacientes td::before {
+    content: attr(data-etiqueta);
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+}
+
+/* Nuevo paciente flota: ancho para la rejilla de dos columnas del formulario. */
+.flotante:has(.nuevo-paciente) {
+  width: min(48rem, 100%);
+}
+
+/* «Ver expediente» y «Expediente de pareja o familia», del mismo ancho en el panel. */
+.ficha-expedientes > .boton,
+.ficha-expedientes > .boton-secundario {
+  justify-self: stretch;
+  justify-content: center;
+  text-align: center;
+}

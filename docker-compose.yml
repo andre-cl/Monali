@@ -1,0 +1,28 @@
+# Instalación por defecto: un contenedor (web + worker) y SQLite en un volumen.
+#   docker compose up -d     ->  http://localhost:8000
+services:
+  monali:
+    # `docker compose pull` baja la imagen firmada de GHCR (docs/user/instalacion.md);
+    # si no está (o con --build), `up` la construye aquí con el Dockerfile.
+    build: .
+    image: ${MONALI_IMAGE:-ghcr.io/andre-cl/monali:1}
+    ports:
+      - "8000:8000"
+    # Todo .env llega al contenedor; lo de `environment:` (abajo y en los otros compose) gana.
+    env_file:
+      - path: .env
+        required: false # sin .env, Monali arranca con sus valores por omisión
+    environment:
+      MONALI_DATABASE_URL: sqlite:////data/monali.sqlite3
+      MONALI_ALLOWED_HOSTS: ${MONALI_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # false porque localhost no tiene HTTPS. Detrás de un proxy con TLS, ponlo en true.
+      MONALI_HTTPS: ${MONALI_HTTPS:-false}
+      MONALI_SECRET_KEY: ${MONALI_SECRET_KEY:-}
+      # Dirección desde la que el paciente abre los links de pruebas (docs/user/instalacion.md).
+      MONALI_URL_PUBLICA: ${MONALI_URL_PUBLICA:-}
+    volumes:
+      - monali-data:/data
+    restart: unless-stopped
+
+volumes:
+  monali-data:

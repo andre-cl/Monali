@@ -1,0 +1,28 @@
+# Variante con PostgreSQL. Se usa ENCIMA de docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d
+# Requiere POSTGRES_PASSWORD en un archivo .env (ver .env.example).
+services:
+  monali:
+    environment:
+      MONALI_DATABASE_URL: postgres://monali:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}@postgres:5432/monali
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      POSTGRES_USER: monali
+      POSTGRES_DB: monali
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+    volumes:
+      - monali-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monali -d monali"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  monali-postgres:

@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monali.mx/spec/assessment-schema.json",
+  "title": "Prueba psicológica de Monali",
+  "type": "object",
+  "required": [
+    "clave",
+    "nombre",
+    "reactivos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "clave": {
+      "$ref": "#/$defs/identificador"
+    },
+    "nombre": {
+      "$ref": "#/$defs/texto"
+    },
+    "descripcion": {
+      "$ref": "#/$defs/texto"
+    },
+    "instrucciones": {
+      "$ref": "#/$defs/texto"
+    },
+    "licencia": {
+      "type": "object",
+      "required": [
+        "tipo",
+        "fuente",
+        "version_es",
+        "url"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "tipo": {
+          "enum": [
+            "dominio_publico",
+            "uso_libre_sin_permiso",
+            "cc_by_4_0"
+          ]
+        },
+        "fuente": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version_es": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aviso": {
+          "$ref": "#/$defs/texto"
+        }
+      }
+    },
+    "opciones": {
+      "$ref": "#/$defs/opciones"
+    },
+    "reactivos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "texto"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identificador"
+          },
+          "texto": {
+            "$ref": "#/$defs/texto"
+          },
+          "tipo": {
+            "enum": [
+              "opcion",
+              "texto",
+              "casillas"
+            ]
+          },
+          "invertido": {
+            "type": "boolean"
+          },
+          "opciones": {
+            "$ref": "#/$defs/opciones"
+          }
+        }
+      }
+    },
+    "escalas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "nombre"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/identificador"
+          },
+          "nombre": {
+            "$ref": "#/$defs/texto"
+          },
+          "reactivos": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/identificador"
+            }
+          },
+          "cortes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "desde",
+                "hasta",
+                "etiqueta"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "desde": {
+                  "type": "integer"
+                },
+                "hasta": {
+                  "type": "integer"
+                },
+                "etiqueta": {
+                  "$ref": "#/$defs/texto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "alertas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "reactivo",
+          "al_menos"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reactivo": {
+            "$ref": "#/$defs/identificador"
+          },
+          "al_menos": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "opciones": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "valor",
+          "etiqueta"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "valor": {
+            "type": "integer"
+          },
+          "etiqueta": {
+            "$ref": "#/$defs/texto"
+          }
+        }
+      }
+    },
+    "identificador": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "texto": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "minLength": 1,
+      "minProperties": 1,
+      "patternProperties": {
+        "^[a-z]{2}(-[A-Z]{2})?$": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

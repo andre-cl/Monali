@@ -1,0 +1,88 @@
+# PCL-5: Lista de chequeo de TEPT para el DSM-5 (LCT-5). Traducción del National Center for PTSD.
+# Texto tal cual del formulario oficial (versión del 29 de agosto de 2023); ver docs/user/pruebas-licencias.md.
+clave: pcl5
+nombre: {es: PCL-5 (estrés postraumático), en: PCL-5 (posttraumatic stress)}
+descripcion:
+  es: Lista de chequeo de TEPT para el DSM-5. Síntomas de estrés postraumático en el último mes.
+  en: PTSD Checklist for DSM-5. Posttraumatic stress symptoms in the past month.
+instrucciones:
+  es: >-
+    A continuación, hay una lista de problemas que a veces tienen las personas en respuesta a una
+    experiencia muy estresante. Teniendo en mente su peor evento, por favor lea cada problema
+    cuidadosamente y luego seleccione uno de los números a la derecha para indicar cuánto le ha molestado
+    ese problema durante el último mes.
+licencia:
+  tipo: dominio_publico
+  fuente: >-
+    Weathers, F. W., Litz, B. T., Keane, T. M., Palmeri, P. A., Marx, B. P., y Schnurr, P. P. (2013).
+    The PTSD Checklist for DSM-5 (PCL-5). National Center for PTSD (VA): dominio público, sin derechos de autor.
+  version_es: Lista de Chequeo de TEPT para el DSM-5 (LCT-5), traducción revisada por el National Center for PTSD
+  url: https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-checklist.asp
+  aviso:
+    es: >-
+      El personal del National Center for PTSD revisó y confirmó esta traducción, pero no ha sido validada
+      en investigaciones publicadas. Su uso requiere reconocer esta limitación.
+    en: >-
+      This Spanish translation was reviewed by National Center for PTSD staff but has not been validated in
+      published research. Its use requires acknowledging this limitation.
+opciones:
+  - {valor: 0, etiqueta: Nada en absoluto}
+  - {valor: 1, etiqueta: Un poco}
+  - {valor: 2, etiqueta: Moderadamente}
+  - {valor: 3, etiqueta: Bastante}
+  - {valor: 4, etiqueta: Extremadamente}
+reactivos:
+  - {id: r1, texto: 'Recuerdos repetidos, perturbadores e indeseados sobre la experiencia estresante?'}
+  - {id: r2, texto: 'Sueños repetidos y perturbadores sobre la experiencia estresante?'}
+  - id: r3
+    texto: >-
+      Sentir o actuar repentinamente como si la experiencia estresante estuviera sucediendo nuevamente
+      (como si realmente estuviera allí reviviéndola)?
+  - {id: r4, texto: 'Sentirse muy angustiado(a) cuando algo le hizo recordar la experiencia estresante?'}
+  - id: r5
+    texto: >-
+      Tener reacciones físicas intensas cuando algo le hizo recordar la experiencia estresante (por
+      ejemplo, palpitaciones, dificultad para respirar, sudoración)?
+  - {id: r6, texto: 'Evitar recuerdos, pensamientos o sentimientos relacionados con la experiencia estresante?'}
+  - id: r7
+    texto: >-
+      Evitar recordatorios externos de la experiencia estresante (por ejemplo, personas, lugares,
+      conversaciones, actividades, objetos o situaciones)?
+  - {id: r8, texto: 'Dificultad para recordar partes importantes de la experiencia estresante?'}
+  - id: r9
+    texto: >-
+      Tener creencias negativas muy fuertes acerca de sí mismo(a), otras personas o el mundo (por ejemplo,
+      pensamientos como: ¿soy malo(a), hay algo seriamente mal en mí, no se puede confiar en nadie, el
+      mundo es completamente peligroso)?
+  - id: r10
+    texto: >-
+      Culparse a sí mismo(a) o a otros por la experiencia estresante, o por lo que sucedió después de ésta?
+  - {id: r11, texto: 'Tener sentimientos negativos intensos, como miedo, terror, ira, culpa o vergüenza?'}
+  - {id: r12, texto: 'Pérdida de interés en actividades que antes disfrutaba?'}
+  - {id: r13, texto: 'Sentirse distante o desconectado(a) de otras personas?'}
+  - id: r14
+    texto: >-
+      Dificultad para sentir emociones positivas (por ejemplo, no poder sentir felicidad o sentimientos de
+      amor por las personas cercanas a usted)?
+  - {id: r15, texto: 'Comportamiento irritable, explosiones de rabia o actuar agresivamente?'}
+  - {id: r16, texto: 'Tomar demasiados riesgos o hacer cosas que podrían causarle daño?'}
+  - {id: r17, texto: 'Estar "súper alerta", o vigilante, o en guardia?'}
+  - {id: r18, texto: 'Sentirse muy nervioso(a) o sobresaltarse fácilmente?'}
+  - {id: r19, texto: 'Tener dificultad para concentrarse?'}
+  - {id: r20, texto: 'Tener dificultad para dormirse o mantenerse dormido(a)?'}
+escalas:
+  - id: total
+    nombre: {es: Total, en: Total}
+    # El National Center for PTSD sugiere un punto de corte de 31 a 33 para TEPT probable; se usa 33.
+    cortes:
+      - {desde: 0, hasta: 32, etiqueta: {es: Por debajo del punto de corte, en: Below cutoff}}
+      - {desde: 33, hasta: 80, etiqueta: {es: TEPT probable (confirmar con entrevista), en: Probable PTSD (confirm with interview)}}
+  # Grupos de síntomas del DSM-5, sin puntos de corte propios.
+  - {id: intrusion, nombre: {es: Intrusión (B), en: Intrusion (B)}, reactivos: [r1, r2, r3, r4, r5]}
+  - {id: evitacion, nombre: {es: Evitación (C), en: Avoidance (C)}, reactivos: [r6, r7]}
+  - id: cognicion
+    nombre: {es: Cognición y ánimo negativos (D), en: Negative cognition and mood (D)}
+    reactivos: [r8, r9, r10, r11, r12, r13, r14]
+  - id: activacion
+    nombre: {es: Activación y reactividad (E), en: Arousal and reactivity (E)}
+    reactivos: [r15, r16, r17, r18, r19, r20]

@@ -1,0 +1,26 @@
+# Aceptación del aviso de privacidad (base para México, LFPDPPP). El aviso completo es de cada
+# profesionista: crea tu versión con su texto o la liga a donde lo publicas.
+clave: aviso_privacidad_mx
+nombre: {es: Aviso de privacidad, en: Privacy notice}
+tipo: aviso_privacidad
+texto:
+  es: |
+    # Aviso de privacidad
+
+    Yo, **{{paciente}}**, declaro que **{{profesionista}}** (cédula profesional {{cedula}}) me dio
+    a conocer su aviso de privacidad. Consiento el tratamiento de mis datos personales, incluidos
+    los sensibles de salud, para la atención psicológica que recibo, conforme a la Ley Federal de
+    Protección de Datos Personales en Posesión de los Particulares.
+
+    Sé que puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición (ARCO) y
+    revocar este consentimiento.
+  en: |
+    # Privacy notice
+
+    I, **{{paciente}}**, declare that **{{profesionista}}** (professional license {{cedula}})
+    showed me their privacy notice. I consent to the processing of my personal data, including
+    sensitive health data, for the psychological care I receive, under Mexico's federal personal
+    data protection law (LFPDPPP).
+
+    I know I can exercise my access, rectification, cancellation and objection (ARCO) rights and
+    revoke this consent.

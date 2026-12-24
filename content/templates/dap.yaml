@@ -1,0 +1,25 @@
+# Nota DAP: Datos, Análisis y Plan.
+clave: dap
+nombre: {es: DAP, en: DAP}
+descripcion:
+  es: Datos, análisis y plan.
+  en: Data, assessment and plan.
+campos:
+  - id: datos
+    tipo: texto_enriquecido
+    etiqueta: {es: Datos, en: Data}
+    ayuda: {es: Lo que el paciente dice y lo que observas., en: What the client says and what you observe.}
+    obligatorio: true
+  - id: analisis
+    tipo: texto_enriquecido
+    etiqueta: {es: Análisis, en: Assessment}
+    obligatorio: true
+  - id: plan
+    tipo: texto_enriquecido
+    etiqueta: {es: Plan, en: Plan}
+    obligatorio: true
+  - id: riesgo_suicida
+    tipo: si_no
+    etiqueta: {es: Riesgo suicida, en: Suicide risk}
+    obligatorio: true
+    alerta: {igual: true}

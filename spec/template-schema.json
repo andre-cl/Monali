@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monali.mx/spec/template-schema.json",
+  "title": "Plantilla de nota de Monali",
+  "type": "object",
+  "required": [
+    "clave",
+    "nombre",
+    "campos"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "clave": {
+      "$ref": "#/$defs/identificador"
+    },
+    "nombre": {
+      "$ref": "#/$defs/texto"
+    },
+    "descripcion": {
+      "$ref": "#/$defs/texto"
+    },
+    "campos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/campo"
+      }
+    }
+  },
+  "$defs": {
+    "identificador": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "texto": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "minLength": 1,
+      "minProperties": 1,
+      "patternProperties": {
+        "^[a-z]{2}(-[A-Z]{2})?$": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "campo": {
+      "type": "object",
+      "required": [
+        "id",
+        "tipo",
+        "etiqueta"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identificador"
+        },
+        "tipo": {
+          "enum": [
+            "texto_enriquecido",
+            "texto_corto",
+            "escala",
+            "si_no",
+            "seleccion",
+            "fecha",
+            "numero"
+          ]
+        },
+        "etiqueta": {
+          "$ref": "#/$defs/texto"
+        },
+        "ayuda": {
+          "$ref": "#/$defs/texto"
+        },
+        "obligatorio": {
+          "type": "boolean"
+        },
+        "opciones": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "valor",
+              "etiqueta"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "valor": {
+                "$ref": "#/$defs/identificador"
+              },
+              "etiqueta": {
+                "$ref": "#/$defs/texto"
+              }
+            }
+          }
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "alerta": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "tipo"
+            ],
+            "properties": {
+              "tipo": {
+                "enum": [
+                  "texto_enriquecido",
+                  "texto_corto",
+                  "fecha"
+                ]
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "tipo",
+                "etiqueta",
+                "ayuda",
+                "obligatorio"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "tipo"
+            ],
+            "properties": {
+              "tipo": {
+                "const": "si_no"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "tipo",
+                "etiqueta",
+                "ayuda",
+                "obligatorio",
+                "alerta"
+              ]
+            },
+            "properties": {
+              "alerta": {
+                "required": [
+                  "igual"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "igual": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "tipo"
+            ],
+            "properties": {
+              "tipo": {
+                "const": "seleccion"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "opciones"
+            ],
+            "propertyNames": {
+              "enum": [
+                "id",
+                "tipo",
+                "etiqueta",
+                "ayuda",
+                "obligatorio",
+                "opciones",
+                "alerta"
+              ]
+            },
+            "properties": {
+              "alerta": {
+                "required": [
+                  "igual"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "igual": {
+                    "$ref": "#/$defs/identificador"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "tipo"
+            ],
+            "properties": {
+              "tipo": {
+                "enum": [
+                  "escala",
+                  "numero"
+                ]
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "id",
+                "tipo",
+                "etiqueta",
+                "ayuda",
+                "obligatorio",
+                "min",
+                "max",
+                "alerta"
+              ]
+            },
+            "properties": {
+              "alerta": {
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "al_menos": {
+                    "type": "number"
+                  },
+                  "a_lo_mas": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "tipo"
+            ],
+            "properties": {
+              "tipo": {
+                "const": "escala"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "min",
+              "max"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

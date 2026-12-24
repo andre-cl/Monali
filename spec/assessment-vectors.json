@@ -1,0 +1,1310 @@
+{
+  "descripcion": "Casos de calificación verificados a mano. Los corre frontend/src/assessments/score.test.ts; tests/assessments/test_validation.py revisa que 'definiciones' sea igual a content/assessments/ y que haya 5 casos por prueba con los dos lados de cada punto de corte. 'corte' es el índice del corte (desde 0) o null si la escala no tiene cortes.",
+  "definiciones": {
+    "gad7": {
+      "clave": "gad7",
+      "nombre": {
+        "es": "GAD-7 (ansiedad)",
+        "en": "GAD-7 (anxiety)"
+      },
+      "descripcion": {
+        "es": "Escala del trastorno de ansiedad generalizada-7. Tamizaje de la gravedad de síntomas de ansiedad.",
+        "en": "Generalized Anxiety Disorder-7. Screening for anxiety symptom severity."
+      },
+      "instrucciones": {
+        "es": "Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?"
+      },
+      "licencia": {
+        "tipo": "uso_libre_sin_permiso",
+        "fuente": "Elaborado por los doctores Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke y colegas, mediante una subvención educativa otorgada por Pfizer Inc. No se requiere permiso para reproducir, traducir, presentar o distribuir.",
+        "version_es": "GAD-7 Spanish for the USA (formulario oficial de PHQ Screeners)",
+        "url": "https://www.phqscreeners.com/"
+      },
+      "opciones": [
+        {
+          "valor": 0,
+          "etiqueta": "Ningún día"
+        },
+        {
+          "valor": 1,
+          "etiqueta": "Varios días"
+        },
+        {
+          "valor": 2,
+          "etiqueta": "Más de la mitad de los días"
+        },
+        {
+          "valor": 3,
+          "etiqueta": "Casi todos los días"
+        }
+      ],
+      "reactivos": [
+        {
+          "id": "r1",
+          "texto": "Se ha sentido nervioso(a), ansioso(a) o con los nervios de punta"
+        },
+        {
+          "id": "r2",
+          "texto": "No ha sido capaz de parar o controlar su preocupación"
+        },
+        {
+          "id": "r3",
+          "texto": "Se ha preocupado demasiado por motivos diferentes"
+        },
+        {
+          "id": "r4",
+          "texto": "Ha tenido dificultad para relajarse"
+        },
+        {
+          "id": "r5",
+          "texto": "Se ha sentido tan inquieto(a) que no ha podido quedarse quieto(a)"
+        },
+        {
+          "id": "r6",
+          "texto": "Se ha molestado o irritado fácilmente"
+        },
+        {
+          "id": "r7",
+          "texto": "Ha tenido miedo de que algo terrible fuera a pasar"
+        }
+      ],
+      "escalas": [
+        {
+          "id": "total",
+          "nombre": {
+            "es": "Total",
+            "en": "Total"
+          },
+          "cortes": [
+            {
+              "desde": 0,
+              "hasta": 4,
+              "etiqueta": {
+                "es": "Mínima",
+                "en": "Minimal"
+              }
+            },
+            {
+              "desde": 5,
+              "hasta": 9,
+              "etiqueta": {
+                "es": "Leve",
+                "en": "Mild"
+              }
+            },
+            {
+              "desde": 10,
+              "hasta": 14,
+              "etiqueta": {
+                "es": "Moderada",
+                "en": "Moderate"
+              }
+            },
+            {
+              "desde": 15,
+              "hasta": 21,
+              "etiqueta": {
+                "es": "Grave",
+                "en": "Severe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "pcl5": {
+      "clave": "pcl5",
+      "nombre": {
+        "es": "PCL-5 (estrés postraumático)",
+        "en": "PCL-5 (posttraumatic stress)"
+      },
+      "descripcion": {
+        "es": "Lista de chequeo de TEPT para el DSM-5. Síntomas de estrés postraumático en el último mes.",
+        "en": "PTSD Checklist for DSM-5. Posttraumatic stress symptoms in the past month."
+      },
+      "instrucciones": {
+        "es": "A continuación, hay una lista de problemas que a veces tienen las personas en respuesta a una experiencia muy estresante. Teniendo en mente su peor evento, por favor lea cada problema cuidadosamente y luego seleccione uno de los números a la derecha para indicar cuánto le ha molestado ese problema durante el último mes."
+      },
+      "licencia": {
+        "tipo": "dominio_publico",
+        "fuente": "Weathers, F. W., Litz, B. T., Keane, T. M., Palmeri, P. A., Marx, B. P., y Schnurr, P. P. (2013). The PTSD Checklist for DSM-5 (PCL-5). National Center for PTSD (VA): dominio público, sin derechos de autor.",
+        "version_es": "Lista de Chequeo de TEPT para el DSM-5 (LCT-5), traducción revisada por el National Center for PTSD",
+        "url": "https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-checklist.asp",
+        "aviso": {
+          "es": "El personal del National Center for PTSD revisó y confirmó esta traducción, pero no ha sido validada en investigaciones publicadas. Su uso requiere reconocer esta limitación.",
+          "en": "This Spanish translation was reviewed by National Center for PTSD staff but has not been validated in published research. Its use requires acknowledging this limitation."
+        }
+      },
+      "opciones": [
+        {
+          "valor": 0,
+          "etiqueta": "Nada en absoluto"
+        },
+        {
+          "valor": 1,
+          "etiqueta": "Un poco"
+        },
+        {
+          "valor": 2,
+          "etiqueta": "Moderadamente"
+        },
+        {
+          "valor": 3,
+          "etiqueta": "Bastante"
+        },
+        {
+          "valor": 4,
+          "etiqueta": "Extremadamente"
+        }
+      ],
+      "reactivos": [
+        {
+          "id": "r1",
+          "texto": "Recuerdos repetidos, perturbadores e indeseados sobre la experiencia estresante?"
+        },
+        {
+          "id": "r2",
+          "texto": "Sueños repetidos y perturbadores sobre la experiencia estresante?"
+        },
+        {
+          "id": "r3",
+          "texto": "Sentir o actuar repentinamente como si la experiencia estresante estuviera sucediendo nuevamente (como si realmente estuviera allí reviviéndola)?"
+        },
+        {
+          "id": "r4",
+          "texto": "Sentirse muy angustiado(a) cuando algo le hizo recordar la experiencia estresante?"
+        },
+        {
+          "id": "r5",
+          "texto": "Tener reacciones físicas intensas cuando algo le hizo recordar la experiencia estresante (por ejemplo, palpitaciones, dificultad para respirar, sudoración)?"
+        },
+        {
+          "id": "r6",
+          "texto": "Evitar recuerdos, pensamientos o sentimientos relacionados con la experiencia estresante?"
+        },
+        {
+          "id": "r7",
+          "texto": "Evitar recordatorios externos de la experiencia estresante (por ejemplo, personas, lugares, conversaciones, actividades, objetos o situaciones)?"
+        },
+        {
+          "id": "r8",
+          "texto": "Dificultad para recordar partes importantes de la experiencia estresante?"
+        },
+        {
+          "id": "r9",
+          "texto": "Tener creencias negativas muy fuertes acerca de sí mismo(a), otras personas o el mundo (por ejemplo, pensamientos como: ¿soy malo(a), hay algo seriamente mal en mí, no se puede confiar en nadie, el mundo es completamente peligroso)?"
+        },
+        {
+          "id": "r10",
+          "texto": "Culparse a sí mismo(a) o a otros por la experiencia estresante, o por lo que sucedió después de ésta?"
+        },
+        {
+          "id": "r11",
+          "texto": "Tener sentimientos negativos intensos, como miedo, terror, ira, culpa o vergüenza?"
+        },
+        {
+          "id": "r12",
+          "texto": "Pérdida de interés en actividades que antes disfrutaba?"
+        },
+        {
+          "id": "r13",
+          "texto": "Sentirse distante o desconectado(a) de otras personas?"
+        },
+        {
+          "id": "r14",
+          "texto": "Dificultad para sentir emociones positivas (por ejemplo, no poder sentir felicidad o sentimientos de amor por las personas cercanas a usted)?"
+        },
+        {
+          "id": "r15",
+          "texto": "Comportamiento irritable, explosiones de rabia o actuar agresivamente?"
+        },
+        {
+          "id": "r16",
+          "texto": "Tomar demasiados riesgos o hacer cosas que podrían causarle daño?"
+        },
+        {
+          "id": "r17",
+          "texto": "Estar \"súper alerta\", o vigilante, o en guardia?"
+        },
+        {
+          "id": "r18",
+          "texto": "Sentirse muy nervioso(a) o sobresaltarse fácilmente?"
+        },
+        {
+          "id": "r19",
+          "texto": "Tener dificultad para concentrarse?"
+        },
+        {
+          "id": "r20",
+          "texto": "Tener dificultad para dormirse o mantenerse dormido(a)?"
+        }
+      ],
+      "escalas": [
+        {
+          "id": "total",
+          "nombre": {
+            "es": "Total",
+            "en": "Total"
+          },
+          "cortes": [
+            {
+              "desde": 0,
+              "hasta": 32,
+              "etiqueta": {
+                "es": "Por debajo del punto de corte",
+                "en": "Below cutoff"
+              }
+            },
+            {
+              "desde": 33,
+              "hasta": 80,
+              "etiqueta": {
+                "es": "TEPT probable (confirmar con entrevista)",
+                "en": "Probable PTSD (confirm with interview)"
+              }
+            }
+          ]
+        },
+        {
+          "id": "intrusion",
+          "nombre": {
+            "es": "Intrusión (B)",
+            "en": "Intrusion (B)"
+          },
+          "reactivos": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ]
+        },
+        {
+          "id": "evitacion",
+          "nombre": {
+            "es": "Evitación (C)",
+            "en": "Avoidance (C)"
+          },
+          "reactivos": [
+            "r6",
+            "r7"
+          ]
+        },
+        {
+          "id": "cognicion",
+          "nombre": {
+            "es": "Cognición y ánimo negativos (D)",
+            "en": "Negative cognition and mood (D)"
+          },
+          "reactivos": [
+            "r8",
+            "r9",
+            "r10",
+            "r11",
+            "r12",
+            "r13",
+            "r14"
+          ]
+        },
+        {
+          "id": "activacion",
+          "nombre": {
+            "es": "Activación y reactividad (E)",
+            "en": "Arousal and reactivity (E)"
+          },
+          "reactivos": [
+            "r15",
+            "r16",
+            "r17",
+            "r18",
+            "r19",
+            "r20"
+          ]
+        }
+      ]
+    },
+    "phq9": {
+      "clave": "phq9",
+      "nombre": {
+        "es": "PHQ-9 (depresión)",
+        "en": "PHQ-9 (depression)"
+      },
+      "descripcion": {
+        "es": "Cuestionario sobre la salud del paciente-9. Tamizaje de la gravedad de síntomas depresivos.",
+        "en": "Patient Health Questionnaire-9. Screening for depressive symptom severity."
+      },
+      "instrucciones": {
+        "es": "Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?"
+      },
+      "licencia": {
+        "tipo": "uso_libre_sin_permiso",
+        "fuente": "Elaborado por los doctores Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke y colegas, mediante una subvención educativa otorgada por Pfizer Inc. No se requiere permiso para reproducir, traducir, presentar o distribuir.",
+        "version_es": "PHQ-9 Spanish for the USA (formulario oficial de PHQ Screeners)",
+        "url": "https://www.phqscreeners.com/"
+      },
+      "opciones": [
+        {
+          "valor": 0,
+          "etiqueta": "Ningún día"
+        },
+        {
+          "valor": 1,
+          "etiqueta": "Varios días"
+        },
+        {
+          "valor": 2,
+          "etiqueta": "Más de la mitad de los días"
+        },
+        {
+          "valor": 3,
+          "etiqueta": "Casi todos los días"
+        }
+      ],
+      "reactivos": [
+        {
+          "id": "r1",
+          "texto": "Poco interés o placer en hacer cosas"
+        },
+        {
+          "id": "r2",
+          "texto": "Se ha sentido decaído(a), deprimido(a) o sin esperanzas"
+        },
+        {
+          "id": "r3",
+          "texto": "Ha tenido dificultad para quedarse o permanecer dormido(a), o ha dormido demasiado"
+        },
+        {
+          "id": "r4",
+          "texto": "Se ha sentido cansado(a) o con poca energía"
+        },
+        {
+          "id": "r5",
+          "texto": "Sin apetito o ha comido en exceso"
+        },
+        {
+          "id": "r6",
+          "texto": "Se ha sentido mal con usted mismo(a) – o que es un fracaso o que ha quedado mal con usted mismo(a) o con su familia"
+        },
+        {
+          "id": "r7",
+          "texto": "Ha tenido dificultad para concentrarse en ciertas actividades, tales como leer el periódico o ver la televisión"
+        },
+        {
+          "id": "r8",
+          "texto": "¿Se ha movido o hablado tan lento que otras personas podrían haberlo notado? o lo contrario – muy inquieto(a) o agitado(a) que ha estado moviéndose mucho más de lo normal"
+        },
+        {
+          "id": "r9",
+          "texto": "Pensamientos de que estaría mejor muerto(a) o de lastimarse de alguna manera"
+        }
+      ],
+      "escalas": [
+        {
+          "id": "total",
+          "nombre": {
+            "es": "Total",
+            "en": "Total"
+          },
+          "cortes": [
+            {
+              "desde": 0,
+              "hasta": 4,
+              "etiqueta": {
+                "es": "Mínima",
+                "en": "Minimal"
+              }
+            },
+            {
+              "desde": 5,
+              "hasta": 9,
+              "etiqueta": {
+                "es": "Leve",
+                "en": "Mild"
+              }
+            },
+            {
+              "desde": 10,
+              "hasta": 14,
+              "etiqueta": {
+                "es": "Moderada",
+                "en": "Moderate"
+              }
+            },
+            {
+              "desde": 15,
+              "hasta": 19,
+              "etiqueta": {
+                "es": "Moderadamente grave",
+                "en": "Moderately severe"
+              }
+            },
+            {
+              "desde": 20,
+              "hasta": 27,
+              "etiqueta": {
+                "es": "Grave",
+                "en": "Severe"
+              }
+            }
+          ]
+        }
+      ],
+      "alertas": [
+        {
+          "reactivo": "r9",
+          "al_menos": 1
+        }
+      ]
+    },
+    "ejemplo": {
+      "clave": "ejemplo",
+      "nombre": {
+        "es": "Ejemplo",
+        "en": "Example"
+      },
+      "licencia": {
+        "tipo": "dominio_publico",
+        "fuente": "Datos sintéticos de Monali",
+        "version_es": "Traducción propia",
+        "url": "https://example.org"
+      },
+      "opciones": [
+        {
+          "valor": 0,
+          "etiqueta": "Nunca"
+        },
+        {
+          "valor": 1,
+          "etiqueta": "A veces"
+        },
+        {
+          "valor": 2,
+          "etiqueta": "Siempre"
+        }
+      ],
+      "reactivos": [
+        {
+          "id": "r1",
+          "texto": "Uno"
+        },
+        {
+          "id": "r2",
+          "texto": "Dos",
+          "invertido": true
+        },
+        {
+          "id": "r3",
+          "texto": "Tres",
+          "opciones": [
+            {
+              "valor": 0,
+              "etiqueta": "Nada"
+            },
+            {
+              "valor": 4,
+              "etiqueta": "Mucho"
+            }
+          ]
+        }
+      ],
+      "escalas": [
+        {
+          "id": "total",
+          "nombre": "Total",
+          "cortes": [
+            {
+              "desde": 0,
+              "hasta": 3,
+              "etiqueta": "Bajo"
+            },
+            {
+              "desde": 4,
+              "hasta": 8,
+              "etiqueta": "Alto"
+            }
+          ]
+        },
+        {
+          "id": "parcial",
+          "nombre": "Parcial",
+          "reactivos": [
+            "r1",
+            "r2"
+          ]
+        }
+      ],
+      "alertas": [
+        {
+          "reactivo": "r3",
+          "al_menos": 4
+        }
+      ]
+    }
+  },
+  "casos": [
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 0,
+        "r2": 0,
+        "r3": 0,
+        "r4": 0,
+        "r5": 0,
+        "r6": 0,
+        "r7": 0,
+        "r8": 0,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 0,
+            "corte": 0
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 1,
+        "r2": 1,
+        "r3": 1,
+        "r4": 1,
+        "r5": 0,
+        "r6": 0,
+        "r7": 0,
+        "r8": 0,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 4,
+            "corte": 0
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 1,
+        "r2": 1,
+        "r3": 1,
+        "r4": 1,
+        "r5": 1,
+        "r6": 0,
+        "r7": 0,
+        "r8": 0,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 5,
+            "corte": 1
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 1,
+        "r2": 1,
+        "r3": 1,
+        "r4": 1,
+        "r5": 1,
+        "r6": 1,
+        "r7": 1,
+        "r8": 1,
+        "r9": 1
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 9,
+            "corte": 1
+          }
+        },
+        "alertas": [
+          "r9"
+        ]
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 0,
+        "r7": 0,
+        "r8": 0,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 10,
+            "corte": 2
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 2,
+        "r7": 2,
+        "r8": 0,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 14,
+            "corte": 2
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 2,
+        "r7": 2,
+        "r8": 1,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 15,
+            "corte": 3
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 3,
+        "r2": 3,
+        "r3": 3,
+        "r4": 3,
+        "r5": 3,
+        "r6": 2,
+        "r7": 2,
+        "r8": 0,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 19,
+            "corte": 3
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 3,
+        "r2": 3,
+        "r3": 3,
+        "r4": 3,
+        "r5": 3,
+        "r6": 3,
+        "r7": 2,
+        "r8": 0,
+        "r9": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 20,
+            "corte": 4
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "phq9",
+      "respuestas": {
+        "r1": 3,
+        "r2": 3,
+        "r3": 3,
+        "r4": 3,
+        "r5": 3,
+        "r6": 3,
+        "r7": 3,
+        "r8": 3,
+        "r9": 3
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 27,
+            "corte": 4
+          }
+        },
+        "alertas": [
+          "r9"
+        ]
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 0,
+        "r2": 0,
+        "r3": 0,
+        "r4": 0,
+        "r5": 0,
+        "r6": 0,
+        "r7": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 0,
+            "corte": 0
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 1,
+        "r2": 1,
+        "r3": 1,
+        "r4": 1,
+        "r5": 0,
+        "r6": 0,
+        "r7": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 4,
+            "corte": 0
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 1,
+        "r2": 1,
+        "r3": 1,
+        "r4": 1,
+        "r5": 1,
+        "r6": 0,
+        "r7": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 5,
+            "corte": 1
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 1,
+        "r5": 1,
+        "r6": 1,
+        "r7": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 9,
+            "corte": 1
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 0,
+        "r7": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 10,
+            "corte": 2
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 2,
+        "r7": 2
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 14,
+            "corte": 2
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 3,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 2,
+        "r7": 2
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 15,
+            "corte": 3
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "gad7",
+      "respuestas": {
+        "r1": 3,
+        "r2": 3,
+        "r3": 3,
+        "r4": 3,
+        "r5": 3,
+        "r6": 3,
+        "r7": 3
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 21,
+            "corte": 3
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "pcl5",
+      "respuestas": {
+        "r1": 0,
+        "r2": 0,
+        "r3": 0,
+        "r4": 0,
+        "r5": 0,
+        "r6": 0,
+        "r7": 0,
+        "r8": 0,
+        "r9": 0,
+        "r10": 0,
+        "r11": 0,
+        "r12": 0,
+        "r13": 0,
+        "r14": 0,
+        "r15": 0,
+        "r16": 0,
+        "r17": 0,
+        "r18": 0,
+        "r19": 0,
+        "r20": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 0,
+            "corte": 0
+          },
+          "intrusion": {
+            "puntaje": 0,
+            "corte": null
+          },
+          "evitacion": {
+            "puntaje": 0,
+            "corte": null
+          },
+          "cognicion": {
+            "puntaje": 0,
+            "corte": null
+          },
+          "activacion": {
+            "puntaje": 0,
+            "corte": null
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "pcl5",
+      "respuestas": {
+        "r1": 4,
+        "r2": 4,
+        "r3": 4,
+        "r4": 4,
+        "r5": 4,
+        "r6": 4,
+        "r7": 4,
+        "r8": 4,
+        "r9": 4,
+        "r10": 4,
+        "r11": 4,
+        "r12": 4,
+        "r13": 4,
+        "r14": 4,
+        "r15": 4,
+        "r16": 4,
+        "r17": 4,
+        "r18": 4,
+        "r19": 4,
+        "r20": 4
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 80,
+            "corte": 1
+          },
+          "intrusion": {
+            "puntaje": 20,
+            "corte": null
+          },
+          "evitacion": {
+            "puntaje": 8,
+            "corte": null
+          },
+          "cognicion": {
+            "puntaje": 28,
+            "corte": null
+          },
+          "activacion": {
+            "puntaje": 24,
+            "corte": null
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "pcl5",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 2,
+        "r7": 2,
+        "r8": 2,
+        "r9": 2,
+        "r10": 2,
+        "r11": 2,
+        "r12": 2,
+        "r13": 2,
+        "r14": 2,
+        "r15": 2,
+        "r16": 2,
+        "r17": 0,
+        "r18": 0,
+        "r19": 0,
+        "r20": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 32,
+            "corte": 0
+          },
+          "intrusion": {
+            "puntaje": 10,
+            "corte": null
+          },
+          "evitacion": {
+            "puntaje": 4,
+            "corte": null
+          },
+          "cognicion": {
+            "puntaje": 14,
+            "corte": null
+          },
+          "activacion": {
+            "puntaje": 4,
+            "corte": null
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "pcl5",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 2,
+        "r4": 2,
+        "r5": 2,
+        "r6": 2,
+        "r7": 2,
+        "r8": 2,
+        "r9": 2,
+        "r10": 2,
+        "r11": 2,
+        "r12": 2,
+        "r13": 2,
+        "r14": 2,
+        "r15": 2,
+        "r16": 2,
+        "r17": 1,
+        "r18": 0,
+        "r19": 0,
+        "r20": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 33,
+            "corte": 1
+          },
+          "intrusion": {
+            "puntaje": 10,
+            "corte": null
+          },
+          "evitacion": {
+            "puntaje": 4,
+            "corte": null
+          },
+          "cognicion": {
+            "puntaje": 14,
+            "corte": null
+          },
+          "activacion": {
+            "puntaje": 5,
+            "corte": null
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "pcl5",
+      "respuestas": {
+        "r1": 4,
+        "r2": 3,
+        "r3": 2,
+        "r4": 1,
+        "r5": 0,
+        "r6": 1,
+        "r7": 1,
+        "r8": 0,
+        "r9": 1,
+        "r10": 0,
+        "r11": 1,
+        "r12": 0,
+        "r13": 1,
+        "r14": 0,
+        "r15": 2,
+        "r16": 2,
+        "r17": 2,
+        "r18": 2,
+        "r19": 2,
+        "r20": 2
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 27,
+            "corte": 0
+          },
+          "intrusion": {
+            "puntaje": 10,
+            "corte": null
+          },
+          "evitacion": {
+            "puntaje": 2,
+            "corte": null
+          },
+          "cognicion": {
+            "puntaje": 3,
+            "corte": null
+          },
+          "activacion": {
+            "puntaje": 12,
+            "corte": null
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": 0,
+        "r2": 0,
+        "r3": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 2,
+            "corte": 0
+          },
+          "parcial": {
+            "puntaje": 2,
+            "corte": null
+          }
+        },
+        "alertas": []
+      }
+    },
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": 2,
+        "r2": 2,
+        "r3": 4
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 6,
+            "corte": 1
+          },
+          "parcial": {
+            "puntaje": 2,
+            "corte": null
+          }
+        },
+        "alertas": [
+          "r3"
+        ]
+      }
+    },
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": 1,
+        "r2": 1,
+        "r3": 0
+      },
+      "esperado": {
+        "escalas": {
+          "total": {
+            "puntaje": 2,
+            "corte": 0
+          },
+          "parcial": {
+            "puntaje": 2,
+            "corte": null
+          }
+        },
+        "alertas": []
+      }
+    }
+  ],
+  "errores": [
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": 0,
+        "r2": 0
+      },
+      "reactivo": "r3"
+    },
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": 5,
+        "r2": 0,
+        "r3": 0
+      },
+      "reactivo": "r1"
+    },
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": 0,
+        "r2": 0,
+        "r3": 1
+      },
+      "reactivo": "r3"
+    },
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": 0,
+        "r2": 0,
+        "r3": 0,
+        "r9": 0
+      },
+      "reactivo": "r9"
+    },
+    {
+      "prueba": "ejemplo",
+      "respuestas": {
+        "r1": "0",
+        "r2": 0,
+        "r3": 0
+      },
+      "reactivo": "r1"
+    }
+  ]
+}

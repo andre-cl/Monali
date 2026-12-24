@@ -1,0 +1,239 @@
+# Integración continua: corre en cada pull request y en cada push a main.
+# Las acciones se fijan por SHA (no por etiqueta) porque una etiqueta se puede mover
+# a código malicioso; el comentario dice qué versión es. Dependabot las actualiza.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.76.2
+
+jobs:
+  calidad:
+    name: Lint, tipos y auditoría
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cd backend && uv sync --frozen
+      - run: npm ci --prefix frontend
+      - name: Lint (ruff, bandit, eslint)
+        run: make lint
+      - name: Tipos (mypy, tsc)
+        run: make typecheck
+      - name: Pruebas del frontend (vitest)
+        run: npm --prefix frontend test
+      - name: Auditoría de dependencias (pip-audit, npm audit)
+        run: make audit
+      - name: Análisis estático (semgrep)
+        run: make semgrep
+      - name: Manual (MkDocs estricto)
+        run: make docs
+
+  pruebas:
+    name: Pruebas backend (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, postgres]
+    services:
+      postgres:
+        # Imagen vacía = el servicio no se crea (variante SQLite).
+        image: ${{ matrix.db == 'postgres' && 'postgres:16-alpine' || '' }}
+        env:
+          POSTGRES_PASSWORD: pruebas
+          POSTGRES_DB: monali
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d monali"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MONALI_DATABASE_URL: ${{ matrix.db == 'postgres' && 'postgres://postgres:pruebas@127.0.0.1:5432/monali' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+      # El frontend compilado es necesario para la prueba "sin CDN" sobre el build.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend && npm --prefix frontend run build
+      # PDF de muestra con el .wasm del navegador; backend/tests/pdf los revisa.
+      - run: npm --prefix frontend test -- src/pdf/muestras.test.ts
+      # pg_dump y pg_restore para las pruebas de respaldos con PostgreSQL.
+      - if: matrix.db == 'postgres'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+      - run: cd backend && uv sync --frozen && uv run pytest
+      # Bitácora, criptografía y permisos: 100 % de cobertura (la rama de PostgreSQL se cubre en su corrida).
+      - run: cd backend && uv run coverage report --fail-under=100 --include='apps/audit/*,apps/crypto/*,apps/country_mx/curp.py,apps/country_mx/cedula.py,apps/orgs/permissions.py,apps/orgs/checks.py,apps/orgs/scope.py,apps/templates_engine/validation.py'
+
+  e2e:
+    name: Interfaz (Playwright + axe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cd backend && uv sync --frozen
+      - run: npm ci --prefix frontend
+      - name: Chromium para Playwright (solo en CI; la app no descarga nada al correr)
+        run: cd frontend && npx playwright install --with-deps chromium
+      - name: Recorridos, teclado y axe (escritorio, tablet y celular)
+        run: make e2e
+
+  actualizacion:
+    name: Actualización desde cada versión (SQLite y PostgreSQL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # sin historia no hay etiquetas
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          working-directory: backend
+          enable-cache: true
+      - run: cd backend && uv sync --frozen
+      - name: Cada versión etiquetada crea su base y este código la actualiza
+        run: make upgrade-test
+
+  docker:
+    name: Imagen amd64 + arm64, arranque, Trivy y SBOM
+    runs-on: ubuntu-latest
+    env:
+      # El compose usa por omisión la imagen de GHCR; aquí se prueba la recién construida.
+      MONALI_IMAGE: monali:local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # QEMU emula arm64 en la máquina amd64 de GitHub.
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Con la fecha como argumento, la capa de apt-get upgrade se rehace una vez al día.
+      - name: Fecha de los parches de Debian
+        run: echo "PARCHES_DEL_DIA=$(date -u +%F)" >> "$GITHUB_ENV"
+
+      - name: Construir ambas arquitecturas
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          build-args: PARCHES_DEL_DIA=${{ env.PARCHES_DEL_DIA }}
+          cache-to: type=gha,mode=max
+
+      # Docker solo puede cargar una arquitectura a la vez; usan la caché del paso anterior.
+      - name: Cargar imagen amd64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: monali:local
+          cache-from: type=gha
+          build-args: PARCHES_DEL_DIA=${{ env.PARCHES_DEL_DIA }}
+      - name: Cargar imagen arm64
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/arm64
+          load: true
+          tags: monali:arm64
+          cache-from: type=gha
+          build-args: PARCHES_DEL_DIA=${{ env.PARCHES_DEL_DIA }}
+
+      - name: La configuración de Caddy de las guías es válida
+        run: MONALI_DOMINIO=monali.ejemplo.mx docker compose -f docker-compose.yml -f deploy/docker-compose.caddy.yml config --quiet
+
+      - name: docker compose up responde /health en menos de 60 s (amd64)
+        run: |
+          start=$(date +%s)
+          docker compose up -d --no-build
+          for i in $(seq 60); do
+            curl -fsS http://localhost:8000/health && echo " en $(( $(date +%s) - start ))s" && exit 0
+            sleep 1
+          done
+          docker compose logs
+          exit 1
+
+      - name: ZAP baseline contra la app levantada (excepciones justificadas en .zap/rules.tsv)
+        run: make zap
+
+      - name: El healthcheck de Docker funciona con un dominio propio
+        run: |
+          docker run -d --name dominio -e MONALI_ALLOWED_HOSTS=monali.example.test \
+            -e MONALI_HTTPS=false monali:local
+          for i in $(seq 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' dominio)" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs dominio
+          exit 1
+
+      - name: Si el worker muere, el contenedor termina (Docker lo reinicia)
+        run: |
+          docker compose exec -T monali sh -c \
+            'for p in /proc/[0-9]*; do grep -q "[d]b_worker" "$p/cmdline" 2>/dev/null && kill "${p#/proc/}"; done; true'
+          for i in $(seq 15); do
+            [ "$(docker compose ps -a --format '{{.State}}' monali)" = exited ] && exit 0
+            [ "$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -aq monali)")" -gt 0 ] && exit 0
+            sleep 1
+          done
+          docker compose logs
+          exit 1
+
+      - name: La imagen arm64 arranca (emulada, más lenta)
+        # Con QEMU las migraciones tardan más de 3 min; 10 min deja margen.
+        run: |
+          docker run -d --name arm --platform linux/arm64 -p 8001:8000 \
+            -e MONALI_ALLOWED_HOSTS=localhost -e MONALI_HTTPS=false monali:arm64
+          for i in $(seq 600); do
+            curl -fsS http://localhost:8001/health && exit 0
+            sleep 1
+          done
+          docker logs arm
+          exit 1
+
+      - name: Trivy (vulnerabilidades HIGH y CRITICAL con parche disponible)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
+            image --no-progress --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed monali:local
+
+      # Inventario de componentes (ASVS V15.1.2); release.yml lo adjunta firmado a cada versión.
+      - name: SBOM (syft, SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: monali:local
+          format: spdx-json
+          output-file: monali.spdx.json
+          artifact-name: monali.spdx.json

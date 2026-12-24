@@ -1,0 +1,500 @@
+/* Los bloques de lo que era «Mi día», ahora subpaneles de Inicio. Son planos, no
+   tarjetas (sin sombra, borde ni redondeo); cada uno desplaza por dentro de su caja. */
+@media (min-width: 64.01rem) {
+  .inicio-celda > .plano {
+    padding-top: 0;
+  }
+
+  /* Al desplazar un plano, su título se queda arriba. Lleva el fondo del plano y llega a sus bordes
+     para tapar lo que pasa por debajo; el aire de arriba vive en el título, no en el plano. */
+  .inicio-celda > .plano > h2,
+  .plano-semana > section > h2 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0 calc(-1 * var(--sangria-fin)) 0 calc(-1 * var(--sangria-inicio));
+    padding: 1rem var(--sangria-fin) 0.5rem var(--sangria-inicio);
+    background: var(--fondo-plano);
+  }
+}
+
+.plano {
+  /* El relleno del plano: los planos de muro de cada cita llegan justo hasta sus bordes. */
+  --sangria-inicio: 1.5rem;
+  --sangria-fin: 1.5rem;
+  --fondo-plano: var(--cal);
+  min-width: 0;
+  padding: 0 var(--sangria-fin) 1rem var(--sangria-inicio);
+  background: var(--fondo-plano);
+}
+
+.plano-hoy {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Las citas de hoy desplazan bajo su título fijo. La cita «ahora» sale hasta los bordes del plano: el desplazamiento también. */
+.plano-desplaza {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 calc(-1 * var(--sangria-fin)) 0 calc(-1 * var(--sangria-inicio));
+  padding: 0 var(--sangria-fin) 0 var(--sangria-inicio);
+}
+
+/* El plano de hoy no desplaza: lo hace su lista. */
+.inicio-celda > .plano-hoy {
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.plano-expedientes,
+.plano-semana {
+  --fondo-plano: var(--lavanda);
+  padding-top: 1rem;
+}
+
+
+.plano-expedientes h2,
+.plano-semana > section > h2 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.plano-semana > section > h2 {
+  margin-bottom: 0.25rem;
+}
+
+/* Las citas de la semana son enlaces con la forma de la cita de la agenda. */
+.plano-semana .cita {
+  text-decoration: none;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  grid-template-areas: 'hora paciente';
+  padding: 0.5rem 0.75rem;
+  /* Sobre la franja lavanda, la cita es patio; el gris cal chocaba con ella. */
+  background: var(--patio);
+}
+
+.plano-semana .citas li:not([aria-current]) .cita:hover {
+  background: var(--lavanda-fuerte);
+}
+
+/* Lo que queda de la semana: un renglón por día; los días con citas se despliegan. */
+.semana-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.semana-dia {
+  border-bottom: 1px solid var(--lavanda-fuerte);
+}
+
+.semana-dia:last-child {
+  border-bottom: 0;
+}
+
+.semana-renglon {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.semana-renglon > :first-child {
+  text-transform: capitalize;
+}
+
+summary.semana-renglon {
+  cursor: pointer;
+  font-weight: 700;
+  list-style: none;
+}
+
+summary.semana-renglon::-webkit-details-marker {
+  display: none;
+}
+
+/* La flecha dice que el renglón se abre; gira al abrirlo. */
+summary.semana-renglon::after {
+  content: '›';
+  font-size: 1.25rem;
+  line-height: 1;
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.semana-dia [open] > summary.semana-renglon::after {
+  transform: rotate(90deg);
+}
+
+summary.semana-renglon > .detalle {
+  margin-left: auto;
+}
+
+.semana-dia[data-hoy] .semana-renglon > :first-child {
+  font-weight: 800;
+  color: var(--morado-fuerte);
+}
+
+.semana-dia details > :not(summary) {
+  margin: 0 0 0.75rem;
+}
+
+.plano-expedientes .dia {
+  grid-template-columns: 5rem minmax(0, 1fr);
+}
+
+.plano-expedientes .dia-cita {
+  border-color: var(--lavanda-fuerte);
+}
+
+/* Cuántas citas quedan: al extremo derecho del título. */
+.plano-hoy > .carta-titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dia-contador {
+  margin-left: auto;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: var(--lavanda);
+  color: var(--morado-fuerte);
+}
+
+.carta-titulo {
+  font-size: 1.125rem;
+  font-weight: 800;
+  margin: 1rem 0 0.5rem;
+}
+
+.plano .dia-cita:last-child {
+  border-bottom: 0;
+}
+
+/* La nota y el ⋯ van a la derecha, centrados en la fila. Todas las filas comparten columnas
+   (subgrid): los botones de nota miden lo mismo y los ⋯ quedan en línea, haya nota o no. */
+.dia-cita-nota,
+.dia-cita-menu {
+  align-self: center;
+}
+
+.dia-cita-nota {
+  grid-column: 3;
+}
+
+.dia-cita-nota > * {
+  width: 100%;
+  justify-content: center;
+}
+
+.dia-cita-menu {
+  grid-column: 4;
+}
+
+/* Toda la fila abre la cita: el enlace de la hora se estira sobre ella (un solo enlace real para
+   teclado y lector); lo demás que se pulsa queda encima. */
+.dia-cita {
+  position: relative;
+}
+
+.dia-cita-abrir {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* En las citas es un botón (abre la ventana): sin aspecto propio. */
+button.dia-cita-abrir {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+/* Queda más abajo: una ↓ fija al pie del plano, sobre un degradado de su fondo. El margen negativo
+   la encima al contenido sin alargarlo; «/ ''» la calla para el lector de pantalla. */
+[data-mas-abajo='true']::after {
+  content: '↓' / '';
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 2rem;
+  /* De borde a borde del plano, sobre su sangría. */
+  margin: -2rem calc(-1 * var(--sangria-fin)) 0 calc(-1 * var(--sangria-inicio));
+  line-height: 2.25rem;
+  text-align: center;
+  font-weight: 800;
+  color: var(--tinta-2);
+  background: linear-gradient(transparent, var(--fondo-plano) 70%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Sticky se detiene en el relleno de abajo del plano (1rem): se baja eso para llegar al borde. */
+.plano[data-mas-abajo='true']::after {
+  bottom: -1rem;
+}
+
+/* En los expedientes el enlace es el nombre: sin posición propia, su ::after cubre la fila. */
+.dia-cita-paciente.dia-cita-abrir {
+  position: static;
+}
+
+.dia-cita-abrir::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.dia-cita:hover {
+  background: var(--cal);
+}
+
+.dia-cita-paciente,
+.dia-cita-nota,
+.dia-cita-menu {
+  position: relative;
+  z-index: 1;
+}
+
+.dia-cita-menu {
+  display: grid;
+  justify-items: end;
+}
+
+.dia-cita-mas {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.dia-cita-mas[data-hovered] {
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.dia {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dia-cita {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: 0.125rem 1rem;
+  align-items: baseline;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.dia-cita-hora {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dia-cita-inicio {
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.dia-cita-fin,
+.dia-cita .detalle {
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+
+.dia-cita-paciente {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.dia-cita-paciente:hover {
+  text-decoration: underline;
+}
+
+.dia-cita .detalle {
+  display: block;
+  margin-top: 0.125rem;
+}
+
+/* El plano no lleva línea encima: el color ya separa. */
+.dia-cita:has(+ [data-momento='ahora'], + [data-momento='siguiente']) {
+  border-bottom-color: transparent;
+}
+
+/* Lo que ya pasó se queda atrás: el mismo texto, sin peso. */
+.dia-cita[data-momento='pasada'] .dia-cita-inicio {
+  font-weight: 400;
+  color: var(--tinta-2);
+}
+
+.dia-cita[data-momento='pasada'] .dia-cita-paciente {
+  font-weight: 400;
+}
+
+.dia-cita[data-momento='ahora'],
+.dia-cita[data-momento='siguiente'] {
+  background: var(--muro);
+  color: var(--muro-texto);
+  margin: 0 calc(-1 * var(--sangria-fin)) 0 calc(-1 * var(--sangria-inicio));
+  padding: 0.75rem var(--sangria-fin) 0.75rem var(--sangria-inicio);
+  border-bottom-color: transparent;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dia-cita[data-momento='ahora']:hover,
+.dia-cita[data-momento='siguiente']:hover {
+  background: color-mix(in oklab, var(--muro) 70%, var(--muro-activo));
+}
+
+.dia-cita[data-momento='ahora'] .dia-cita-inicio,
+.dia-cita[data-momento='siguiente'] .dia-cita-inicio {
+  font-size: 1.25rem;
+}
+
+.dia-cita[data-momento='ahora'] .dia-cita-paciente,
+.dia-cita[data-momento='siguiente'] .dia-cita-paciente {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--muro-texto);
+}
+
+.dia-cita[data-momento='ahora'] .dia-cita-fin,
+.dia-cita[data-momento='ahora'] .detalle,
+.dia-cita[data-momento='siguiente'] .dia-cita-fin,
+.dia-cita[data-momento='siguiente'] .detalle {
+  color: var(--muro-texto-2);
+}
+
+/* Cuánto falta: lo primero que se lee después del nombre. */
+.dia-cita-falta {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  color: var(--muro-texto);
+}
+
+.dia-cita[data-momento] :focus-visible {
+  outline-color: var(--muro-texto);
+}
+
+.dia-cita[data-momento='pasada'] :focus-visible,
+.dia-cita[data-momento='despues'] :focus-visible {
+  outline-color: var(--morado);
+}
+
+/* Angosto: una sola columna en orden de lectura, sin desplazamiento interno. */
+@media (max-width: 64rem) {
+  .plano-desplaza {
+    overflow: visible;
+  }
+
+  /* Sin desplazamiento interno, el plano recupera su aire de abajo. */
+  .inicio-celda > .plano-hoy {
+    padding-bottom: 1rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .plano {
+    --sangria-inicio: 1rem;
+    --sangria-fin: 1rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .dia,
+  .dia-cita {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dia-cita-nota,
+  .dia-cita-menu {
+    grid-column: auto;
+  }
+
+  .dia-cita-nota {
+    justify-self: start;
+    margin-top: 0.5rem;
+  }
+
+  .dia-cita {
+    padding-block: 0.75rem;
+  }
+
+  .dia-cita-hora {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+  }
+}
+
+.flotante-lista {
+  margin-top: 0.75rem;
+}
+
+/* Mismo plano que las listas desplegables (.combo-lista): patio con el trazo de los campos. */
+.nuevo-menu {
+  min-width: 10rem;
+  background: var(--patio);
+  color: var(--tinta);
+  border: 1px solid var(--tinta-3);
+}
+
+.nuevo-menu [role='menu'] {
+  outline: none;
+}
+
+.nuevo-menu [role='menuitem'] {
+  padding: 0.625rem 1rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.nuevo-menu [role='menuitem'][data-hovered],
+.nuevo-menu [role='menuitem'][data-focused] {
+  background: var(--lavanda);
+}
+
+.nuevo-menu [role='menuitem'][data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: -3px;
+}
+
+.crear-menu [role='menuitem'] {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.crear-menu [role='menuitem'] + [role='menuitem'] {
+  border-top: 1px solid var(--lavanda-fuerte);
+}
+
+.dia-cita-mas[data-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+

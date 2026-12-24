@@ -1,0 +1,1182 @@
+/* Agenda: barra de navegación, lista del día, semana en columnas y panel de la cita. */
+.barra-agenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.barra-agenda .grupo {
+  display: flex;
+  gap: 2px;
+}
+
+.barra-agenda .campo {
+  min-width: 14rem;
+}
+
+/* «Hoy» con hoy a la vista: marcado como el actual, no gris como si no sirviera. */
+.boton-secundario[aria-pressed='true'],
+.boton-secundario[aria-current='date'] {
+  background: var(--muro);
+  color: var(--muro-texto);
+}
+
+.boton-secundario:disabled {
+  color: var(--tinta-3);
+  cursor: default;
+}
+
+.citas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+/* Día: todas las filas comparten columnas (subgrid), así las etiquetas de estado quedan en línea
+   justo después del nombre más largo, sin saltar según lo largo de cada nombre. */
+.agenda-trabajo > .citas {
+  row-gap: 0.25rem;
+  /* La hora mide 7.5rem más el relleno de la fila: en subgrid el relleno sale de la primera columna. */
+  grid-template-columns: 8.5rem minmax(0, max-content) minmax(0, 1fr);
+  column-gap: 1rem;
+}
+
+.agenda-trabajo > .citas > li,
+.agenda-trabajo > .citas .cita {
+  grid-column: 1 / -1;
+}
+
+.agenda-trabajo > .citas > li,
+.agenda-trabajo > .citas .cita:not(.cita-libre) {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.cita {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  min-height: 2.75rem;
+  display: grid;
+  /* El estado va pegado al nombre, no al otro extremo de la fila: se lee de un vistazo. */
+  grid-template-columns: 7.5rem minmax(0, max-content) minmax(0, 1fr);
+  grid-template-areas: 'hora paciente estado' 'hora detalle detalle';
+  align-items: center;
+  gap: 0.125rem 1rem;
+  padding: 0.5rem 0.875rem;
+  background: var(--cal);
+  border: 0;
+  cursor: pointer;
+}
+
+.cita:hover {
+  background: var(--lavanda);
+}
+
+/* La cita elegida es un plano del muro, como la sección activa del riel. */
+.citas [aria-current='true'] .cita {
+  background: var(--muro);
+  color: var(--muro-texto);
+}
+
+.citas [aria-current='true'] .cita-detalle {
+  color: var(--muro-texto-2);
+}
+
+.citas [data-estado='cancelada'] .cita-paciente {
+  text-decoration: line-through;
+  color: var(--tinta-2);
+}
+
+.cita-hora {
+  grid-area: hora;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* Una línea para el inicio y otra para el fin: «p.m.» nunca cae solo en la siguiente. */
+.cita-hora > span:not(.sr-only) {
+  display: block;
+  white-space: nowrap;
+}
+
+.cita-paciente {
+  grid-area: paciente;
+  font-weight: 700;
+}
+
+.cita-detalle {
+  grid-area: detalle;
+  color: var(--tinta-2);
+  font-size: 0.9375rem;
+}
+
+.cita .etiqueta-estado {
+  grid-area: estado;
+  justify-self: start;
+}
+
+.muestra {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.5rem;
+  vertical-align: baseline;
+}
+
+/* Semana: siete columnas angostas; en cada una, hora y paciente. */
+.semana {
+  display: grid;
+  /* Un renglón por día; siete columnas solo cuando caben legibles (ver @container abajo). */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.semana > section {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0 1rem;
+  align-items: start;
+}
+
+.agenda-trabajo {
+  container-type: inline-size;
+}
+
+/* Lo de la columna de trabajo se centra; la franja lavanda sigue al borde. */
+.agenda-trabajo > * {
+  max-width: var(--ancho-pantalla);
+  margin-inline: auto;
+}
+
+/* Las horas de la rejilla solo existen cuando la semana va en columnas. */
+.semana-horas {
+  display: none;
+}
+
+/* Semana ancha: rejilla de horario. Horas a la izquierda, una línea por hora y cada cita a su hora
+   con el alto de su duración (Agenda.tsx da --inicio, --duracion y el carril en minutos). Así las
+   mismas horas quedan a la misma altura en todos los días, midan lo que midan las citas. */
+@container (min-width: 60rem) {
+  .semana {
+    --alto-hora: 4.5rem;
+    grid-template-columns: 3rem repeat(7, minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    gap: 0 0.375rem;
+  }
+
+  /* Los siete títulos comparten renglón: un título más alto no baja solo su columna. */
+  .semana > section {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .semana-horas {
+    display: block;
+    grid-row: 2;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--tinta-2);
+  }
+
+  .semana-horas li {
+    height: var(--alto-hora);
+    padding-top: 0.125rem;
+  }
+
+  .semana .citas {
+    display: block;
+    position: relative;
+    height: calc(var(--horas) * var(--alto-hora));
+    background: repeating-linear-gradient(to bottom, var(--linea) 0 1px, transparent 1px var(--alto-hora));
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .semana .citas > li[style] {
+    position: absolute;
+    top: calc(var(--inicio) / 60 * var(--alto-hora));
+    left: calc(100% * var(--carril) / var(--carriles));
+    width: calc(100% / var(--carriles));
+    height: calc(var(--duracion) / 60 * var(--alto-hora));
+    /* Aire entre citas seguidas o lado a lado. */
+    padding: 1px 2px 2px 0;
+  }
+
+  .semana .citas > li[style] .cita {
+    height: 100%;
+    min-height: 1.5rem;
+    overflow: hidden;
+    align-content: start;
+    gap: 0;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  /* Las líneas vacías ya dicen «libre»: el texto queda solo para el lector de pantalla. */
+  .semana .cita-libre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .semana .citas > li[style] .etiqueta-estado {
+    padding: 0 0.375rem;
+    font-size: 0.75rem;
+  }
+}
+
+.semana :is(h2, h3) {
+  font-size: 1rem;
+  font-weight: 800;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 2px solid var(--linea);
+}
+
+.semana [data-hoy] :is(h2, h3) {
+  border-bottom-color: var(--morado);
+}
+
+.semana .cita {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'hora' 'paciente' 'estado';
+  padding: 0.5rem 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.semana .cita .etiqueta-estado {
+  justify-self: start;
+}
+
+.enlace {
+  font: inherit;
+  font-weight: inherit;
+  color: var(--morado-fuerte);
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+
+/* Salas ocupadas (franja de contexto). Si no caben, se deslizan de lado; las sombras de los bordes
+   avisan que hay más: las tapas (local) viajan con el contenido y descubren la sombra (scroll) solo
+   cuando queda algo por ese lado. Empiezan después de la columna fija (--fijo), que nunca se mueve. */
+.salas-desplazable {
+  --fijo: 2.75rem;
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--lavanda) 40%, transparent) var(--fijo) 0 / 1.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--lavanda) 40%, transparent) 100% 0 / 1.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.25), transparent) var(--fijo) 0 / 0.625rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.25), transparent) 100% 0 / 0.625rem 100% no-repeat scroll;
+}
+
+.salas-desplazable:has(> .salas-semana) {
+  --fijo: 4.5rem;
+}
+
+/* Un día: como la semana de la agenda, en chiquito. Horas a la izquierda y una columna por sala. */
+.salas-dia {
+  --alto-hora: 1.75rem;
+  display: grid;
+  grid-template-columns: var(--fijo) repeat(var(--salas), minmax(4.5rem, 1fr));
+  grid-template-rows: auto auto;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.salas-dia > section {
+  grid-row: span 2;
+  display: grid;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.salas-dia h3 {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0 0.25rem 0.25rem;
+  border-bottom: 2px solid var(--linea);
+}
+
+/* Con muchas salas la columna se angosta: el nombre se parte en dos líneas antes de cortarse.
+   Se recorta el span y no el h3, para que el relleno del h3 no deje asomar la tercera línea. */
+.salas-dia h3 span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+.salas-horas {
+  grid-row: 2;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--lavanda);
+  color: var(--tinta-2);
+}
+
+.salas-horas li {
+  height: var(--alto-hora);
+}
+
+.salas-dia ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  height: calc(var(--horas) * var(--alto-hora));
+  background: repeating-linear-gradient(to bottom, var(--linea) 0 1px, transparent 1px var(--alto-hora));
+  border-bottom: 1px solid var(--linea);
+}
+
+.salas-dia li[style] {
+  position: absolute;
+  inset-inline: 2px;
+  top: calc(var(--inicio) / 60 * var(--alto-hora));
+  height: calc(var(--duracion) / 60 * var(--alto-hora));
+  overflow: hidden;
+  padding: 0.125rem 0.25rem;
+  line-height: 1.15;
+  background: var(--muro);
+  color: var(--muro-texto);
+  /* Raya clara arriba: dos usos seguidos se ven separados. */
+  box-shadow: inset 0 1px 0 var(--lavanda);
+  /* Cada bloque elige su texto según su propio tamaño (abajo). */
+  container-type: size;
+}
+
+/* Inicio y fin en su propia línea: en una columna angosta no se cortan a la mitad. */
+.salas-dia li[style] span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Bajo pero ancho: «10:00–11:30» en una sola línea. */
+@container (height < 1.75rem) {
+  .salas-dia li[style] span {
+    display: inline;
+  }
+}
+
+/* No cabe: sin texto a la vista; lo leen el lector de pantalla y el title. Como .sr-only.
+   Anchos medidos con Atkinson: «10:00–» 2.6rem, «10:00–11:30» 4.75rem; en 12 h «12:00 p.m.–» 4.2rem y la línea entera 8rem. */
+@container (height < 0.875rem) or (width < 2.75rem) or ((height < 1.75rem) and (width < 4.875rem)) {
+  .salas-dia li[style] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container (width < 4.25rem) or ((height < 1.75rem) and (width < 8.125rem)) {
+  .salas-dia[data-largo] li[style] span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Una semana: tabla sala × día con las horas ocupadas; más oscuro, más cargado. */
+.salas-semana {
+  width: 100%;
+  min-width: calc(var(--fijo) + 7 * 1.875rem);
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.salas-semana caption {
+  caption-side: top;
+  text-align: left;
+  color: var(--tinta-2);
+  padding-bottom: 0.25rem;
+}
+
+.salas-semana th {
+  font-weight: 700;
+  color: var(--tinta-2);
+  text-transform: capitalize;
+}
+
+.salas-semana :is(thead td, th[scope='row']) {
+  width: var(--fijo);
+}
+
+.salas-semana th[scope='row'] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--lavanda);
+  color: var(--tinta);
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.salas-semana td {
+  padding: 0.375rem 0;
+  color: var(--tinta-2);
+}
+
+.salas-semana td[data-carga='baja'] {
+  background: var(--lavanda-fuerte);
+  color: var(--tinta);
+}
+
+.salas-semana td[data-carga='alta'] {
+  background: var(--muro);
+  color: var(--muro-texto);
+  font-weight: 700;
+}
+
+.panel-cita {
+  display: grid;
+  gap: 1rem;
+}
+
+/* Fase 15b: cada botón mide lo que su texto (las .acciones comunes); estirados parecían una sola barra. */
+.panel-cita .pagos summary {
+  padding: 0.75rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* El plegado separa sus partes como el panel. Con margen: el gap de un <details> no llega a su contenido. */
+.panel-cita .pagos > :not(summary) + * {
+  margin-top: 1rem;
+}
+
+.panel-cita .pago-fila {
+  display: grid;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--linea);
+}
+
+.panel-cita .pago-fila p {
+  margin: 0;
+}
+
+.panel-cita .pagos > .boton-secundario {
+  justify-self: start;
+}
+
+/* Sin margen propio: el gap del panel separa igual nombre, ficha y lo que sigue. */
+.panel-cita .ficha {
+  justify-self: stretch;
+  margin: 0;
+}
+
+.panel-cita .zona-peligro {
+  margin-top: 0.5rem;
+  justify-self: stretch;
+  justify-items: stretch;
+}
+
+.panel-cita .boton-peligro {
+  margin-left: 0;
+}
+
+/* Fecha y hora en un renglón: la ventana mide 30rem como máximo y ambas caben. */
+.fecha-hora {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start; /* la ayuda bajo la fecha no estira la hora */
+}
+
+.forma-cita {
+  max-width: 40rem;
+}
+
+.forma-cita legend {
+  font-size: 1.375rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+.reglas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.reglas li,
+.reglas-encabezado {
+  display: grid;
+  grid-template-columns: 11rem 8.5rem 8.5rem auto;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.campo-angosto {
+  max-width: 20rem;
+}
+
+.ajustes-agenda > .form,
+.ajustes-agenda > .detalle {
+  max-width: 64rem;
+}
+
+.aviso-ical {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 1.25rem;
+  background: var(--lavanda);
+  max-width: 52rem;
+}
+
+.aviso-ical input {
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9375rem;
+  width: 100%;
+  padding: 0.625rem;
+  border: 1px solid var(--tinta-3);
+  background: var(--patio);
+}
+
+
+@media (max-width: 40rem) {
+  .cita,
+  .agenda-trabajo > .citas .cita:not(.cita-libre) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'hora estado' 'paciente estado' 'detalle estado';
+  }
+
+  .reglas li {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Sobre la franja lavanda, el botón secundario necesita su propio fondo para verse. */
+.contexto .boton-secundario,
+.aviso-ical .boton-secundario,
+.vista-previa .boton-secundario {
+  background: var(--patio);
+}
+
+.contexto .boton-secundario:hover,
+.aviso-ical .boton-secundario:hover,
+.vista-previa .boton-secundario:hover {
+  background: var(--lavanda-fuerte);
+}
+
+/* Calendario del mes en la franja de contexto de la agenda: cuántas sesiones hay, en chiquito. */
+.mes {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* Calendario y salas juntos, con el mismo espaciado que la franja. */
+.contexto-fijo {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+/* En escritorio se quedan a la vista al desplazar la agenda; en móvil la franja va abajo y taparía.
+   Si no caben en la ventana, se desplazan por dentro para que nada quede inalcanzable. */
+@media (min-width: 64.01rem) {
+  .contexto-fijo {
+    position: sticky;
+    top: 0;
+    max-height: 100dvh;
+    overflow-y: auto;
+    /* El overflow recortaría el anillo de foco en los bordes: margen interno que no mueve nada. */
+    padding: 1rem 0.375rem;
+    margin-inline: -0.375rem;
+  }
+
+  .contexto-fijo .mes {
+    margin-top: 0;
+  }
+}
+
+.mes-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mes-cabeza {
+  gap: 0.25rem;
+}
+
+/* Mes y año: el texto en negrita, sin caja que compita con la cuadrícula. */
+.mes-elegir {
+  font: inherit;
+  font-weight: 700;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  color: var(--tinta);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--lavanda-fuerte);
+  border-radius: 0;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+
+.mes-elegir:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.mes-flecha {
+  font: inherit;
+  font-size: 1.375rem;
+  line-height: 1;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  background: none;
+  border: 0;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.mes-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+}
+
+.mes-tabla th {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--tinta-2);
+  padding-bottom: 0.25rem;
+}
+
+.mes-tabla td {
+  padding: 1px;
+}
+
+.mes-dia {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Solo el hover se anima: si el cambio de semana se animara, el texto claro quedaría un instante sobre fondo claro. */
+.mes-dia:hover {
+  background: var(--lavanda-fuerte);
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mes-dia[aria-current='date'] {
+  font-weight: 800;
+  color: var(--morado-fuerte);
+}
+
+.mes-dia[aria-pressed='true'] {
+  background: var(--muro);
+  color: var(--muro-texto);
+}
+
+.mes-cuenta {
+  min-height: 1em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Las dos etiquetas ocupan la misma celda: el botón mide la más larga y no brinca al cambiar de vista. */
+.etiquetas-fijas {
+  display: grid;
+}
+
+.etiquetas-fijas > span {
+  grid-area: 1 / 1;
+  align-self: center; /* en celular «Semana anterior» ocupa dos renglones: «Ayer» va al centro */
+}
+
+.etiquetas-fijas > span:not([data-activa]) {
+  visibility: hidden;
+}
+
+
+/* Botón de baja dentro de una fila: solo texto, para que la fila no crezca. */
+.boton-texto {
+  font: inherit;
+  font-weight: 700;
+  background: none;
+  border: 0;
+  color: var(--morado-fuerte);
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.boton-texto:hover {
+  background: var(--lavanda);
+}
+
+.reglas-encabezado {
+  font-weight: 700;
+  margin-bottom: -0.75rem;
+}
+
+.pie-horario {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.campo-en-linea {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.campo-en-linea label {
+  font-weight: 700;
+}
+
+.campo-en-linea input {
+  font: inherit;
+  color: var(--tinta);
+  background: var(--patio);
+  border: 1px solid var(--tinta-3);
+  border-radius: 0;
+  padding: 0.5rem 0.75rem;
+  min-height: 2.75rem;
+  width: 6rem;
+}
+
+.campo-en-linea input:focus-visible {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+/* Las excepciones viejas no se listan; las vigentes caben en un plano con scroll. */
+.lista-scroll {
+  max-height: 16rem;
+  overflow-y: auto;
+  margin-bottom: 1rem;
+}
+
+.lista-excepciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-excepciones li {
+  display: grid;
+  grid-template-columns: 11rem 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+/* Tipo, un día o varios, y renglones cortos de fecha | horas: los campos no se estiran. */
+.forma-excepcion {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1.25rem;
+  max-width: 40rem;
+}
+
+.forma-excepcion > .menu-select:first-of-type {
+  width: min(20rem, 100%);
+}
+
+.opciones-en-linea {
+  grid-template-columns: repeat(2, max-content);
+  column-gap: 1.5rem;
+}
+
+.opciones-en-linea .etiqueta-campo {
+  grid-column: 1 / -1;
+}
+
+.fila-excepcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 1rem 1.5rem;
+}
+
+.fila-excepcion > .campo-fecha {
+  width: 11rem;
+}
+
+.fila-excepcion > .campo-fecha:has(.hora-grupo) {
+  width: 7.5rem;
+}
+
+.forma-tipo > fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* Nombre · Duración · Precio · Color, y debajo Modalidad · Liga · Agregar. */
+  grid-template-columns: minmax(0, 1fr) 10rem 8rem max-content;
+  gap: 1.25rem 1.5rem;
+  align-items: end;
+}
+
+.forma-tipo legend {
+  padding: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+.forma-tipo .ancho-2 {
+  grid-column: span 2;
+}
+
+.acciones-tipo {
+  grid-column: 3 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.acciones-tipo > button {
+  white-space: nowrap;
+}
+
+/* Reserva en línea y Disponible, al lado de los botones. */
+.casillas-tipo {
+  grid-column: 1 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+/* El lápiz de cada fila: el ícono solo, área táctil de 44 px. */
+.boton-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  cursor: pointer;
+}
+
+.boton-icono:hover {
+  background: var(--lavanda-fuerte);
+}
+
+.boton-icono:focus-visible {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+/* Selector de color: misma caja que un campo, ventana plana del tema. */
+.etiqueta-campo {
+  font-weight: 700;
+}
+
+.disparador-color {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.0625rem;
+  min-height: 2.75rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--patio);
+  color: var(--tinta);
+  border: 1px solid var(--tinta-3);
+  cursor: pointer;
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+}
+
+.disparador-color[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+.muestra-color {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+.ventana-color {
+  background: var(--lavanda);
+  padding: 0.75rem;
+  outline: none; /* recibe el foco al abrir; el foco visible va en los controles */
+}
+
+.ventana-color-cuerpo {
+  display: grid;
+  gap: 0.875rem;
+  width: 15rem;
+  padding: 1rem;
+  background: var(--patio);
+  outline: none;
+}
+
+.area-color {
+  width: 100%;
+  height: 10rem;
+}
+
+.pista-tono {
+  height: 1.5rem;
+  width: 100%;
+}
+
+.pulgar-color {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--patio);
+  outline: 2px solid var(--tinta);
+  border-radius: 50%;
+}
+
+.pista-tono .pulgar-color {
+  top: 50%;
+}
+
+.pulgar-color[data-focus-visible] {
+  outline: 3px solid var(--morado);
+}
+
+.atajos-color {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.atajo-color {
+  cursor: pointer;
+  outline-offset: 2px;
+}
+
+.atajo-color .muestra-color {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.atajo-color[data-selected] {
+  outline: 2px solid var(--tinta);
+}
+
+.atajo-color[data-focus-visible] {
+  outline: 3px solid var(--morado);
+}
+
+.campo-hex input {
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+  padding: 0.5rem 0.75rem;
+}
+
+@media (max-width: 48rem) {
+  .forma-tipo > fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .forma-tipo .ancho-2,
+  .forma-tipo .campo:first-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .acciones-tipo,
+  .casillas-tipo {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 40rem) {
+  .reglas-encabezado {
+    display: none;
+  }
+
+  .lista-excepciones li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .lista-excepciones li .detalle {
+    grid-column: 1;
+  }
+}
+
+/* Un select toma el ancho de su opción más larga; sin esto empuja la rejilla fuera del celular. */
+.forma-tipo .campo,
+.forma-excepcion .campo {
+  min-width: 0;
+}
+
+/* Nueva cita flota: más ancha que una confirmación para que quepan sus dos bloques. */
+.flotante:has(.nueva-cita) {
+  width: min(40rem, 100%);
+}
+
+.combo-vacio {
+  margin: 0;
+  padding: 0.625rem 1rem;
+}
+
+/* Día sin citas: un plano como el de una cita, quieto. En la vista día ocupa la jornada. */
+.cita-libre {
+  margin: 0;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: none;
+  color: var(--tinta-3);
+  cursor: default;
+}
+
+.cita-libre:hover {
+  background: var(--cal);
+}
+
+.cita-libre[data-dia] {
+  min-height: 24rem;
+  align-content: center;
+  font-size: 1.125rem;
+}
+
+/* Página pública de reserva (fase 10a): los horarios de cada día, en renglones que se acomodan. */
+.reserva-huecos,
+.reserva > section:not(.mes) {
+  display: grid;
+  gap: 1rem;
+}
+.reserva-huecos h2 {
+  font-size: 1rem;
+}
+.reserva-horas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+}
+.reserva-huecos h2:focus,
+.reserva-dias h2:focus {
+  outline: none;
+}
+.reserva-dias h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+.mes-nombre {
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.mes-flecha:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Calendario de la reserva (fase 10d): sin horarios en gris y sin clic; con horarios, el acento.
+   --morado es el color que ?color= del widget sobreescribe. */
+.reserva-dias .mes-tabla td {
+  padding: 2px;
+}
+.reserva-dias .mes-dia {
+  align-content: center;
+}
+.reserva-dias .mes-dia:disabled {
+  color: var(--tinta-2);
+  opacity: 0.5;
+  cursor: default;
+  background: none;
+}
+.reserva-dias .mes-dia:enabled {
+  background: var(--morado);
+  color: var(--patio);
+  font-weight: 700;
+}
+.reserva-dias .mes-dia:enabled:hover {
+  filter: brightness(0.9);
+}
+
+/* Folio y código (fase 10b): se copian o se dictan por teléfono, así que van grandes y separados. */
+.reserva-folio {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.reserva-folio dt {
+  color: var(--tinta-2);
+}
+.reserva-folio dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+/* El código para incrustar la reserva en otro sitio (fase 10c). */
+.reservas-codigo {
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+  background: var(--lavanda);
+  border: 1px solid var(--linea);
+  font-size: 0.875rem;
+  white-space: pre;
+}
+
+/* Vista de día en pantalla ancha: la franja se ensancha (hasta 30rem) para que calendario y
+   salas, apilados, se lean más grandes; la lista toma el resto. La semana usa el ancho en sus 7 columnas. */
+@media (min-width: 80rem) {
+  .con-contexto[data-vista='dia'] {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+  }
+
+  .con-contexto[data-vista='dia'] .salas-dia {
+    --alto-hora: 2.25rem;
+  }
+}

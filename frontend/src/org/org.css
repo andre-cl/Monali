@@ -1,0 +1,132 @@
+/* Organización y bitácora. */
+.forma-org {
+  max-width: 40rem;
+}
+
+.forma-org .ayuda {
+  color: var(--tinta-2);
+  font-size: 0.9375rem;
+}
+
+.consultorios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.consultorio {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  justify-items: start;
+}
+
+/* Canales: guardar y probar son dos formularios. */
+.consultorio > .form ~ .form {
+  margin-top: 1rem;
+}
+
+.consultorio .lista-simple {
+  justify-self: stretch;
+}
+
+.consultorio .lista-simple li {
+  align-items: center;
+}
+
+.consultorio-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.consultorio h3,
+.sub-titulo {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.sub-titulo {
+  margin: 2rem 0 0.75rem;
+}
+
+.fila-agregar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.organizacion .tabla select {
+  font: inherit;
+  padding: 0.5rem 0.625rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--tinta-3);
+  background: var(--patio);
+}
+
+.organizacion .aviso-ical {
+  margin-top: 1rem;
+}
+
+.huellas li {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.huellas code,
+.bitacora code {
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+
+.huellas code {
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  word-spacing: 0.4em;
+}
+
+.bitacora td {
+  vertical-align: top;
+}
+
+.bitacora .datos {
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
+
+.paginas {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 40rem) {
+  .bitacora .datos {
+    max-width: none;
+  }
+}
+
+/* Hashes, identificadores e IP: a un clic, para quien audita a fondo; no en la lectura normal. */
+.bitacora .tecnicos summary {
+  cursor: pointer;
+  color: var(--morado-fuerte);
+  font-size: 0.875rem;
+  padding-block: 0.25rem; /* ~29px de alto (WCAG 2.2 AA pide 24): la tabla no dobla su altura */
+}
+
+.bitacora .tecnicos .detalle {
+  overflow-wrap: anywhere;
+}
+
+.registro-avisos {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.registro-avisos th,
+.registro-avisos td {
+  padding: 0.4rem 0.6rem;
+  text-align: start;
+  border-bottom: 1px solid var(--linea);
+}

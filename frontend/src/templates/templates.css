@@ -1,0 +1,65 @@
+/* Editor de plantillas: el constructor a la izquierda y la vista previa a la derecha. */
+.editor-plantilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--marco);
+  align-items: start;
+}
+
+.editor-plantilla .seccion-titulo {
+  margin-top: 1rem;
+}
+
+.errores-plantilla {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--error);
+}
+
+.fuente .acciones {
+  margin-top: 1.25rem;
+}
+
+/* La vista previa se lee como contexto: la franja lavanda de la ficha. */
+.vista-previa {
+  background: var(--lavanda);
+  padding: 0 1.5rem 1.5rem;
+}
+
+@media (max-width: 64rem) {
+  .editor-plantilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vista-previa > .detalle {
+  margin-bottom: 1.5rem;
+}
+
+/* «Nueva plantilla» va al final de la lista, separada de la tabla. */
+.pie-lista {
+  margin-top: 1.5rem;
+}
+
+/* La etiqueta y el botón llenan la columna: todos miden lo que el más ancho. */
+.tabla td.celda-predeterminada > * {
+  width: 100%;
+  justify-content: center;
+  padding-inline: 0.5rem;
+}
+
+/* Cada tarjeta de campo se separa igual que el formulario (.form): nada queda pegado. */
+.editor-plantilla .pregunta {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Las opciones, con el mismo paso; el gap de la tarjeta ya las separa de lo demás. */
+.editor-plantilla .opciones-pregunta {
+  margin: 0;
+  gap: 1.25rem;
+}
+
+.editor-plantilla .opciones-pregunta legend {
+  margin-bottom: 1.25rem;
+}

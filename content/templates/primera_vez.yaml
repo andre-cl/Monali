@@ -1,0 +1,37 @@
+# Primera sesión (entrevista inicial).
+clave: primera_vez
+nombre: {es: Primera vez, en: Intake}
+descripcion:
+  es: Entrevista inicial.
+  en: Initial interview.
+campos:
+  - id: motivo_consulta
+    tipo: texto_enriquecido
+    etiqueta: {es: Motivo de consulta, en: Reason for consultation}
+    obligatorio: true
+  - id: padecimiento_actual
+    tipo: texto_enriquecido
+    etiqueta: {es: Padecimiento actual, en: Present illness}
+  - id: antecedentes
+    tipo: texto_enriquecido
+    etiqueta: {es: Antecedentes personales y familiares, en: Personal and family history}
+  - id: examen_mental
+    tipo: texto_enriquecido
+    etiqueta: {es: Examen mental, en: Mental status exam}
+  - id: animo
+    tipo: escala
+    etiqueta: {es: Ánimo reportado (0 a 10), en: Reported mood (0 to 10)}
+    min: 0
+    max: 10
+  - id: impresion_diagnostica
+    tipo: texto_enriquecido
+    etiqueta: {es: Impresión diagnóstica, en: Diagnostic impression}
+  - id: plan
+    tipo: texto_enriquecido
+    etiqueta: {es: Plan de tratamiento, en: Treatment plan}
+    obligatorio: true
+  - id: riesgo_suicida
+    tipo: si_no
+    etiqueta: {es: Riesgo suicida, en: Suicide risk}
+    obligatorio: true
+    alerta: {igual: true}

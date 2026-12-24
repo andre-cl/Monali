@@ -1,0 +1,79 @@
+# Sitio de documentación (fase 14g): `make docs` lo construye y `make docs-serve` lo muestra.
+# Sin repo_url: Material consultaría api.github.com desde el navegador de quien lee.
+site_name: Manual de Monali
+site_description: Expediente clínico open source y self-hosted para psicoterapeutas.
+docs_dir: docs/user
+site_dir: backend/var/site
+strict: true
+
+theme:
+  name: material
+  language: es
+  # Sin Google Fonts: el sitio no pide nada a internet (regla 7).
+  font: false
+  palette:
+    primary: deep purple
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+
+plugins:
+  - search:
+      lang: es
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+      # Anclas como las de GitHub (con acentos): los enlaces sirven igual en el repo y en el sitio.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.superfences
+
+# Con strict, cualquiera de estos avisos hace fallar `make docs`.
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    absolute_links: warn
+    unrecognized_links: warn
+    anchors: warn
+
+nav:
+  - Inicio: index.md
+  - Manual de usuario:
+      - Primeros pasos: primeros-pasos.md
+      - Inicio: inicio.md
+      - Pacientes y expedientes: pacientes.md
+      - Notas de sesión: notas.md
+      - Adjuntos: adjuntos.md
+      - Consentimientos: consentimientos.md
+      - Pruebas psicológicas: pruebas.md
+      - Agenda: agenda.md
+      - Reservas en línea: reservas.md
+      - Anticipos y pagos: pagos.md
+      - PDF de notas y expedientes: pdf.md
+      - Finanzas y panel: finanzas.md
+      - Inteligencia artificial: ia.md
+  - Manual de administrador:
+      - Instalar Monali: instalacion.md
+      - Raspberry Pi: raspberry-pi.md
+      - VPS: vps.md
+      - Unraid: unraid.md
+      - TrueNAS: truenas.md
+      - Synology: synology.md
+      - Equipo y roles: equipo.md
+      - Bitácora: bitacora.md
+      - Respaldos: respaldos.md
+      - Canales de aviso: avisos.md
+      - Importar datos: importar.md
+      - Diagnósticos CIE: diagnosticos-cie.md
+      - "Pruebas: revisión de licencias": pruebas-licencias.md

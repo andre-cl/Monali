@@ -1,0 +1,104 @@
+.pagina {
+  max-width: var(--medida);
+  display: grid;
+  gap: 1rem;
+}
+
+.pagina h1 {
+  font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  margin-bottom: 0.5rem;
+}
+
+.pagina p {
+  color: var(--tinta-2);
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+/* Dentro del widget de reservas (fase 10c): sin el muro ni alto de pantalla, que el iframe crece
+ * con su contenido (con min-height: 100dvh nunca se encogería). */
+.suelta.incrustada {
+  min-height: 0;
+  display: block;
+}
+
+.incrustada .suelta-patio {
+  border: 0;
+}
+
+.incrustada .suelta-ocre {
+  display: none;
+}
+
+/* Pantallas sueltas (entrar, acerca, error): el recuadro blanco con borde morado al centro del patio, sin riel. */
+.suelta {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 38rem) 1fr;
+  grid-template-rows: 1fr auto 1fr;
+  background: var(--patio);
+}
+
+.suelta-patio {
+  grid-column: 2;
+  grid-row: 2;
+  background: var(--patio);
+  border: 3px solid var(--morado-fuerte);
+  padding: 2.75rem clamp(1.5rem, 5vw, 3rem) 2.5rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.suelta-marca {
+  color: var(--tinta);
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.suelta-patio h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.suelta-patio p:not(.aviso-error, .llave-kit) {
+  color: var(--tinta-2);
+  font-size: 1.125rem;
+}
+
+.suelta-ocre {
+  grid-column: 2;
+  grid-row: 3;
+  align-self: start;
+  height: 0.75rem;
+  background: var(--ocre);
+}
+
+.boton {
+  justify-self: start;
+  font: inherit;
+  font-weight: 700;
+  background: var(--morado);
+  color: var(--patio);
+  border: 0;
+  padding: 0.75rem 1.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.boton:hover {
+  background: var(--morado-fuerte);
+}
+
+@media (max-width: 40rem) {
+  .suelta {
+    grid-template-columns: 0.75rem minmax(0, 1fr) 0.75rem;
+  }
+}

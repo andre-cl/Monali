@@ -1,0 +1,126 @@
+[project]
+name = "monali"
+version = "0.0.0"
+description = "Expediente clínico open source y self-hosted para psicoterapeutas"
+license = "AGPL-3.0-only"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "dj-database-url>=3.1.2",
+    "django[argon2]>=5.2,<5.3",
+    "django-tasks>=0.12.0",
+    "django-tasks-db>=0.13.0",
+    "gunicorn>=27.0.1",
+    "psycopg[binary]>=3.3.9",
+    "whitenoise>=6.12.0",
+    "django-ninja>=1.8.0",
+    "django-axes>=9.0.0",
+    "django-otp>=1.7.5",
+    "webauthn>=3.0.1",
+    "pynacl>=1.6.2",
+    "pyyaml>=6.0.3",
+    "jsonschema>=4.26.0",
+    "python-dateutil>=2.9.0",
+    "icalendar>=7.3.0",
+    "boto3>=1.44",
+    "paramiko>=5.1",
+    "altcha>=2.5.0",
+]
+
+[tool.uv]
+package = false
+# El grupo ai (Presidio + spaCy) se instala en desarrollo y CI; la imagen solo con MONALI_IA=1.
+default-groups = ["dev", "ai"]
+
+[tool.uv.sources]
+es-core-news-lg = { url = "https://github.com/explosion/spacy-models/releases/download/es_core_news_lg-3.8.0/es_core_news_lg-3.8.0-py3-none-any.whl" }
+
+[dependency-groups]
+ai = [
+    "es-core-news-lg",
+    "presidio-analyzer>=2.2.366",
+]
+carga = [
+    "locust>=2.48.0",
+]
+# Sitio de documentación (make docs). No viaja en la imagen.
+docs = [
+    "mkdocs-material>=9.7",
+]
+dev = [
+    "bandit>=1.9.4",
+    "boto3-stubs[s3]>=1.44",
+    "django-stubs>=5.2,<5.3",
+    "faker>=40.54.0",
+    "hypothesis>=6.170.15",
+    "mypy>=2.4.1",
+    "pdfplumber>=0.11.11",
+    "pip-audit>=2.10.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-django>=4.14.0",
+    "pytest-socket>=0.8.1",
+    "ruff>=0.17.5",
+    "schemathesis>=4.34.2",
+    "types-jsonschema>=4.26.0.20261006",
+    "types-paramiko>=5.1",
+    "types-python-dateutil>=2.9.0.20261116",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["tests"]
+addopts = [
+    "--strict-markers",
+    "--disable-socket",
+    "--allow-unix-socket",
+    "--allow-hosts=127.0.0.1,localhost,::1",
+    "--cov=config",
+    "--cov=apps",
+    "--cov-report=term-missing:skip-covered",
+]
+
+[tool.coverage.run]
+branch = true
+# dev/prod/wsgi se ejecutan en subprocesos (test_prod_settings.py), fuera del alcance
+# de la medición de cobertura de este proceso.
+omit = ["config/settings/dev.py", "config/settings/prod.py", "config/wsgi.py", "apps/*/migrations/*"]
+
+[tool.coverage.report]
+exclude_also = ["if __name__ == .__main__.:"]
+fail_under = 85
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ", "SIM", "N", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311"]
+# Django declara Meta.ordering, constraints y las operaciones de migración como listas de clase.
+"apps/*/models.py" = ["RUF012"]
+"apps/*/migrations/*" = ["RUF012", "E501"]
+
+[tool.mypy]
+strict = true
+plugins = ["mypy_django_plugin.main"]
+# loadtest usa el grupo opcional `carga` (Locust), que CI no instala.
+exclude = ["^\\.venv/", "^loadtest/"]
+
+# django-otp y axes no traen tipos.
+[[tool.mypy.overrides]]
+module = ["django_otp.*", "axes.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["apps.accounts.models"]
+disallow_subclassing_any = false
+disable_error_code = ["django-manager-missing"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.bandit]
+exclude_dirs = [".venv", "tests"]

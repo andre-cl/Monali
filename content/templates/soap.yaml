@@ -1,0 +1,29 @@
+# Nota SOAP: Subjetivo, Objetivo, Análisis y Plan.
+clave: soap
+nombre: {es: SOAP, en: SOAP}
+descripcion:
+  es: Subjetivo, objetivo, análisis y plan.
+  en: Subjective, objective, assessment and plan.
+campos:
+  - id: subjetivo
+    tipo: texto_enriquecido
+    etiqueta: {es: Subjetivo, en: Subjective}
+    ayuda: {es: Lo que el paciente reporta con sus palabras., en: What the client reports in their own words.}
+    obligatorio: true
+  - id: objetivo
+    tipo: texto_enriquecido
+    etiqueta: {es: Objetivo, en: Objective}
+    ayuda: {es: Lo que observas en la sesión., en: What you observe during the session.}
+  - id: analisis
+    tipo: texto_enriquecido
+    etiqueta: {es: Análisis, en: Assessment}
+    obligatorio: true
+  - id: plan
+    tipo: texto_enriquecido
+    etiqueta: {es: Plan, en: Plan}
+    obligatorio: true
+  - id: riesgo_suicida
+    tipo: si_no
+    etiqueta: {es: Riesgo suicida, en: Suicide risk}
+    obligatorio: true
+    alerta: {igual: true}

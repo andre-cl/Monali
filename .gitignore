@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Django
+backend/var/
+*.sqlite3
+*.sqlite3-*
+
+# Node
+node_modules/
+frontend/dist/
+*.log
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Editores y sistema
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+
+# Configuración local de Claude Code (rutas de esta máquina)
+.claude/
+
+# Grafo local de graphify (se regenera con `graphify update .`)
+graphify-out/
+
+# Archivos locales de otras herramientas
+.archify/
+.impeccable/
+
+# Archivos locales de la instalación de Impeccable (no van al repo)
+.github/agents/
+.github/hooks/
+.github/skills/

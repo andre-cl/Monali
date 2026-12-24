@@ -1,0 +1,7 @@
+# Reglas de ZAP baseline (make zap). Sin línea, un aviso hace fallar la CI.
+# Formato: id<TAB>IGNORE|WARN|FAIL<TAB>razón. Cada IGNORE lleva su razón.
+10055	IGNORE	CSP style-src unsafe-inline: React Aria y CodeMirror aplican estilos en línea; scripts siguen sin unsafe-inline (backend/config/csp.py).
+90004	IGNORE	COEP: Monali no usa SharedArrayBuffer; require-corp no protege nada aquí y podría romper el iframe de reservas.
+10027	IGNORE	Informativa: palabras como "box_open" y "admin" son de libsodium y de las traducciones del bundle, no comentarios con secretos.
+10049	IGNORE	Informativa: lo cacheable es público (íconos, manifest, assets con hash); index.html va con never_cache (config/spa.py).
+10109	IGNORE	Informativa: avisa que es una SPA (React) y que el spider tradicional ve poco.

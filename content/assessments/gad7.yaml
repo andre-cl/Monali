@@ -1,0 +1,39 @@
+# GAD-7: Trastorno de ansiedad generalizada. Versión «Spanish for the USA».
+# Texto tal cual del formulario oficial; ver docs/user/pruebas-licencias.md.
+clave: gad7
+nombre: {es: GAD-7 (ansiedad), en: GAD-7 (anxiety)}
+descripcion:
+  es: Escala del trastorno de ansiedad generalizada-7. Tamizaje de la gravedad de síntomas de ansiedad.
+  en: Generalized Anxiety Disorder-7. Screening for anxiety symptom severity.
+instrucciones:
+  es: Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?
+licencia:
+  tipo: uso_libre_sin_permiso
+  fuente: >-
+    Elaborado por los doctores Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke y colegas, mediante
+    una subvención educativa otorgada por Pfizer Inc. No se requiere permiso para reproducir, traducir,
+    presentar o distribuir.
+  version_es: GAD-7 Spanish for the USA (formulario oficial de PHQ Screeners)
+  url: https://www.phqscreeners.com/
+opciones:
+  - {valor: 0, etiqueta: Ningún día}
+  - {valor: 1, etiqueta: Varios días}
+  - {valor: 2, etiqueta: Más de la mitad de los días}
+  - {valor: 3, etiqueta: Casi todos los días}
+reactivos:
+  - {id: r1, texto: 'Se ha sentido nervioso(a), ansioso(a) o con los nervios de punta'}
+  - {id: r2, texto: 'No ha sido capaz de parar o controlar su preocupación'}
+  - {id: r3, texto: 'Se ha preocupado demasiado por motivos diferentes'}
+  - {id: r4, texto: 'Ha tenido dificultad para relajarse'}
+  - {id: r5, texto: 'Se ha sentido tan inquieto(a) que no ha podido quedarse quieto(a)'}
+  - {id: r6, texto: 'Se ha molestado o irritado fácilmente'}
+  - {id: r7, texto: 'Ha tenido miedo de que algo terrible fuera a pasar'}
+escalas:
+  - id: total
+    nombre: {es: Total, en: Total}
+    # Spitzer, Kroenke, Williams y Löwe (2006), Arch Intern Med 166(10):1092-1097.
+    cortes:
+      - {desde: 0, hasta: 4, etiqueta: {es: Mínima, en: Minimal}}
+      - {desde: 5, hasta: 9, etiqueta: {es: Leve, en: Mild}}
+      - {desde: 10, hasta: 14, etiqueta: {es: Moderada, en: Moderate}}
+      - {desde: 15, hasta: 21, etiqueta: {es: Grave, en: Severe}}

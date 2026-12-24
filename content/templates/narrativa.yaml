@@ -1,0 +1,13 @@
+# Nota libre, sin estructura.
+clave: narrativa
+nombre: {es: Narrativa libre, en: Free narrative}
+campos:
+  - id: nota
+    tipo: texto_enriquecido
+    etiqueta: {es: Nota, en: Note}
+    obligatorio: true
+  - id: riesgo_suicida
+    tipo: si_no
+    etiqueta: {es: Riesgo suicida, en: Suicide risk}
+    obligatorio: true
+    alerta: {igual: true}

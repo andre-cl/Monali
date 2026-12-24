@@ -1,0 +1,47 @@
+# Dependabot abre PRs semanales cuando hay versiones nuevas (incluye parches de seguridad).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: uv
+    directory: /backend
+    schedule: { interval: weekly }
+    ignore:
+      # Django 5.2 LTS hasta abril de 2028; los stubs deben coincidir.
+      - dependency-name: django
+        versions: [">=5.3"]
+      - dependency-name: django-stubs
+        versions: [">=5.3"]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    groups:
+      # Los paquetes de tiptap exigen la misma versión entre sí (peer deps exactas).
+      tiptap:
+        patterns: ["@tiptap/*"]
+    ignore:
+      # Los tipos de Node deben seguir la versión de Node que usamos (24).
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      # typescript-eslint aún no soporta TypeScript 7.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    ignore:
+      # Django 5.2 soporta hasta Python 3.13.
+      - dependency-name: python
+        versions: [">=3.14"]
+      # Solo versiones LTS de Node (las pares). 26 entra cuando lo decidamos.
+      - dependency-name: node
+        versions: [">=25"]
+  # Las imágenes de los compose van fijadas por digest (fase 14e); Dependabot mueve etiqueta y digest juntos.
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy]
+    schedule: { interval: weekly }
+    ignore:
+      # Cambiar de versión mayor de PostgreSQL exige migrar el volumen a mano (pg_upgrade).
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

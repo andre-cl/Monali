@@ -1,0 +1,28 @@
+# Nota BIRP: Conducta, Intervención, Respuesta y Plan.
+clave: birp
+nombre: {es: BIRP, en: BIRP}
+descripcion:
+  es: Conducta, intervención, respuesta y plan.
+  en: Behavior, intervention, response and plan.
+campos:
+  - id: conducta
+    tipo: texto_enriquecido
+    etiqueta: {es: Conducta, en: Behavior}
+    obligatorio: true
+  - id: intervencion
+    tipo: texto_enriquecido
+    etiqueta: {es: Intervención, en: Intervention}
+    obligatorio: true
+  - id: respuesta
+    tipo: texto_enriquecido
+    etiqueta: {es: Respuesta, en: Response}
+    obligatorio: true
+  - id: plan
+    tipo: texto_enriquecido
+    etiqueta: {es: Plan, en: Plan}
+    obligatorio: true
+  - id: riesgo_suicida
+    tipo: si_no
+    etiqueta: {es: Riesgo suicida, en: Suicide risk}
+    obligatorio: true
+    alerta: {igual: true}

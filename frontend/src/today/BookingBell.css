@@ -1,0 +1,58 @@
+/* Campana de reservaciones en línea: el número va sobre la esquina del botón. */
+.campana {
+  position: relative;
+  /* Junto a «+ Nuevo», no a 2rem como el resto del encabezado. */
+  margin-right: -1.25rem;
+}
+
+.campana-cuenta {
+  position: absolute;
+  top: -0.5rem;
+  right: -0.5rem;
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--morado);
+  color: var(--patio);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.campana-menu {
+  min-width: 16rem;
+}
+
+.campana-menu [role='menuitem'] {
+  display: flex;
+  flex-direction: column;
+}
+
+.campana-vacio {
+  margin: 0;
+  padding: 0.625rem 1rem;
+}
+
+.campana-menu header {
+  padding: 0.625rem 1rem 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+/* En las acciones de Agenda la separación es 1.5rem, no 2rem: la campana queda igual de cerca. */
+.acciones .campana {
+  margin-right: -0.75rem;
+}
+
+.campana-ver-mas {
+  font-weight: 700;
+  color: var(--morado);
+}
+
+.campana-todos h3 {
+  margin: 1rem 0 0.25rem;
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}

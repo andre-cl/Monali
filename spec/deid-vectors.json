@@ -1,0 +1,61 @@
+{
+  "correo": "[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+",
+  "patrones": {
+    "mx": {
+      "CURP": "\\b[A-Z][AEIOUX][A-Z]{2}\\d{6}[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[0-9A-Z]\\d\\b",
+      "RFC": "\\b[A-Z&]{3,4}\\d{6}[A-Z\\d]{3}\\b",
+      "TELEFONO": "(?<!\\w)(?:(?:\\+\\d{1,3}\\s?(?:\\(\\d\\))?|52|0(?:44|45|1)?|1)[\\s.-]?)?(?:\\(?\\d{2}\\)?[\\s.-]?\\d{4}|\\(?\\d{3}\\)?[\\s.-]?\\d{3})[\\s.-]?\\d{4}(?:\\s?(?:x|ext\\.?)\\s?\\d{1,5})?(?!\\w)"
+    }
+  },
+  "casos": [
+    {
+      "texto": "Hablé con María Fernanda López; su CURP es LOMF900215MJCPRR05.",
+      "nombres": [
+        "María Fernanda López"
+      ],
+      "esperado": "Hablé con [PERSONA_1]; su CURP es [CURP_1]."
+    },
+    {
+      "texto": "Hoy maria llegó tarde y LOPEZ no vino; la curp lomf900215mjcprr05 coincide.",
+      "nombres": [
+        "María Fernanda López"
+      ],
+      "esperado": "Hoy [PERSONA_1] llegó tarde y [PERSONA_2] no vino; la curp [CURP_1] coincide."
+    },
+    {
+      "texto": "Tel. 33 1234 5678 o (55) 1234-5678, también +52 81 8123 4567 y 985.028.6810x55482.",
+      "nombres": [],
+      "esperado": "Tel. [TELEFONO_1] o [TELEFONO_2], también [TELEFONO_3] y [TELEFONO_4]."
+    },
+    {
+      "texto": "Antes: 044 33 1234 5678, 01 55 1234 5678, 1-686-123-4567x123 y +52(1)8112345678.",
+      "nombres": [],
+      "esperado": "Antes: [TELEFONO_1], [TELEFONO_2], [TELEFONO_3] y [TELEFONO_4]."
+    },
+    {
+      "texto": "RFC EOJJ570812QHK, correo eva.ojeda@example.com; nació el 12/08/1957.",
+      "nombres": [],
+      "esperado": "RFC [RFC_1], correo [CORREO_1]; nació el 12/08/1957."
+    },
+    {
+      "texto": "José habló de José Ángel y de Mariana; Ana no.",
+      "nombres": [
+        "José Ángel",
+        "Ana"
+      ],
+      "esperado": "[PERSONA_1] habló de [PERSONA_2] y de Mariana; [PERSONA_3] no."
+    },
+    {
+      "texto": "Llamó al 3312345678 y luego al 3312345678 otra vez.",
+      "nombres": [],
+      "esperado": "Llamó al [TELEFONO_1] y luego al [TELEFONO_1] otra vez."
+    },
+    {
+      "texto": "La señora del Valle vino con Juan de la Cruz.",
+      "nombres": [
+        "Juan de la Cruz del Valle"
+      ],
+      "esperado": "La señora del [PERSONA_1] vino con [PERSONA_2] de la [PERSONA_3]."
+    }
+  ]
+}

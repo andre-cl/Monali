@@ -1,0 +1,255 @@
+.nota {
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.nota .detalle {
+  color: var(--tinta-2);
+  font-size: 0.9375rem;
+}
+
+.tooltip {
+  background: var(--tinta);
+  color: var(--patio);
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+}
+
+.plantilla-chica {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--tinta-2);
+}
+
+.encabezado .detalle + .plantilla-chica {
+  margin-top: 0.75rem;
+}
+
+.plantilla-chica select {
+  font: inherit;
+  font-size: 1rem;
+  min-height: 2.75rem; /* objetivo táctil: se cambia en tablet, con prisa */
+  padding: 0.5rem 0.75rem;
+  background: var(--cal);
+  color: var(--tinta);
+  border: 0;
+  border-bottom: 2px solid var(--tinta-3);
+}
+
+.estado-guardado {
+  color: var(--tinta-2);
+  font-size: 0.9375rem;
+}
+
+/* Cada campo de la nota es un apartado: su nombre pesa como un título, no como una etiqueta. */
+.campos-nota {
+  gap: 2.5rem;
+  margin-top: 1.5rem;
+}
+
+.campos-nota .campo > label,
+.campos-nota .etiqueta-campo {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--tinta);
+}
+
+/* Los controles simples también son planos cal; la línea de abajo los identifica (WCAG 1.4.11). */
+.campos-nota .campo input,
+.campos-nota .campo select,
+.anexos .campo textarea {
+  background: var(--cal);
+  border: 0;
+  border-bottom: 2px solid var(--tinta-3);
+}
+
+.campo .ayuda {
+  color: var(--tinta-2);
+  font-size: 0.9375rem;
+}
+
+/* Donde se escribe: un plano cal entero, sin caja. Al escribir se vuelve lavanda, el color del
+   borrador abierto en la lista de notas. La línea inferior identifica el campo (WCAG 1.4.11). */
+.editor-rico {
+  background: var(--cal);
+  border-bottom: 2px solid var(--tinta-3);
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.editor-rico:focus-within {
+  background: var(--lavanda);
+  border-bottom-color: var(--morado);
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem 0.5rem 0;
+}
+
+.herramienta[data-hovered] {
+  background: var(--lavanda-fuerte);
+}
+
+.herramienta {
+  font: inherit;
+  font-size: 0.9375rem;
+  background: transparent;
+  color: var(--tinta);
+  border: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  cursor: pointer;
+}
+
+.herramienta[data-selected] {
+  background: var(--muro);
+  color: var(--muro-texto);
+}
+
+.herramienta[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+/* El texto clínico a una sola medida de lectura. */
+.texto-rico {
+  min-height: 8rem;
+  max-width: var(--medida);
+  padding: 0.5rem 1.25rem 1.25rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  outline: none;
+}
+
+.texto-rico p {
+  margin: 0 0 0.75rem;
+}
+
+/* Firmar: el plano final, lavanda como el borrador que cierra. Aislado de todo lo demás
+   (contrato: acciones que no se deshacen aparte). */
+.zona-firma {
+  margin-top: 3rem;
+  padding: 1.5rem 1.75rem 1.75rem;
+  background: var(--lavanda);
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.zona-firma > p {
+  margin: 0;
+  max-width: var(--medida);
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--tinta);
+}
+
+/* Lo secundario se recorta en patio sobre el plano lavanda para no desaparecer. */
+.zona-firma .boton-secundario {
+  background: var(--patio);
+}
+
+.zona-firma .boton-secundario:hover {
+  background: var(--lavanda-fuerte);
+}
+
+/* Descartar vive aparte, debajo del plano de firma: no es una de sus salidas. */
+.descartar {
+  margin: 2.5rem 0 0;
+}
+
+/* Lo que falta para firmar: la lista entera, cada nombre lleva al campo. */
+.faltan {
+  margin-top: 2rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.faltan p,
+.faltan ul {
+  margin: 0;
+}
+
+.faltan ul {
+  padding-left: 1.25rem;
+}
+
+.faltan a {
+  color: var(--error);
+  text-underline-offset: 0.2em;
+}
+
+.faltan:focus-visible,
+.firmada-ahora:focus-visible {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+.firmada-ahora {
+  margin: 1rem 0 0.75rem;
+  max-width: var(--medida);
+  font-size: 1.125rem;
+}
+
+/* Campo que falta: la línea de abajo pasa a rojo; el texto debajo dice por qué (no solo color). */
+.editor-rico[data-invalido],
+.campos-nota .campo select[aria-invalid='true'] {
+  border-bottom-color: var(--error);
+}
+
+/* Nota firmada: un solo plano cal, como piedra asentada (igual que en la lista de notas). */
+.nota[data-firmada='true'] .campos-nota {
+  gap: 2rem;
+  padding: 1.75rem;
+  background: var(--cal);
+}
+
+.campo-leido {
+  display: grid;
+  gap: 0.5rem;
+  max-width: var(--medida);
+}
+
+.campo-leido h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--tinta);
+}
+
+.campo-leido p {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+/* Ventana de confirmación: pregunta, consecuencia y, aparte, las dos salidas a la derecha. */
+.confirmar p {
+  margin: 0;
+  color: var(--tinta-2);
+}
+
+.confirmar .acciones {
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.confirmar .boton-peligro {
+  margin-left: 0;
+}
+
+.nota > .etiqueta-estado + .etiqueta-estado {
+  margin-left: 0.5rem;
+}

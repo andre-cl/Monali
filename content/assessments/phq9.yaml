@@ -1,0 +1,54 @@
+# PHQ-9: Cuestionario sobre la salud del paciente (depresión). Versión «Spanish for the USA».
+# Texto tal cual del formulario oficial; ver docs/user/pruebas-licencias.md.
+clave: phq9
+nombre: {es: PHQ-9 (depresión), en: PHQ-9 (depression)}
+descripcion:
+  es: Cuestionario sobre la salud del paciente-9. Tamizaje de la gravedad de síntomas depresivos.
+  en: Patient Health Questionnaire-9. Screening for depressive symptom severity.
+instrucciones:
+  es: Durante las últimas 2 semanas, ¿qué tan seguido ha tenido molestias debido a los siguientes problemas?
+licencia:
+  tipo: uso_libre_sin_permiso
+  fuente: >-
+    Elaborado por los doctores Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke y colegas, mediante
+    una subvención educativa otorgada por Pfizer Inc. No se requiere permiso para reproducir, traducir,
+    presentar o distribuir.
+  version_es: PHQ-9 Spanish for the USA (formulario oficial de PHQ Screeners)
+  url: https://www.phqscreeners.com/
+opciones:
+  - {valor: 0, etiqueta: Ningún día}
+  - {valor: 1, etiqueta: Varios días}
+  - {valor: 2, etiqueta: Más de la mitad de los días}
+  - {valor: 3, etiqueta: Casi todos los días}
+reactivos:
+  - {id: r1, texto: 'Poco interés o placer en hacer cosas'}
+  - {id: r2, texto: 'Se ha sentido decaído(a), deprimido(a) o sin esperanzas'}
+  - {id: r3, texto: 'Ha tenido dificultad para quedarse o permanecer dormido(a), o ha dormido demasiado'}
+  - {id: r4, texto: 'Se ha sentido cansado(a) o con poca energía'}
+  - {id: r5, texto: 'Sin apetito o ha comido en exceso'}
+  - id: r6
+    texto: >-
+      Se ha sentido mal con usted mismo(a) – o que es un fracaso o que ha quedado mal con usted mismo(a)
+      o con su familia
+  - id: r7
+    texto: >-
+      Ha tenido dificultad para concentrarse en ciertas actividades, tales como leer el periódico o ver
+      la televisión
+  - id: r8
+    texto: >-
+      ¿Se ha movido o hablado tan lento que otras personas podrían haberlo notado? o lo contrario – muy
+      inquieto(a) o agitado(a) que ha estado moviéndose mucho más de lo normal
+  - {id: r9, texto: 'Pensamientos de que estaría mejor muerto(a) o de lastimarse de alguna manera'}
+escalas:
+  - id: total
+    nombre: {es: Total, en: Total}
+    # Kroenke, Spitzer y Williams (2001), J Gen Intern Med 16(9):606-613.
+    cortes:
+      - {desde: 0, hasta: 4, etiqueta: {es: Mínima, en: Minimal}}
+      - {desde: 5, hasta: 9, etiqueta: {es: Leve, en: Mild}}
+      - {desde: 10, hasta: 14, etiqueta: {es: Moderada, en: Moderate}}
+      - {desde: 15, hasta: 19, etiqueta: {es: Moderadamente grave, en: Moderately severe}}
+      - {desde: 20, hasta: 27, etiqueta: {es: Grave, en: Severe}}
+alertas:
+  # Cualquier respuesta distinta de «Ningún día» en el reactivo 9 pide evaluar el riesgo suicida.
+  - {reactivo: r9, al_menos: 1}

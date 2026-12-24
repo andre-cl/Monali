@@ -1,0 +1,206 @@
+{
+  "_comment": "Generado por backend/apps/crypto/vectors.py. No editar a mano.",
+  "version": 1,
+  "kdf": [
+    {
+      "password": "contraseña",
+      "salt": "00000000000000000000000000000000",
+      "ops": 1,
+      "mem": 8192,
+      "master": "47d517906262c6c9762f372810c2cd709e02238c9cb7b3a8ca436ee5f98add52",
+      "access_key": "fcd3197221126b8ca23e2b52da0bd762e56bcdd41db0f15b0bcc73f28b4b29a7",
+      "wrap_key": "181f28cdcdc845fd93d9ee288b7ade84400e4bf0c921fa328d40eefb952c2784"
+    },
+    {
+      "password": "contraseña",
+      "salt": "00000000000000000000000000000000",
+      "ops": 1,
+      "mem": 8192,
+      "master": "47d517906262c6c9762f372810c2cd709e02238c9cb7b3a8ca436ee5f98add52",
+      "access_key": "fcd3197221126b8ca23e2b52da0bd762e56bcdd41db0f15b0bcc73f28b4b29a7",
+      "wrap_key": "181f28cdcdc845fd93d9ee288b7ade84400e4bf0c921fa328d40eefb952c2784"
+    },
+    {
+      "password": "una-clave-larga-123",
+      "salt": "000102030405060708090a0b0c0d0e0f",
+      "ops": 2,
+      "mem": 67108864,
+      "master": "825d7fa36d444dfe5c2e6434c71abf4597d9853eb509ee4ed66fff9b8dd412be",
+      "access_key": "4f698161ec3bd442cff8bd7ee83e5cbdb541d165e9c032cc79a99170ce5d786f",
+      "wrap_key": "1c6c5d795284579795ad6ed4eab39a058d6c3c733238ee5d4c5ba2cb91ea35ad"
+    }
+  ],
+  "aead": [
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "key_id": "k1",
+      "nonce": "6465666768696a6b6c6d6e6f707172737475767778797a7b",
+      "context": "",
+      "plaintext": "",
+      "envelope": "AQECazFkZWZnaGlqa2xtbm9wcXJzdHV2d3h5entu50sejTBI_3okv7SN9ekG"
+    },
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "key_id": "org:7f3a",
+      "nonce": "6465666768696a6b6c6d6e6f707172737475767778797a7b",
+      "context": "record:42:nota",
+      "plaintext": "4e6f746120636cc3ad6e6963612064652070727565626120e29c93",
+      "envelope": "AQEIb3JnOjdmM2FkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ensyHI3R303lQSpe9FzHT9mse8sgBIFOq5BuyffY0ueHuAR7TRpE6PmzeHAu"
+    },
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "key_id": "wrap",
+      "nonce": "6465666768696a6b6c6d6e6f707172737475767778797a7b",
+      "context": "user-private-key",
+      "plaintext": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "envelope": "AQEEd3JhcGRlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3xy-7P7K4-FjzmXNKpis8ZLqkBi8Dncp5RMfrw3Q2YP6-Bz_C1uYeonSFsn5gbTcQ"
+    }
+  ],
+  "signing": [
+    {
+      "private_key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "sign_public": "35e1712101124f4450b585a39b31e437d54e91fee08a28f71858c8e9de240cf5",
+      "fingerprint": "3f9a ee7c e56a f503 2a3c f925 af26 4412",
+      "possession_signature": "afe74495fd4c75f51b08a9d8e70eb6dc26c26d947250a7fbe1e6fdb25444729a5d41f9ced1a026949ebe5e83a236ac7b0313f117423f0388ed2044e2ff475d0e",
+      "public_key_signature": "8e8df509a1830c245d9bf6214d1af9f5b8494c62b9521e5393da4cfdbe43a31f8530681e2c8c0ab0d1e2a917d9c5e8aac5fa80635cce6b6c07e583b07406de0f",
+      "grant": {
+        "key_id": "org:7f3a",
+        "recipient": 42,
+        "envelope": "AQIHb3JnOjdmM2Fzb2JyZS1kZS1wcnVlYmE",
+        "message": "6d6f6e616c693a656e74726567613a76317c6f72673a376633617c34327c39343861396132613730333463373762396334643132623230626436303131393962613763643531306263383136346237396433346266386330363966306531",
+        "signature": "5d1fa9c31ea5f9aba9f61e92367006c05bdb29bdef9e7cc20153446072d660d53e5bda90b58a4f3fc0bcc5206944e56e4b3b55d8a8873b9eaa49734162e19203"
+      },
+      "note": {
+        "record_uid": "00000000-0000-0000-0000-000000000001",
+        "note_uid": "00000000-0000-0000-0000-000000000002",
+        "rev": 3,
+        "envelope": "AQIHb3JnOjdmM2Fzb2JyZS1kZS1wcnVlYmE",
+        "message": "6d6f6e616c693a6e6f74613a76317c30303030303030302d303030302d303030302d303030302d3030303030303030303030317c30303030303030302d303030302d303030302d303030302d3030303030303030303030327c337c39343861396132613730333463373762396334643132623230626436303131393962613763643531306263383136346237396433346266386330363966306531",
+        "signature": "d359eeae3627349cec13cc1977ec4a39ebddff54af4c6a690269750db5a3f1a83934918752a972ebe47740ae2bfa154d395bc63ac62041628672a679dae2cb0f"
+      },
+      "attachment": {
+        "record_uid": "00000000-0000-0000-0000-000000000001",
+        "note_uid": "00000000-0000-0000-0000-000000000002",
+        "attachment_uid": "00000000-0000-0000-0000-000000000003",
+        "meta": "bWV0YQ",
+        "content": "AQIHb3JnOjdmM2Fzb2JyZS1kZS1wcnVlYmE",
+        "message": "6d6f6e616c693a61646a756e746f3a76317c30303030303030302d303030302d303030302d303030302d3030303030303030303030317c30303030303030302d303030302d303030302d303030302d3030303030303030303030327c2d7c30303030303030302d303030302d303030302d303030302d3030303030303030303030337c656133626437336532623530366530303532373233326233656437343363303636646138336138653330363666363261373165373565623962346161316462367c39343861396132613730333463373762396334643132623230626436303131393962613763643531306263383136346237396433346266386330363966306531",
+        "signature": "3a386965ca8758cbd9012e60171a9ad281ebbd5584281e0438e668c76d010a980929f47acaadb074380869905a2952422a3962adf64235b632704b1c4a869307"
+      },
+      "note_v2": {
+        "attachments": [
+          [
+            "00000000-0000-0000-0000-000000000003",
+            "3a386965ca8758cbd9012e60171a9ad281ebbd5584281e0438e668c76d010a980929f47acaadb074380869905a2952422a3962adf64235b632704b1c4a869307"
+          ],
+          [
+            "00000000-0000-0000-0000-000000000004",
+            null
+          ]
+        ],
+        "message": "6d6f6e616c693a6e6f74613a76327c30303030303030302d303030302d303030302d303030302d3030303030303030303030317c30303030303030302d303030302d303030302d303030302d3030303030303030303030327c337c393438613961326137303334633737623963346431326232306264363031313939626137636435313062633831363462373964333462663863303639663065317c30303030303030302d303030302d303030302d303030302d3030303030303030303030333a383661313636393534363465363830656436646238663138366331613463366130643039366361616166376234336263643838646136356263373539303436302c30303030303030302d303030302d303030302d303030302d3030303030303030303030343a2d",
+        "signature": "4c7656309e0b192cc2bb6b57c976f5707e203b4d488752ca90b5885463aa48b5522ebaf5282dc8656ae0999f4b76cf4fc3c482641a7002d9007c248af9231007"
+      }
+    }
+  ],
+  "recovery": [
+    {
+      "key": "32333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f5051",
+      "text": "GIZT-INJW-G44D-SOR3-HQ6T-4P2A-IFBE-GRCF-IZDU-QSKK-JNGE-2TSP-KBIQ",
+      "qr": "monali-recovery:v1:GIZT-INJW-G44D-SOR3-HQ6T-4P2A-IFBE-GRCF-IZDU-QSKK-JNGE-2TSP-KBIQ",
+      "verifier": "91eafc780951d0f87d2c5574e80c3c71dd6d9930a7a555308088c3bf4d811323",
+      "accepted_inputs": [
+        "gizt injw g44d sor3 hq6t 4p2a ifbe grcf izdu qskk jnge 2tsp kbiq",
+        "G1ZT-1NJW-G44D-S0R3-HQ6T-4P2A-1FBE-GRCF-1ZDU-QSKK-JNGE-2TSP-KB1Q"
+      ]
+    }
+  ],
+  "sealed": [
+    {
+      "public_key": "4d5bab89b0733d9d8dcecf04f321c90b761b7765a6bdb2bddbfad3e7abdf1f66",
+      "secret_key": "c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7",
+      "key_id": "org:7f3a",
+      "plaintext": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "envelope": "AQIIb3JnOjdmM2Exn99TmUF6a1WHTKgRXMm2hqNdPNgMJaYK614JIEthEVYLjOmBFeHz76bsAq2ydkGVesuePU4fkWggCtU0L1B6NED9h_h_1-2I8f2faqRjMRnvllFlwCR_vbbM"
+    }
+  ],
+  "errors": [
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "ctx",
+      "envelope": "AQECazFkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ensUHJXRwQPSL529XSnwz4h0KZqrRw",
+      "code": "autenticacion"
+    },
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "ctx",
+      "envelope": "CQECazFkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ensUHJXRwQPSL529XSnwz4h0KZqrRg",
+      "code": "version_desconocida"
+    },
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "ctx",
+      "envelope": "AQkCazFkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ensUHJXRwQPSL529XSnwz4h0KZqrRg",
+      "code": "algoritmo_desconocido"
+    },
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "ctx",
+      "envelope": "AQECazFkZWZnaA",
+      "code": "formato"
+    },
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "ctx",
+      "envelope": "",
+      "code": "formato"
+    },
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "ctx",
+      "envelope": "AQIIb3JnOjdmM2Exn99TmUF6a1WHTKgRXMm2hqNdPNgMJaYK614JIEthEVYLjOmBFeHz76bsAq2ydkGVesuePU4fkWggCtU0L1B6NED9h_h_1-2I8f2faqRjMRnvllFlwCR_vbbM",
+      "code": "algoritmo_incorrecto"
+    },
+    {
+      "op": "decrypt",
+      "key": "0000000000000000000000000000000000000000000000000000000000000000",
+      "context": "ctx",
+      "envelope": "AQECazFkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ensUHJXRwQPSL529XSnwz4h0KZqrRg",
+      "code": "autenticacion"
+    },
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "otro",
+      "envelope": "AQECazFkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ensUHJXRwQPSL529XSnwz4h0KZqrRg",
+      "code": "autenticacion"
+    },
+    {
+      "op": "open_sealed",
+      "public_key": "8f40c5adb68f25624ae5b214ea767a6ec94d829d3d7b5e1ad1ba6f3e2138285f",
+      "secret_key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "envelope": "AQIIb3JnOjdmM2Exn99TmUF6a1WHTKgRXMm2hqNdPNgMJaYK614JIEthEVYLjOmBFeHz76bsAq2ydkGVesuePU4fkWggCtU0L1B6NED9h_h_1-2I8f2faqRjMRnvllFlwCR_vbbM",
+      "code": "autenticacion"
+    },
+    {
+      "op": "open_sealed",
+      "public_key": "4d5bab89b0733d9d8dcecf04f321c90b761b7765a6bdb2bddbfad3e7abdf1f66",
+      "secret_key": "c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7",
+      "envelope": "AQIIb3JnOm90cmExn99TmUF6a1WHTKgRXMm2hqNdPNgMJaYK614JIEthEVYLjOmBFeHz76bsAq2ydkGVesuePU4fkWggCtU0L1B6NED9h_h_1-2I8f2faqRjMRnvllFlwCR_vbbM",
+      "code": "autenticacion"
+    },
+    {
+      "op": "decrypt",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "ctx",
+      "envelope": "AQEBBzFkZWZnaGlqa2xtbm9wcXJzdHV2d3h5ensUHJXRwQPSL529XSnwz4h0KZqrRg",
+      "code": "formato"
+    }
+  ]
+}

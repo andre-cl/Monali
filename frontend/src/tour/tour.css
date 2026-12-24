@@ -1,0 +1,26 @@
+/* Globo del recorrido: plano lavanda, encima del contenido pero sin bloquearlo. Sin filo lateral ni sombra. */
+.globo {
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  background: var(--lavanda);
+  color: var(--tinta);
+}
+
+.globo [role='dialog'] {
+  outline: none;
+}
+
+.globo h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.globo p {
+  margin: 0 0 0.75rem;
+}
+
+.globo .acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

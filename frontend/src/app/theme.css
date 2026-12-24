@@ -1,0 +1,153 @@
+/*
+ * Mundo visual de Monali: los muros de Barragán. Planos de color entero separan las zonas
+ * (muro morado = navegación, patio blanco = trabajo, plano ocre = marco, franja lavanda =
+ * contexto); nada de tarjetas con sombra. Acentos morados (decisión del usuario).
+ * Base clara: se usa de día, en el consultorio, con luz natural.
+ */
+
+:root {
+  /* Neutros: una sola rampa, de la cal a la tinta. */
+  --cal: #f3f4f6;
+  --patio: #ffffff;
+  --linea: #dedbe3;
+  --tinta-3: #6b6475;
+  --tinta-2: #514a5b;
+  --tinta: #24202a;
+
+  /* Muro (navegación) y acentos: morado. */
+  --muro: #6f4fb5;
+  --muro-activo: #553690;
+  --muro-texto: #f3eefb;
+  --muro-texto-2: #e4dcf3; /* 4.5:1 sobre --muro */
+  --morado: #6a3fb0;
+  --morado-fuerte: #55308f;
+  --lavanda: #ece6f6;
+  --logo-ala: #8a63cf;
+  --lavanda-fuerte: #d9cfee;
+
+  /* Plano ocre: marco del patio. Nunca lleva texto encima. */
+  --ocre: #c8962e;
+  --marco-lila: #c9b8ec; /* franja derecha del shell; decorativa, sin texto */
+
+  /* Estados (solo donde significan algo). */
+  --error: #a32a20;
+  --error-fondo: #fbeceb;
+  --exito: #2d6a3e;
+
+  --fuente: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  /* Títulos de página: serif con carácter; el cuerpo sigue en Atkinson por legibilidad. */
+  --fuente-titulo: 'Fraunces Variable', Georgia, serif;
+  --medida: 65ch;
+  /* Ancho máximo de las pantallas de trabajo (Mi día, Agenda, Pacientes): centradas en el patio. */
+  --ancho-pantalla: 72rem;
+  --riel: 15rem;
+  --marco: clamp(1.5rem, 2.5vw, 3rem);
+  --paso: 0.25rem;
+
+  color-scheme: light;
+  font-family: var(--fuente);
+  /* Crece arriba de 1920 px (1.5× en 4k) sin anular el zoom ni la letra elegida en el navegador. */
+  font-size: max(100%, 50% + 100vw / 240);
+  line-height: 1.55;
+  color: var(--tinta);
+  background: var(--patio);
+  scrollbar-color: var(--lavanda-fuerte) transparent;
+  accent-color: var(--morado);
+  caret-color: var(--morado);
+}
+
+/*
+ * Color de marca de la organización (fase 12e): el servidor ya comprobó su contraste AA
+ * con --muro-texto-2. Los demás tonos se derivan en OKLCH con el mismo matiz.
+ */
+:root[data-marca] {
+  --muro: var(--marca);
+  --morado: var(--marca);
+  --muro-activo: oklch(from var(--marca) calc(l - 0.1) c h);
+  --morado-fuerte: oklch(from var(--marca) calc(l - 0.1) c h);
+  --lavanda: oklch(from var(--marca) 0.95 0.02 h);
+  --lavanda-fuerte: oklch(from var(--marca) 0.88 0.05 h);
+  --marco-lila: oklch(from var(--marca) 0.82 0.07 h);
+  --logo-ala: oklch(from var(--marca) calc(l + 0.1) c h);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-size: 1.0625rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 {
+  font-family: var(--fuente-titulo);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  text-wrap: balance;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--lavanda-fuerte);
+  color: var(--tinta);
+}
+
+:focus-visible {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--morado-fuerte);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Avisos: estado (lavanda) y error (rojo sobre rosa pálido), anunciados por role. */
+.aviso {
+  padding: 0.875rem 1rem;
+  background: var(--lavanda);
+  color: var(--tinta);
+}
+
+.aviso-error {
+  padding: 0.875rem 1rem;
+  background: var(--error-fondo);
+  color: var(--error);
+  font-weight: 700;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

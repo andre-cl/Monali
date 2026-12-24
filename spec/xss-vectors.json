@@ -1,0 +1,162 @@
+[
+  {
+    "name": "script en línea",
+    "markdown": "<script>alert(1)</script>"
+  },
+  {
+    "name": "script en mayúsculas",
+    "markdown": "<SCRIPT SRC=//evil.example/x.js></SCRIPT>"
+  },
+  {
+    "name": "script partido",
+    "markdown": "<scr<script>ipt>alert(1)</scr</script>ipt>"
+  },
+  {
+    "name": "img onerror",
+    "markdown": "<img src=x onerror=alert(1)>"
+  },
+  {
+    "name": "svg onload",
+    "markdown": "<svg onload=alert(1)>"
+  },
+  {
+    "name": "svg con script",
+    "markdown": "<svg><script>alert(1)</script></svg>"
+  },
+  {
+    "name": "iframe javascript",
+    "markdown": "<iframe src=\"javascript:alert(1)\"></iframe>"
+  },
+  {
+    "name": "iframe srcdoc",
+    "markdown": "<iframe srcdoc=\"<script>alert(1)</script>\"></iframe>"
+  },
+  {
+    "name": "body onload",
+    "markdown": "<body onload=alert(1)>"
+  },
+  {
+    "name": "details ontoggle",
+    "markdown": "<details open ontoggle=alert(1)>"
+  },
+  {
+    "name": "a href javascript (HTML)",
+    "markdown": "<a href=\"javascript:alert(1)\">x</a>"
+  },
+  {
+    "name": "enlace markdown javascript",
+    "markdown": "[clic](javascript:alert(1))"
+  },
+  {
+    "name": "enlace markdown JaVaScRiPt",
+    "markdown": "[clic](JaVaScRiPt:alert(1))"
+  },
+  {
+    "name": "enlace markdown con entidades",
+    "markdown": "[clic](&#106;avascript:alert(1))"
+  },
+  {
+    "name": "enlace markdown con tab",
+    "markdown": "[clic](java\tscript:alert(1))"
+  },
+  {
+    "name": "enlace markdown vbscript",
+    "markdown": "[clic](vbscript:msgbox(1))"
+  },
+  {
+    "name": "enlace markdown data html",
+    "markdown": "[clic](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)"
+  },
+  {
+    "name": "enlace de referencia javascript",
+    "markdown": "[clic][x]\n\n[x]: javascript:alert(1)"
+  },
+  {
+    "name": "autolink javascript",
+    "markdown": "<javascript:alert(1)>"
+  },
+  {
+    "name": "imagen markdown externa (rastreo)",
+    "markdown": "![x](https://evil.example/pixel.png)"
+  },
+  {
+    "name": "imagen markdown onerror",
+    "markdown": "![x\" onerror=\"alert(1)](x)"
+  },
+  {
+    "name": "imagen markdown data svg",
+    "markdown": "![x](data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+)"
+  },
+  {
+    "name": "título con comillas",
+    "markdown": "[clic](https://ejemplo.mx \"\\\" onmouseover=\\\"alert(1)\")"
+  },
+  {
+    "name": "style con expresión",
+    "markdown": "<div style=\"background:url(javascript:alert(1))\">x</div>"
+  },
+  {
+    "name": "etiqueta style",
+    "markdown": "<style>*{background:url('javascript:alert(1)')}</style>"
+  },
+  {
+    "name": "object data",
+    "markdown": "<object data=\"javascript:alert(1)\"></object>"
+  },
+  {
+    "name": "embed src",
+    "markdown": "<embed src=\"javascript:alert(1)\">"
+  },
+  {
+    "name": "form action",
+    "markdown": "<form action=\"javascript:alert(1)\"><button>x</button></form>"
+  },
+  {
+    "name": "meta refresh",
+    "markdown": "<meta http-equiv=\"refresh\" content=\"0;url=javascript:alert(1)\">"
+  },
+  {
+    "name": "base href",
+    "markdown": "<base href=\"javascript:alert(1)//\">"
+  },
+  {
+    "name": "math href",
+    "markdown": "<math><mi xlink:href=\"javascript:alert(1)\">x</mi></math>"
+  },
+  {
+    "name": "comentario html",
+    "markdown": "<!--<img src=x onerror=alert(1)>-->"
+  },
+  {
+    "name": "cdata",
+    "markdown": "<![CDATA[<script>alert(1)</script>]]>"
+  },
+  {
+    "name": "código en línea no ejecuta",
+    "markdown": "`<script>alert(1)</script>`"
+  },
+  {
+    "name": "bloque de código no ejecuta",
+    "markdown": "```\n<img src=x onerror=alert(1)>\n```"
+  },
+  {
+    "name": "html en tabla",
+    "markdown": "| a |\n|---|\n| <img src=x onerror=alert(1)> |"
+  },
+  {
+    "name": "input autofocus",
+    "markdown": "<input autofocus onfocus=alert(1)>"
+  },
+  {
+    "name": "video poster",
+    "markdown": "<video poster=javascript:alert(1)></video>"
+  },
+  {
+    "name": "linkify javascript",
+    "markdown": "javascript:alert(1)"
+  },
+  {
+    "name": "enlace con salto de línea",
+    "markdown": "[clic](java\nscript:alert(1))"
+  }
+]

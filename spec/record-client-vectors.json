@@ -1,0 +1,309 @@
+{
+  "_comment": "Generado por backend/apps/records/client_vectors.py. No editar a mano.",
+  "key": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+  "key_id": "rec:0000000000000000000000000000000a:1",
+  "record_uid": "00000000-0000-0000-0000-00000000000a",
+  "section": {
+    "section": "historia",
+    "version": 3,
+    "data": {
+      "texto": "Historia **sintética**",
+      "lista": [
+        1,
+        2
+      ]
+    },
+    "sobre": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjG5kZ37o5xk0Hs7_ggO4392lYXfmGLXK3kQvvegW_tazDem7CwwMd8_YBBpmxUGgQNCtz48lAFsY6lYHkvQ0gSzCF2AR_kVPmRVIP6k5p50Wl8sycb83mIKdven65Y"
+  },
+  "note": {
+    "note_uid": "00000000-0000-0000-0000-000000000014",
+    "rev": 2,
+    "data": {
+      "campos": {
+        "motivo": "Durmió mejor",
+        "riesgo": false
+      },
+      "alertas": []
+    },
+    "sobre": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjFAsWfZFkjMQbvJFQsY8C6xGxVI6aHmP44VfYpLXb_GKi_lTrOb_BX5aB84X14eyBnQiFjBzfG3XLB1IPwG9gRV3wNgtNyJ2Y9Lv2PXF3tGQF2erAN2Mqh8g25iswem7aAWs346slekEISrgRmY7to"
+  },
+  "addendum": {
+    "note_uid": "00000000-0000-0000-0000-000000000014",
+    "uid": "00000000-0000-0000-0000-00000000001e",
+    "text": "Aclaración",
+    "sobre": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjHdb29zw1lcsWGp384v8-6yTMf7DSsddWRofI6vxvev3H1Ea3cIYH2CFdO0O0so4IJbMWA"
+  },
+  "task": {
+    "uid": "00000000-0000-0000-0000-000000000028",
+    "rev": 1,
+    "sobre": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjFAgzcZD7_Gjx-AmH8_g3NR1_TFQzL3FSLrXrAnB08gIRezCj9LbBbrkuAbL0zqcGWoIHqYs474Y406Vyo2Vuob",
+    "text": "Registro de pensamientos"
+  },
+  "attachment": {
+    "uid": "00000000-0000-0000-0000-000000000032",
+    "meta_data": {
+      "nombre": "a.pdf",
+      "tipo": "application/pdf"
+    },
+    "meta": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjEk6Hd8AWhXNKFGnGZiewVhI9xIweZ0htXEUq7qWQeZ5oIWqTsuMtT-oKeq9FLIBseS_2KFLb3q-yjgiM6roNC48EPq65sxWc90ynyWKPQi2oMrBvcT5w",
+    "content_plain": "JVBERi0xLjQgc2ludGV0aWNv",
+    "content": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjHpyWPI5CeAGeS6qXAw34MOAwdhlyB1F4Yf783fEVcmVTqqXE4q2bwODSQi8t9rebDyeLHlBHcSxtPF"
+  },
+  "note_attachment": {
+    "uid": "00000000-0000-0000-0000-000000000032",
+    "note_uid": "00000000-0000-0000-0000-000000000014",
+    "addendum_uid": null,
+    "parent": "nota:00000000-0000-0000-0000-000000000014",
+    "content": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjEgcFm8fbLoSRTDO57AcXpshcWDG_zuIP0GwKwmhJSJnSErupL_ZWSjdrSho_QfBC8kwDJV4GZSYA_M"
+  },
+  "addendum_attachment": {
+    "uid": "00000000-0000-0000-0000-000000000032",
+    "note_uid": "00000000-0000-0000-0000-000000000014",
+    "addendum_uid": "00000000-0000-0000-0000-00000000001e",
+    "parent": "nota:00000000-0000-0000-0000-000000000014:anexo:00000000-0000-0000-0000-00000000001e",
+    "content": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjF4PFmZrarr35ggOno4bz7E7Yj-YnqhVl909rp0x9unvff5X1TepzD7JA5-bvTAURXYMqNZI3D29jYw"
+  },
+  "result": {
+    "uid": "00000000-0000-0000-0000-00000000003c",
+    "data": {
+      "respuestas": {
+        "r1": 2,
+        "r9": 1
+      },
+      "puntajes": {
+        "total": {
+          "puntaje": 3,
+          "corte": 0
+        }
+      },
+      "alertas": [
+        "r9"
+      ]
+    },
+    "sobre": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjEtxdy6LVRrX2Fbe5y8uCDUNNUOVW5YEEOXcWdEE98dM1zQ_IVkx_rxjksL_5Mw7HKkiZHhI5-qh4ZlzjLvtSVOP9e-kt5Y2Y4SdImp9X4Y7bJb9j_epOlWxY7uKIW8uLZqfRZgg6HsL1HTbrAg0tQiwokPbL1c7eryi419_EUvBu_VIdFcZ7SwJghz-7uzqGg",
+    "prueba": 1,
+    "version_prueba": 1,
+    "con_alerta": true
+  },
+  "remote_result": {
+    "link_uid": "00000000-0000-0000-0000-000000000046",
+    "key_id": "rec:0000000000000000000000000000000a:1:remota:00000000000000000000000000000046",
+    "public": "hqS7VMrxTF8vgrEv6N7LyUEQQPePxNcDX1j78qSkoCo",
+    "uid": "00000000-0000-0000-0000-00000000003c",
+    "data": {
+      "respuestas": {
+        "r1": 2,
+        "r9": 1
+      },
+      "puntajes": {
+        "total": {
+          "puntaje": 3,
+          "corte": 0
+        }
+      },
+      "alertas": [
+        "r9"
+      ]
+    },
+    "sobre": "AQJOcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjE6cmVtb3RhOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDQ21cbuWZmE8OHDamt-4LZusxbkLWSAmNT5sIJPJY5ISW6nBcoSbWMH_kGnKjy6_WSoxnTi45EPFL-hoIedpFrpjOAT7vPScFpoeKXk8whOfIbiwEqU-LbXKTMoYhoYfooY5BikwMA-fMBWhSkv-4zeu6HSoFPVyyYF5zq156ov_Oxa14kXnsULaYp9tpuqYUrvYBXWnjfQbzabam4jdFPuA73oFFFkgJctIzyhCq8PwiDY7JcXebuD_nuyiY4aCelVx_wzOtvjYa5Qv_C8MCR6WFWHxIS9y7jmcFGT3LTGUDf890uoI4VKqN8KkSXHj7m2YFkrmMBPqtO0Bf_MIJJua-RXiKw6qKzRE69QYNnEWiL-MfJvswzhHIHlWQk8y7ibEtbhwe-XasLXoXbHpVIImXgu9u_fVRXSGB--joRMMZeoYu6KZl0WTLGroJO7L3Wp",
+    "con_alerta": true
+  },
+  "consent": {
+    "uid": "00000000-0000-0000-0000-000000000050",
+    "template": "Yo, **{{paciente}}**, acepto con {{ profesionista }} ({{cedula}}).",
+    "values": {
+      "paciente": "Ana Prueba",
+      "profesionista": "Dra. Ejemplo"
+    },
+    "text": "Yo, **Ana Prueba**, acepto con Dra. Ejemplo ().",
+    "sha256": "b19579729b333da689067b01668619dc7444808e6601ad22deab9dab69c28765",
+    "data": {
+      "texto": "Yo, **Ana Prueba**, acepto con Dra. Ejemplo ().",
+      "nombre": "Ana Prueba",
+      "trazo": null
+    },
+    "sobre": "AQEmcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjHjsjbRzLkBHNGj8GGnAtFKDR2jjw_wWTL8mUfvwCeJRGHfAU8FA05Ly2UCdNFjIyZSIZkLEbj61_XKyr9wWFO35TN5ctKDW1VfSCfTMIjxzR4CPm1EB-gM7RfvO_3zEF8o1yz2KU3UijZLkXJZvJsXyU9I7CATfAQMhDntY1NrMB0EXF1ukDDhIeGc"
+  },
+  "remote_consent": {
+    "link_uid": "00000000-0000-0000-0000-000000000046",
+    "key_id": "rec:0000000000000000000000000000000a:1:remota:00000000000000000000000000000046",
+    "data": {
+      "texto": "Yo, **Ana Prueba**, acepto con Dra. Ejemplo ().",
+      "nombre": "Ana Prueba",
+      "trazo": null
+    },
+    "uid": "00000000-0000-0000-0000-000000000050",
+    "sobre": "AQJOcmVjOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDBhOjE6cmVtb3RhOjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDQ2KfA7UIcSqUtjGeCmshZEhgwHnMxbGKXopHGiqx9ziXcnLTP7KQch5auMYJgMDdpiXNEbZndt_AK_LBh0i32lrkLLy5SuBYz_tiUQseU0oxEd1GGjKOpat742dOqBLE3wfAdccbVG_6BMQr3mO2GhPMBgU6VpU98baDSj89iYavtceU76jJHP-J6iKMb25tfMaUM_NNjZBndNyBwGpurjGZbtKXtFAUBU_LolqHMPn4UImZ1YClO_0pqwv667Y_qZ2vz7JAWtx0hLSwLOTThu8_-v4lSpVeLjevzzKrAxHm0fWjRS1kWtC_xNIPVAyURLBJdnaGQ0c8d_L-5-N3cZLqgAk8Sgfj2wlLshisR5U3JWMA5u2lglK4X-latvvefgxCU2aFP3p-gh7lSNnA3Cn-gYSQYIUCWB5El_iScDdT8yC2rBQG4YK2I9ktrXKhhHOlIV",
+    "texto_sha256": "b19579729b333da689067b01668619dc7444808e6601ad22deab9dab69c28765"
+  },
+  "check_note": {
+    "definition": {
+      "clave": "t",
+      "nombre": "T",
+      "campos": [
+        {
+          "id": "motivo",
+          "tipo": "texto_enriquecido",
+          "etiqueta": "Motivo",
+          "obligatorio": true
+        },
+        {
+          "id": "riesgo",
+          "tipo": "si_no",
+          "etiqueta": "Riesgo",
+          "alerta": {
+            "igual": true
+          }
+        },
+        {
+          "id": "animo",
+          "tipo": "escala",
+          "etiqueta": "Ánimo",
+          "min": 0,
+          "max": 10,
+          "alerta": {
+            "a_lo_mas": 2
+          }
+        },
+        {
+          "id": "horas",
+          "tipo": "numero",
+          "etiqueta": "Horas",
+          "alerta": {
+            "al_menos": 12
+          }
+        },
+        {
+          "id": "cuando",
+          "tipo": "fecha",
+          "etiqueta": "Cuándo"
+        },
+        {
+          "id": "modalidad",
+          "tipo": "seleccion",
+          "etiqueta": "Modalidad",
+          "opciones": [
+            {
+              "valor": "presencial",
+              "etiqueta": "P"
+            },
+            {
+              "valor": "crisis",
+              "etiqueta": "C"
+            }
+          ],
+          "alerta": {
+            "igual": "crisis"
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "values": {
+          "motivo": "x"
+        },
+        "complete": true,
+        "alerts": []
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "riesgo": true,
+          "animo": 2,
+          "horas": 12.5,
+          "modalidad": "crisis"
+        },
+        "complete": true,
+        "alerts": [
+          "riesgo",
+          "animo",
+          "horas",
+          "modalidad"
+        ]
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "animo": null,
+          "cuando": "2026-11-16"
+        },
+        "complete": true,
+        "alerts": []
+      },
+      {
+        "values": {},
+        "complete": false,
+        "alerts": []
+      },
+      {
+        "values": {},
+        "complete": true,
+        "error": "motivo"
+      },
+      {
+        "values": {
+          "motivo": "  "
+        },
+        "complete": true,
+        "error": "motivo"
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "otro": 1
+        },
+        "complete": true,
+        "error": "otro"
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "animo": 11
+        },
+        "complete": true,
+        "error": "animo"
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "animo": 2.5
+        },
+        "complete": true,
+        "error": "animo"
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "animo": true
+        },
+        "complete": true,
+        "error": "animo"
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "riesgo": "sí"
+        },
+        "complete": true,
+        "error": "riesgo"
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "cuando": "16/11/2026"
+        },
+        "complete": true,
+        "error": "cuando"
+      },
+      {
+        "values": {
+          "motivo": "x",
+          "modalidad": "telefono"
+        },
+        "complete": true,
+        "error": "modalidad"
+      }
+    ]
+  }
+}

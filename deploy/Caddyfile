@@ -1,0 +1,26 @@
+# Caddy delante de Monali: pide y renueva el certificado HTTPS solo (Let's Encrypt).
+# El dominio viene de MONALI_DOMINIO en .env (ver docs/user/instalacion.md).
+#
+# Caddy descarta el X-Forwarded-For que mande el navegador y pone la IP real del
+# cliente; Monali solo lo cree porque Caddy está en MONALI_PROXIES_CONFIABLES.
+{$MONALI_DOMINIO} {
+	# Red local sin dominio público: descomenta la línea siguiente. Caddy usa entonces
+	# su propia autoridad y el navegador avisa del certificado la primera vez.
+	# tls internal
+
+	encode zstd gzip
+	reverse_proxy monali:8000
+}
+
+# Dirección pública para el paciente (MONALI_URL_PUBLICA, ver docs/user/instalacion.md):
+# descomenta, pon tu dominio y define MONALI_URL_PUBLICA=https://ese-dominio en .env.
+# Solo pasa la página de pruebas remotas; Monali, además, responde 404 a lo demás.
+#
+# pruebas.tuconsultorio.mx {
+# 	encode zstd gzip
+# 	@paciente path /p/* /api/p/* /api/auth/csrf /assets/* /favicon.svg
+# 	handle @paciente {
+# 		reverse_proxy monali:8000
+# 	}
+# 	respond 404
+# }

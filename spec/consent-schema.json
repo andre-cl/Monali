@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://monali.mx/spec/consent-schema.json",
+  "title": "Plantilla de consentimiento de Monali",
+  "type": "object",
+  "required": [
+    "clave",
+    "nombre",
+    "tipo",
+    "texto"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "clave": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "nombre": {
+      "$ref": "#/$defs/texto"
+    },
+    "descripcion": {
+      "$ref": "#/$defs/texto"
+    },
+    "tipo": {
+      "enum": [
+        "tratamiento",
+        "aviso_privacidad",
+        "uso_ia",
+        "grabacion"
+      ]
+    },
+    "texto": {
+      "$ref": "#/$defs/texto"
+    }
+  },
+  "$defs": {
+    "texto": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "minLength": 1,
+      "minProperties": 1,
+      "patternProperties": {
+        "^[a-z]{2}(-[A-Z]{2})?$": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

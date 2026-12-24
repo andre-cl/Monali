@@ -1,0 +1,34 @@
+# Consentimiento informado para psicoterapia (base para México). Revísalo con tu asesoría legal
+# y crea tu propia versión: esta es un punto de partida, no un texto definitivo.
+clave: tratamiento_mx
+nombre: {es: Consentimiento informado para psicoterapia, en: Informed consent for psychotherapy}
+tipo: tratamiento
+texto:
+  es: |
+    # Consentimiento informado para psicoterapia
+
+    Yo, **{{paciente}}**, acepto iniciar un proceso de psicoterapia con
+    **{{profesionista}}** (cédula profesional {{cedula}}).
+
+    Se me explicó y entiendo que:
+
+    1. La psicoterapia es un proceso voluntario. Puedo dejarlo en cualquier momento.
+    2. Lo que comparto es confidencial. Las excepciones son un riesgo grave para mi vida o la de
+       otras personas y una orden de autoridad competente.
+    3. Mi expediente clínico se integra y conserva conforme a la NOM-004-SSA3-2012.
+    4. Puedo hacer preguntas sobre el tratamiento, sus objetivos y su duración en cualquier momento.
+    5. Puedo revocar este consentimiento cuando lo decida.
+  en: |
+    # Informed consent for psychotherapy
+
+    I, **{{paciente}}**, agree to begin psychotherapy with **{{profesionista}}**
+    (professional license {{cedula}}).
+
+    It was explained to me and I understand that:
+
+    1. Psychotherapy is voluntary. I may stop at any time.
+    2. What I share is confidential, except for a serious risk to my life or the life of others
+       and an order from a competent authority.
+    3. My clinical record is kept according to NOM-004-SSA3-2012.
+    4. I may ask about the treatment, its goals and its length at any time.
+    5. I may revoke this consent whenever I decide.

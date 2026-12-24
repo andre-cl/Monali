@@ -1,0 +1,56 @@
+Monali — expediente clínico para psicoterapeutas
+Copyright (C) 2026 André
+
+Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo los
+términos de la GNU Affero General Public License (AGPL) publicada por la Free
+Software Foundation, versión 3 de la licencia, con los términos adicionales que
+se indican abajo. El texto completo de la licencia está en el archivo LICENSE.
+
+Este programa se distribuye con la esperanza de que sea útil, pero SIN NINGUNA
+GARANTÍA; ni siquiera la garantía implícita de COMERCIABILIDAD o IDONEIDAD PARA
+UN PROPÓSITO PARTICULAR. Consulta la GNU Affero General Public License para más
+detalles.
+
+
+TÉRMINOS ADICIONALES (sección 7 de la AGPL-3.0)
+================================================
+
+Los siguientes términos complementan la AGPL-3.0, según lo permite su sección 7.
+Aplican a toda copia, versión modificada u obra basada en Monali.
+
+1. Atribución — sección 7(b)
+
+   Toda obra que contenga Monali o se base en él debe conservar, en sus "Avisos
+   Legales Apropiados" (Appropriate Legal Notices), la leyenda en texto:
+
+       Basado en Monali
+
+   en estos lugares, cuando existan:
+     a) la pantalla "Acerca de" de la interfaz de usuario;
+     b) el pie de página de la interfaz web;
+     c) los documentos PDF que genere el programa.
+
+   La leyenda debe ser texto legible (no basta un logotipo), con un tamaño y
+   contraste razonables, y puede enlazar al repositorio público del proyecto.
+   Se puede acompañar del nombre de la obra derivada, por ejemplo:
+   "MiClínica — Basado en Monali".
+
+2. Marca — sección 7(e)
+
+   Esta licencia no concede ningún derecho sobre el nombre "Monali" ni sobre sus
+   logotipos como marca. Una versión modificada que se distribuya u ofrezca como
+   servicio debe usar un nombre distinto. El término 1 (atribución) no se
+   considera uso de la marca: es un aviso obligatorio.
+
+Si recibiste este programa con avisos adicionales que contradicen estos
+términos, los términos de este archivo prevalecen para el código de Monali.
+
+
+DATOS DE TERCEROS
+=================
+
+content/cie/: International Classification of Diseases, Eleventh Revision
+(ICD-11), World Health Organization (WHO) 2019 https://icd.who.int/browse11.
+Licensed under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence
+(CC BY-ND 3.0 IGO). Se incluye sin modificar; no está bajo la AGPL. Detalle en
+content/cie/LEEME.md.

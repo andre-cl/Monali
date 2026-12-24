@@ -1,0 +1,574 @@
+/* Inicio: cuadrícula de 12 columnas con filas de alto fijo. Cada subpanel lleva su caja
+   en variables (--x, --y, --w, --h); en pantallas angostas se ignoran y todo va en una columna, en
+   orden de lectura (menos en el editor). */
+.inicio-cuadricula {
+  /* Estadísticas (que sí desplaza): las filas crecen con la pantalla, 8 sobre el pliegue. 17.75rem =
+     relleno del patio, encabezado y los 7 huecos entre filas. Inicio y su editor, abajo. */
+  --fila: clamp(3rem, calc((100dvh - 17.75rem) / 8), 6rem);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: var(--fila);
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inicio-celda {
+  display: flex;
+  flex-direction: column;
+  grid-column: var(--x) / span var(--w);
+  grid-row: var(--y) / span var(--h);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Inicio en escritorio: una sola pantalla, sin scroll. El patio pierde su aire, la página no se centra
+   y las FILAS de acomodo.ts (12) se reparten el alto que deja el encabezado. Bajo 2.5rem una fila ya no
+   se lee: ahí, y solo ahí, el patio desplaza. */
+@media (min-width: 64.01rem) {
+  .shell:has(.inicio-completo) {
+    --marco: 0.5rem; /* el plano ocre, más delgado; no se quita */
+  }
+
+  .patio:has(> .inicio-completo) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding: 0.75rem 1rem;
+    overflow-y: auto;
+  }
+
+  .inicio-completo {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .inicio-completo .encabezado {
+    margin-bottom: 0.5rem;
+  }
+
+  .inicio-completo .inicio-cuadricula {
+    flex: 1;
+    min-height: 0; /* si no, la cuadrícula crece hasta su contenido y vuelve el scroll */
+    grid-template-rows: repeat(12, minmax(2.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  /* Los números, más compactos: en una caja de dos filas caben título, periodo, cifra y comparación. */
+  .inicio-completo .widget {
+    padding: 0.5rem 1rem;
+  }
+
+  .inicio-completo .widget h2 {
+    margin-bottom: 0.125rem;
+  }
+
+  .inicio-completo .widget-periodo {
+    margin: 0;
+  }
+
+  .inicio-completo .widget-menu-boton {
+    margin: -0.5rem -0.75rem -1rem 0; /* conserva sus 2.75rem táctiles sin empujar el periodo */
+  }
+
+  /* Una cifra no desplaza (las listas y gráficas sí): la cifra se achica con el alto de su caja y la
+     comparación queda en un renglón con «…» (completa en title). Solo aquí: en una columna las filas
+     son auto y container-type: size dejaría la caja en 0. */
+  .inicio-celda > .widget-cifra {
+    container-type: size;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    column-gap: 0.75rem;
+  }
+
+  .widget-cifra > * {
+    grid-column: 1 / -1;
+  }
+
+  .widget-cifra .widget-periodo,
+  .widget-cifra .widget-valor,
+  .widget-cifra .widget-comparacion {
+    line-height: 1.25;
+  }
+
+  .widget-cifra .widget-valor {
+    font-size: clamp(1.25rem, 25cqh, 2.25rem);
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+
+  .widget-cifra .widget-comparacion {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Caja baja (pantallas de poco alto): la comparación sube al renglón de la cifra. */
+  @container (max-height: 6rem) {
+    .widget-cifra .widget-valor {
+      grid-column: 1;
+    }
+
+    .widget-cifra .widget-comparacion {
+      grid-column: 2;
+      align-self: center;
+      margin: 0;
+    }
+  }
+
+  /* El editor muestra las mismas 12 filas, del alto que quepa bajo su encabezado y su ayuda. */
+  .inicio-editar .inicio-cuadricula {
+    --fila: clamp(2.5rem, calc((100dvh - 22rem) / 12), 6rem);
+  }
+
+  /* Estadísticas: la gráfica se encoge al alto de su caja en vez de desplazar (el viewBox guarda la proporción). */
+  .inicio:not(.inicio-completo, .inicio-editar) .inicio-celda > .widget:has(> .grafica) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .inicio:not(.inicio-completo, .inicio-editar) .inicio-celda > .widget > .grafica {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+  }
+
+  .inicio:not(.inicio-completo, .inicio-editar) .inicio-celda > .widget > .grafica > svg {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+  }
+}
+
+/* Estadísticas: el rango no se pega al borde derecho. */
+.inicio .selector-rango {
+  margin-right: 1.5rem;
+}
+
+/* El subpanel llena su caja y desplaza por dentro. */
+.inicio-celda > * {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* El editor no: acomoda en la cuadrícula de 12 × 12 aunque la pantalla sea angosta. */
+@media (max-width: 64rem) {
+  .inicio-cuadricula:not([data-editando]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+
+  .inicio-cuadricula:not([data-editando]) > .inicio-celda {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .inicio-cuadricula:not([data-editando]) > .inicio-celda > * {
+    overflow: visible;
+  }
+}
+
+.inicio .encabezado {
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+/* Números del mes (fase 11e): un número grande y su comparación en texto. */
+
+.widget {
+  padding: 1rem 1.5rem;
+  background: var(--patio);
+  border: 1px solid var(--linea);
+  border-radius: 0.75rem;
+}
+
+/* Título y su menú ⋮ en un renglón. */
+.widget-cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.widget h2 {
+  margin: 0 0 0.5rem;
+  font-family: var(--fuente);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+.widget-valor {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+
+.widget-periodo {
+  margin: -0.5rem 0 0.5rem;
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+
+.widget-menu-boton {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.75rem -1rem 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--tinta-2);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.widget-menu-boton[data-hovered],
+.widget-menu-boton[data-pressed] {
+  background: var(--lavanda);
+}
+
+.widget-menu-boton[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: -3px;
+}
+
+.widget-menu [role='menuitemradio'],
+.widget-menu [role='menuitem'] {
+  padding: 0.625rem 1rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.widget-menu [role='menuitemradio'][data-hovered],
+.widget-menu [role='menuitemradio'][data-focused],
+.widget-menu [role='menuitem'][data-hovered],
+.widget-menu [role='menuitem'][data-focused] {
+  background: var(--lavanda);
+}
+
+.widget-menu [role='menuitemradio'][data-focus-visible],
+.widget-menu [role='menuitem'][data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: -3px;
+}
+
+/* El elegido se distingue por peso y por la barra, no solo por color. */
+.widget-menu [role='menuitemradio'][data-selected] {
+  font-weight: 700;
+  box-shadow: inset 4px 0 var(--morado);
+}
+
+/* Las semanas, separadas de los meses. */
+.widget-menu .widget-menu-corte {
+  border-top: 1px solid var(--lavanda-fuerte);
+}
+
+.widget-comparacion {
+  margin: 0.25rem 0 0;
+  color: var(--tinta-2);
+}
+
+/* Gráficas (fase 11f): la serie 2 se distingue por trazo y forma, no solo por color. */
+
+.grafica {
+  margin: 0.75rem 0 1.25rem;
+}
+
+/* El nombre de la gráfica y su ⋮ (ver tabla, CSV) a la extrema derecha. */
+.grafica-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.grafica-cabeza .widget-menu-boton {
+  margin: 0 -0.75rem 0 auto;
+}
+
+/* Evolución de pruebas: una gráfica por prueba, varias por renglón en pantalla ancha. */
+.grafica-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+  gap: 1rem 2rem;
+}
+
+.grafica svg {
+  display: block;
+  width: 100%;
+  max-width: 48rem;
+  height: auto;
+  overflow: visible;
+}
+
+.grafica .eje {
+  fill: var(--tinta-2);
+  font-size: 12px;
+}
+
+.grafica .eje-linea {
+  stroke: var(--linea);
+}
+
+.grafica .trazo {
+  fill: none;
+  stroke-width: 2;
+}
+
+.grafica .serie-0 .trazo,
+.grafica .serie-0 .barra {
+  stroke: var(--morado);
+}
+
+.grafica .serie-0 .marca,
+.grafica .serie-0 .barra,
+.leyenda .serie-0 .muestra {
+  fill: var(--morado);
+  background: var(--morado);
+}
+
+.grafica .serie-1 .trazo {
+  stroke: var(--tinta-2);
+  stroke-dasharray: 6 4;
+}
+
+.grafica .serie-1 .marca,
+.grafica .serie-1 .barra,
+.leyenda .serie-1 .muestra {
+  fill: var(--tinta-2);
+  background: var(--tinta-2);
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tinta-2);
+}
+
+.leyenda .muestra {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.4rem;
+  vertical-align: -0.05rem;
+  border-radius: 50%;
+}
+
+.leyenda .serie-1 .muestra {
+  border-radius: 0;
+}
+
+.grafica .tabla-desplazable {
+  margin: 0.75rem 0;
+}
+
+/* La etiqueta de cada renglón es <th scope="row">: se ve como celda, no como encabezado. */
+.grafica tbody th {
+  padding: 0.875rem 0.75rem 0.875rem 0;
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--tinta);
+  border-bottom: 1px solid var(--linea);
+}
+
+/* Fase 15b: el nombre de cada gráfica de un widget con varias. */
+.grafica figcaption {
+  margin: 0;
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+/* --- /inicio/editar --- */
+.inicio-editar > .detalle {
+  margin: 0 0 1rem;
+  max-width: 60ch;
+}
+
+/* Las celdas vacías se ven: ahí se puede soltar. */
+.inicio-hueco {
+  grid-column: var(--x) / span 1;
+  grid-row: var(--y) / span 1;
+  border: 1px dashed var(--lavanda-fuerte);
+}
+
+.inicio-pieza-puesta {
+  position: relative;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+  outline: 2px solid var(--lavanda-fuerte);
+}
+
+.inicio-pieza-puesta:focus-visible {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+.inicio-pieza-puesta[data-arrastrando='true'] {
+  opacity: 0.4;
+}
+
+/* La vista real del subpanel, sin desplazamiento propio: aquí se acomoda, no se lee. */
+.inicio-pieza-puesta > .inicio-vista {
+  overflow: hidden;
+  user-select: none;
+  pointer-events: none; /* el puntero lo recibe la caja, que es la que se arrastra */
+}
+
+.inicio-vista > * {
+  height: 100%;
+}
+
+.inicio-quitar {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: var(--patio);
+  color: var(--tinta);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+/* En el editor, el ⋮ va junto a la ×, fuera de la vista inerte. */
+.inicio-periodo {
+  position: absolute;
+  top: 0.25rem;
+  right: 3.25rem;
+  z-index: 2;
+}
+
+.inicio-periodo .widget-menu-boton {
+  margin: 0;
+  background: var(--patio);
+}
+
+/* Las cuatro esquinas: asas para cambiar el tamaño. */
+.inicio-esquina {
+  position: absolute;
+  z-index: 2;
+  width: 1rem;
+  height: 1rem;
+  background: var(--morado);
+  touch-action: none;
+}
+
+.inicio-esquina[data-esquina='nw'] { top: -0.25rem; left: -0.25rem; cursor: nwse-resize; }
+.inicio-esquina[data-esquina='ne'] { top: -0.25rem; right: -0.25rem; cursor: nesw-resize; }
+.inicio-esquina[data-esquina='sw'] { bottom: -0.25rem; left: -0.25rem; cursor: nesw-resize; }
+.inicio-esquina[data-esquina='se'] { bottom: -0.25rem; right: -0.25rem; cursor: nwse-resize; }
+
+/* Adónde caería: lila si cabe, rojo si se encima o se sale. */
+.inicio-fantasma {
+  grid-column: var(--x) / span var(--w);
+  grid-row: var(--y) / span var(--h);
+  z-index: 3;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--morado) 20%, transparent);
+  outline: 2px solid var(--morado);
+}
+
+.inicio-fantasma[data-cabe='false'] {
+  background: color-mix(in oklab, var(--error) 20%, transparent);
+  outline-color: var(--error);
+}
+
+/* El menú vive en la franja lila del Shell: plegado es la franja; desplegado la ensancha. */
+.inicio-menu {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+
+.inicio-menu-boton {
+  align-self: stretch;
+  min-height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font-size: 1.5rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.inicio-menu-boton:hover {
+  background: color-mix(in oklab, var(--tinta) 10%, transparent);
+}
+
+#inicio-menu-cuerpo {
+  padding: 0 1rem 1.5rem;
+}
+
+#inicio-menu-cuerpo h2 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.inicio-menu-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.inicio-menu-acciones:last-child {
+  margin-top: 1.5rem;
+}
+
+.inicio-piezas {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inicio-pieza {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--tinta-3);
+  background: var(--patio);
+  color: var(--tinta);
+  font: inherit;
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+}
+
+.inicio-pieza:hover {
+  background: var(--lavanda);
+}
+
+/* Estadísticas: los gastos van debajo de los widgets. */
+.inicio-cuadricula + section {
+  margin-top: 1.5rem;
+}

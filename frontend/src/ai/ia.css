@@ -1,0 +1,17 @@
+/* Panel de IA del expediente (fase 13c). */
+.ia-texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--fuente);
+  line-height: 1.6;
+  margin: 0;
+}
+
+pre.ia-texto {
+  max-height: 24rem;
+  overflow: auto;
+  padding: 1rem;
+  border: 1px solid var(--linea);
+  border-radius: 0.5rem;
+  background: var(--patio);
+}

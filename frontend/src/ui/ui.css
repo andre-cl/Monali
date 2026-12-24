@@ -1,0 +1,1329 @@
+.form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Los bloques de un formulario: sin el marco del navegador y con su mismo paso. :where para que .pregunta,
+   .interruptores y .forma-tipo manden. El gap no separa al legend: lleva su propio margen. */
+:where(.form) fieldset {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:where(.form) legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+/* Los botones conservan su ancho; nunca ocupan toda la columna. */
+.form > .boton,
+.form > .boton-secundario {
+  justify-self: start;
+}
+
+.campo {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.campo label {
+  font-weight: 700;
+}
+
+.campo input {
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--tinta);
+  background: var(--patio);
+  border: 1px solid var(--tinta-3);
+  border-radius: 0;
+  padding: 0.75rem 0.875rem;
+  min-height: 2.75rem;
+  width: 100%;
+}
+
+.campo input[data-focused] {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+.campo input[aria-invalid='true'],
+.campo select[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.campo [slot='description'] {
+  color: var(--tinta-2);
+  font-size: 0.9375rem;
+}
+
+.campo .error-campo {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.fuerza {
+  display: grid;
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+  color: var(--tinta-2);
+}
+
+.fuerza-barra {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  height: 0.375rem;
+}
+
+.fuerza-barra span {
+  background: var(--linea);
+}
+
+.fuerza-barra span[data-lleno='true'] {
+  background: var(--morado);
+}
+
+.fuerza[data-ok='true'] .fuerza-texto {
+  color: var(--exito);
+  font-weight: 700;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.boton[data-disabled],
+.boton:disabled {
+  background: var(--tinta-3);
+  cursor: not-allowed;
+}
+
+.boton-secundario {
+  font: inherit;
+  font-weight: 700;
+  background: var(--lavanda);
+  color: var(--morado-fuerte);
+  border: 0;
+  padding: 0.75rem 1.25rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+/* Un enlace con forma de botón se ve como botón. */
+a.boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.boton-secundario:hover {
+  background: var(--lavanda-fuerte);
+}
+
+/* Llaves, huellas y códigos: Atkinson distingue 0/O e I/l/1 mejor que una monoespaciada. */
+.llave-kit {
+  display: block;
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  word-spacing: 0.4em;
+  line-height: 1.8;
+  padding: 1.25rem;
+  background: var(--lavanda);
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}
+
+.casilla {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.casilla .caja {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--tinta-3);
+  background: var(--patio);
+  display: grid;
+  place-items: center;
+}
+
+.casilla[data-selected] .caja {
+  background: var(--morado);
+  border-color: var(--morado);
+}
+
+.casilla[data-focus-visible] .caja {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+.casilla svg {
+  width: 1rem;
+  fill: none;
+  stroke: var(--patio);
+  stroke-width: 3;
+}
+
+.qr {
+  width: 12rem;
+  height: 12rem;
+  image-rendering: pixelated;
+}
+
+.codigos {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.125rem;
+}
+
+.codigos li {
+  padding: 0.5rem 0.75rem;
+  background: var(--lavanda);
+}
+
+.enlaces-suaves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: 0.9375rem;
+}
+
+@media print {
+  .suelta,
+  .suelta-patio {
+    background: #fff;
+  }
+
+  .no-imprimir,
+  .suelta-ocre {
+    display: none;
+  }
+}
+
+.pagina h2 {
+  font-size: 1.375rem;
+  font-weight: 800;
+  margin-top: 1.5rem;
+}
+
+.factores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.factores li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.875rem 0;
+}
+
+.factores li + li {
+  border-top: 1px solid var(--linea);
+}
+
+/* Destructivo: separado, sólo aparece tras pedir confirmación. */
+.boton-peligro {
+  font: inherit;
+  font-weight: 700;
+  background: var(--error);
+  color: var(--patio);
+  border: 0;
+  padding: 0.75rem 1.25rem;
+  min-height: 2.75rem;
+  margin-left: 1rem;
+  cursor: pointer;
+}
+
+.boton-secundario[data-disabled] {
+  color: var(--tinta-3);
+  cursor: not-allowed;
+}
+
+/* --- Pantallas de trabajo --- */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.encabezado h1 {
+  font-size: clamp(2.25rem, 3.5vw, 3rem);
+  font-weight: 650;
+}
+
+/* Un formulario que se abre bajo el encabezado (Gastos), aparte de la lista que sigue. */
+.encabezado + .form {
+  margin-bottom: 1.5rem;
+}
+
+.encabezado .migas {
+  font-size: 0.9375rem;
+  color: var(--tinta-2);
+}
+
+/* Las migas, el título y lo que lo acompaña no se tocan. */
+.encabezado .migas + h1,
+.encabezado h1 + p {
+  margin-top: 0.5rem;
+}
+
+/* La fecha del día, al centro del encabezado: se lee de un vistazo. */
+.encabezado .fecha-dia {
+  flex: 1;
+  text-align: center;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  font-weight: 700;
+  color: var(--tinta);
+}
+
+.boton:has(svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Esqueleto de carga: planos de cal con un brillo lavanda que pasa. */
+.esqueleto {
+  display: grid;
+  gap: 2px;
+}
+
+.esqueleto span {
+  height: 3.25rem;
+  background: linear-gradient(90deg, var(--cal) 30%, var(--lavanda) 50%, var(--cal) 70%) 0 0 / 300% 100%;
+  animation: esqueleto 1.4s ease-in-out infinite;
+}
+
+@keyframes esqueleto {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esqueleto span {
+    animation: none;
+  }
+}
+
+/* El patio con su franja lavanda de contexto a la derecha (contrato de dirección). */
+.con-contexto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: 0;
+  margin: -2.5rem calc(-1 * clamp(1.5rem, 4vw, 3.5rem)) -4rem 0;
+  min-height: calc(100dvh - 0px);
+}
+
+.con-contexto:not(:has(> .contexto)) {
+  /* Sin panel de contexto (p. ej. expediente en modo de un solo profesionista) no se le guarda columna. */
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.con-contexto > .trabajo {
+  padding: 2.5rem clamp(1.5rem, 4vw, 3rem) 4rem 0;
+  min-width: 0;
+}
+
+.con-contexto > .contexto {
+  background: var(--lavanda);
+  padding: 2.5rem 1.75rem 3rem;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.contexto h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+@media (max-width: 64rem) {
+  .con-contexto {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    min-height: 0;
+  }
+
+  .con-contexto > .trabajo {
+    padding: 0 0 2rem;
+  }
+
+  .con-contexto > .contexto {
+    margin: 0 calc(-1 * clamp(1.25rem, 4vw, 3.5rem)) -3rem;
+    padding: 2rem clamp(1.25rem, 4vw, 3.5rem);
+  }
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.filtros .campo {
+  flex: 1 1 18rem;
+  max-width: 32rem;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla th {
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--tinta-2);
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 2px solid var(--tinta);
+}
+
+.tabla td {
+  padding: 0.875rem 0.75rem 0.875rem 0;
+  border-bottom: 1px solid var(--linea);
+  vertical-align: top;
+}
+
+.tabla tr:hover td {
+  background: color-mix(in oklab, var(--lavanda) 45%, transparent);
+}
+
+.tabla a {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--tinta);
+}
+
+.tabla a:hover {
+  text-decoration: underline;
+}
+
+.lista-simple {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+/* Solo sus renglones: una lista dentro de uno (el texto de un consentimiento) no hereda las rayas. */
+.lista-simple > li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--linea);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.lista-simple .detalle {
+  color: var(--tinta-2);
+  font-size: 0.9375rem;
+}
+
+/* Un adjunto archivado se sigue viendo y bajando, pero ya no pide atención. */
+.lista-simple li[data-archivado='true'] strong {
+  color: var(--tinta-2);
+  font-weight: 500;
+}
+
+.contexto .lista-simple li {
+  border-color: var(--lavanda-fuerte);
+}
+
+/* Los botones de la franja miden lo que su texto, como en el patio. */
+.contexto > .boton,
+.contexto > .boton-secundario {
+  justify-self: start;
+}
+
+/* Expediente de pareja o familia: el texto, el buscador y el botón, juntos en la ventana flotante. */
+.confirmar-otro {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.confirmar-otro p {
+  margin: 0;
+  max-width: var(--medida);
+}
+
+.ficha {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 1.5rem;
+}
+
+.ficha dt {
+  font-weight: 700;
+  color: var(--tinta-2);
+}
+
+.ficha dd {
+  margin: 0;
+}
+
+.rejilla-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1.25rem 1.5rem;
+  align-items: start; /* un campo con ayuda debajo no estira a sus vecinos */
+}
+
+.campo select,
+.tabla select, /* un select dentro de una tabla (Tipos de cita) mide lo mismo que en un campo */
+.campo textarea {
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--tinta);
+  background: var(--patio);
+  border: 1px solid var(--tinta-3);
+  border-radius: 0;
+  padding: 0.75rem 0.875rem;
+  min-height: 2.75rem;
+  width: 100%;
+}
+
+/* Zona de acciones que no se deshacen: separada, al final, y solo tras confirmar. */
+.zona-peligro {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--linea);
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  max-width: var(--medida);
+}
+
+.seccion-titulo {
+  font-size: 1.375rem;
+  font-weight: 800;
+  margin: 2rem 0 0.75rem;
+}
+
+.etiqueta-estado {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background: var(--lavanda);
+  color: var(--morado-fuerte);
+}
+
+/* Una etiqueta que ocupa el lugar de un botón tiene su misma caja. */
+.etiqueta-estado.como-boton {
+  display: inline-flex;
+  align-items: center;
+  font-size: inherit;
+  padding: 0.75rem 1.25rem;
+  min-height: 2.75rem;
+}
+
+.etiqueta-estado[data-tono='alerta'] {
+  background: var(--error-fondo);
+  color: var(--error);
+}
+
+/* Una tabla ancha se desplaza dentro de su región (con foco de teclado), no toda la página. */
+.tabla-desplazable {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Ventanas flotantes (Mi día, confirmaciones de la nota): un plano sobre el patio. */
+.flotante-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: color-mix(in oklab, var(--tinta) 40%, transparent);
+}
+
+.flotante {
+  position: relative;
+  width: min(30rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  /* Superficie de trabajo: los botones lavanda del panel se leen sobre blanco, no sobre gris. */
+  background: var(--patio);
+}
+
+.flotante [role='dialog'] {
+  outline: none;
+}
+
+.flotante h2 {
+  margin-top: 0;
+  /* Que el título no quede debajo de la X. */
+  padding-right: 2.5rem;
+}
+
+/* El título de la ventana y su contenido. */
+.flotante :is([role='dialog'], [role='alertdialog']) > h2 {
+  margin-bottom: 1rem;
+}
+
+/* Confirmaciones: la pregunta y sus salidas. */
+.flotante [role='dialog'] > p + .acciones {
+  margin-top: 1.5rem;
+}
+
+.flotante-cerrar {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--tinta);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.flotante-cerrar[data-hovered] {
+  background: var(--lavanda);
+}
+
+.flotante-cerrar[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+.interruptores {
+  border: 0;
+  padding: 0;
+  margin: calc(var(--paso) * 4) 0;
+  display: grid;
+  gap: calc(var(--paso) * 2);
+}
+
+.interruptores legend {
+  font-weight: 700;
+  margin-bottom: calc(var(--paso) * 2);
+}
+
+.casilla-simple {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.casilla-simple input {
+  width: 1.375rem;
+  height: 1.375rem;
+  accent-color: var(--morado);
+}
+
+/* Campo de fecha (DateInput): segmentos dd/mm/aaaa que se ven como un input más. */
+.fecha-etiqueta {
+  /* react-aria la pinta como <span> (no hay input al que apuntar): mismo peso que .campo label. */
+  font-weight: 700;
+}
+
+.fecha-grupo {
+  display: flex;
+  align-items: center;
+  font-size: 1.0625rem;
+  color: var(--tinta);
+  background: var(--patio);
+  border: 1px solid var(--tinta-3);
+  min-height: 2.75rem;
+  padding-left: 0.875rem;
+}
+
+.fecha-grupo[data-focus-within],
+.hora-grupo:focus-within {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+.campo-fecha[data-invalid] .fecha-grupo {
+  border-color: var(--error);
+}
+
+.fecha-segmentos {
+  display: flex;
+  flex: 1;
+  /* En una columna angosta (fecha y hora), la hora baja de renglón en vez de quedar bajo el botón. */
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 0.75rem 0;
+}
+
+.fecha-segmentos [role='spinbutton'] {
+  /* WCAG 2.2 (target-size): cada segmento es un blanco de al menos 24 × 24 px. */
+  display: inline-block;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+  text-align: center;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El espacio antes de «a. m.» es un segmento literal: en flex se colapsaría. */
+.fecha-segmentos [data-type='literal'] {
+  white-space: pre;
+}
+
+.fecha-segmentos [data-placeholder] {
+  color: var(--tinta-2);
+}
+
+.fecha-segmentos [role='spinbutton'][data-focused] {
+  /* Lavanda, no morado sólido: el segmento activo se nota sin gritar. */
+  background: var(--lavanda);
+  color: var(--tinta);
+}
+
+/* TimeInput: sin botón de calendario, el borde derecho necesita su respiro. */
+.hora-grupo {
+  padding-right: 0.875rem;
+}
+
+/* TimeInput como rueda de alarma: vecino y flecha arriba/abajo de cada segmento, solo con el campo enfocado (clic o Tab). */
+.rueda {
+  position: relative;
+  display: inline-block;
+}
+
+.rueda-arriba,
+.rueda-abajo {
+  position: absolute;
+  left: 50%;
+  z-index: 5;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  padding: 0.125rem;
+  background: var(--patio);
+  border: 1px solid var(--tinta-3);
+  color: var(--tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.rueda-arriba {
+  bottom: calc(100% + 0.75rem);
+}
+
+.rueda-abajo {
+  top: calc(100% + 0.75rem);
+}
+
+.hora-grupo:focus-within .rueda-arriba,
+.hora-grupo:focus-within .rueda-abajo {
+  display: flex;
+}
+
+.rueda-flecha {
+  /* WCAG 2.2 (target-size): 24 × 24 px. */
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--morado);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.rueda-flecha:hover {
+  background: var(--lavanda);
+}
+
+.fecha-boton {
+  align-self: stretch;
+  width: 2.75rem;
+  font: inherit;
+  color: var(--tinta);
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--tinta-3);
+  cursor: pointer;
+}
+
+.fecha-boton[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: -3px;
+}
+
+/* El calendario: el mismo plano claro de las ventanas flotantes, con borde de campo. */
+.fecha-calendario {
+  padding: 0.75rem;
+  background: var(--patio);
+  color: var(--tinta);
+  border: 1px solid var(--tinta-3);
+}
+
+.fecha-calendario [role='dialog'] {
+  outline: none;
+}
+
+.fecha-calendario header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.fecha-calendario h2 {
+  margin: 0;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+
+.fecha-calendario header button,
+.fecha-calendario td [role='button'] {
+  display: grid;
+  place-items: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  outline: none;
+}
+
+.fecha-calendario td [role='button'][data-outside-month] {
+  display: none;
+}
+
+.fecha-calendario td [role='button'][data-focused],
+.fecha-calendario header button[data-focus-visible] {
+  outline: 2px solid var(--morado);
+  outline-offset: -2px;
+}
+
+.fecha-calendario td [role='button'][data-selected] {
+  background: var(--lavanda);
+  color: var(--tinta);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--morado);
+}
+
+.fecha-calendario th {
+  font-size: 0.875rem;
+  color: var(--tinta-2);
+}
+
+/* Listas desplegables (buscador de paciente, MenuSelect): plano patio con el trazo de los campos, del ancho del campo. */
+.combo-lista {
+  width: var(--trigger-width);
+  max-height: 18rem;
+  overflow-y: auto;
+  background: var(--patio);
+  color: var(--tinta);
+  border: 1px solid var(--tinta-3);
+}
+
+.combo-lista [role='listbox'] {
+  outline: none;
+}
+
+.combo-lista [role='option'] {
+  padding: 0.625rem 1rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.combo-lista [role='option'][data-hovered],
+.combo-lista [role='option'][data-focused] {
+  background: var(--lavanda);
+}
+
+/* Foco y selección se distinguen: la elegida va en negrita morado hondo; el foco de teclado, el contorno morado. */
+.combo-lista [role='option'][data-selected] {
+  color: var(--morado-fuerte);
+  font-weight: 700;
+}
+
+.combo-lista [role='option'][data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: -3px;
+}
+
+/* El botón de MenuSelect se ve como .campo select. */
+.menu-select-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--tinta);
+  background: var(--patio);
+  border: 1px solid var(--tinta-3);
+  border-radius: 0;
+  padding: 0.75rem 0.875rem;
+  min-height: 2.75rem;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-select-boton[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+/* El Label de Select es <span>: mismo peso que .campo label. */
+.menu-select .react-aria-Label {
+  font-weight: 700;
+}
+
+.menu-select-boton [data-placeholder] {
+  color: var(--tinta-2);
+}
+
+/* Pantallas de trabajo: en monitores anchos las filas no se estiran; el contenido se centra. */
+.pantalla {
+  width: 100%;
+  max-width: var(--ancho-pantalla);
+  margin-inline: auto;
+}
+
+/* Botones de PDF en el encabezado del expediente y de la nota firmada. */
+.acciones-pdf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.acciones-pdf > p {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+/* Grupo de opciones (RadioGroup de React Aria): notas y asistente de bienvenida. */
+.opciones {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.opciones .etiqueta-campo {
+  font-weight: 700;
+}
+
+.opciones [role='radio'],
+.opciones label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.opciones .react-aria-Radio::before {
+  content: '';
+  flex: none; /* una etiqueta de dos renglones no aplasta el círculo */
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--tinta-3);
+  border-radius: 50%;
+  background: var(--patio);
+}
+
+.opciones .react-aria-Radio[data-selected]::before {
+  border: 0.4rem solid var(--morado);
+}
+
+.opciones .react-aria-Radio[data-focus-visible]::before {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+.opciones[data-invalid] .react-aria-Radio::before {
+  border-color: var(--error);
+}
+
+/* Reactivos de una prueba: las opciones en fila (envuelven en el celular), no una columna de 4 por reactivo. */
+.opciones.en-fila {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  column-gap: 1.25rem;
+}
+
+.opciones.en-fila .etiqueta-campo,
+.opciones.en-fila .error-campo {
+  grid-column: 1 / -1;
+}
+
+/* Explicación bajo una opción: alineada con su texto, no con el círculo. */
+.ayuda-opcion {
+  margin: -0.25rem 0 0.5rem 1.875rem;
+  color: var(--tinta-2);
+}
+
+/* La casilla no trae el alto táctil del radio: su ayuda no se sube. */
+.casilla + .ayuda-opcion {
+  margin-top: 0;
+}
+
+/* Estadísticas: Desde y Hasta juntos; en el celular bajan a otra línea. */
+.selector-rango {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+}
+
+/* Un aviso con varios párrafos o un botón. */
+div.aviso-error {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+/* Fase 15b: un error de lectura con su botón para reintentar, y el estado vacío común. */
+.aviso-reintentar {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.vacio {
+  color: var(--tinta-2);
+}
+
+/* Bloqueo ARCO dentro de la zona de peligro: plegado, un renglón de texto hasta que se abre. */
+.zona-peligro .arco {
+  margin-top: 1rem;
+}
+
+/* Con margen: el gap de un <details> no llega a su contenido. */
+.zona-peligro .arco > :not(summary) + * {
+  margin-top: 0.75rem;
+}
+
+.zona-peligro .arco summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--tinta-2);
+  cursor: pointer;
+}
+
+/* Campo de archivo: el input nativo, transparente, cubre el botón traducido y recibe clic, teclado y foco. */
+.archivo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.archivo .boton-secundario {
+  position: relative;
+}
+
+.archivo input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.archivo .boton-secundario:has(input:focus-visible) {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+.archivo .boton-secundario:has(input:disabled) {
+  color: var(--tinta-3);
+}
+
+.archivo input:disabled {
+  cursor: default;
+}
+
+/* En el celular cada renglón se apila: etiqueta (data-etiqueta) y valor, sin columnas que se salgan. */
+@media (max-width: 40rem) {
+  .tabla-apilable thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .tabla-apilable tr {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--linea);
+  }
+
+  .tabla-apilable td {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .tabla-apilable td::before {
+    content: attr(data-etiqueta);
+    font-weight: 700;
+    color: var(--tinta-2);
+  }
+}
+
+/* Volver con texto, como las migas del resto de la app; regresa a donde estabas. */
+.volver-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  margin-left: -0.25rem;
+  padding: 0 0.5rem 0 0.25rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--morado-fuerte);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.volver-texto[data-hovered] {
+  background: var(--lavanda);
+}
+
+.volver-texto[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: 1px;
+}
+
+/* Pestañas horizontales (estadísticas, expediente, canales de aviso): una carpeta física.
+   Las pestañas, juntas y con esquinas de arriba redondeadas, asoman sobre el panel; la activa se
+   funde con él. Las del grupo de la ficha, en record.css. */
+.pestanas [role='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start; /* sin repartir alto sobrante entre renglones */
+  gap: 0.125rem;
+  /* Que la primera, con su curva (abajo), no se monte en la esquina de la carpeta. */
+  padding-inline: 1rem;
+}
+
+.pestanas [role='tab'] {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--lavanda-fuerte);
+  border-bottom: none;
+  border-radius: 0.5rem 0.5rem 0 0;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--morado-fuerte);
+  /* Las inactivas quedan «detrás», en lavanda. */
+  background: var(--lavanda);
+  cursor: pointer;
+  outline: none;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pestanas [role='tab'][data-hovered] {
+  background: var(--lavanda-fuerte);
+}
+
+/* La activa es del color del panel y tapa su borde de arriba: carpeta abierta. El panel sube
+   1px bajo ella (no al revés): así nada sale del tablist y su overflow en celular no lo recorta. */
+.pestanas [role='tab'][data-selected] {
+  position: relative;
+  z-index: 1;
+  background: var(--patio);
+}
+
+/* Esquinas cóncavas: el contorno de la activa baja y se curva hacia afuera hasta la línea del panel.
+   El anillo es el borde; el patio de afuera borra la línea del panel bajo la curva. */
+.pestanas [role='tab'][data-selected]::before,
+.pestanas [role='tab'][data-selected]::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  pointer-events: none;
+}
+
+.pestanas [role='tab'][data-selected]::before {
+  left: -0.5rem;
+  background: radial-gradient(circle at 0 0, transparent calc(0.5rem - 1px), var(--lavanda-fuerte) calc(0.5rem - 1px), var(--lavanda-fuerte) 0.5rem, var(--patio) 0.5rem);
+}
+
+.pestanas [role='tab'][data-selected]::after {
+  right: -0.5rem;
+  background: radial-gradient(circle at 100% 0, transparent calc(0.5rem - 1px), var(--lavanda-fuerte) calc(0.5rem - 1px), var(--lavanda-fuerte) 0.5rem, var(--patio) 0.5rem);
+}
+
+.pestanas [role='tab'][data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: 2px;
+}
+
+/* El cuerpo de la carpeta: un contorno suave alrededor del contenido. */
+.pestanas [role='tabpanel'] {
+  margin-top: -1px;
+  border: 1px solid var(--lavanda-fuerte);
+  border-radius: 0.5rem;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  background: var(--patio);
+}
+
+/* En celular y tablet: una fila que se desliza, no tres o cuatro renglones de pestañas. */
+@media (max-width: 56rem) {
+  .pestanas [role='tablist'] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .pestanas [role='tab'] {
+    flex: none;
+  }
+}
+
+/* Mensajes flotantes (ui/avisos.tsx): abajo al centro, sin tapar la acción principal. */
+.toasts {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  outline: none;
+  /* No invasivo: los clics pasan al botón que quede debajo; solo «Cerrar» los recibe. */
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+  color: #fff;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.18);
+  animation: toast-entra 180ms ease-out;
+}
+
+.toast-exito {
+  background: var(--exito);
+}
+
+.toast-error {
+  background: var(--error);
+}
+
+.toast[data-focus-visible] {
+  outline: 2px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+.toast-contenido {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+/* El icono va en CSS (texto alterno vacío): el lector y las pruebas leen solo el mensaje. */
+.toast-contenido::before {
+  font-weight: 700;
+}
+
+.toast-exito .toast-contenido::before {
+  content: '✓' / '';
+}
+
+.toast-error .toast-contenido::before {
+  content: '!' / '';
+}
+
+.toast-cerrar {
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.toast-cerrar[data-hovered] {
+  background: rgb(255 255 255 / 0.15);
+}
+
+.toast-cerrar[data-focus-visible] {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* Solo se desliza: con opacidad, axe mediría el contraste a medio camino. */
+@keyframes toast-entra {
+  from {
+    translate: 0 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

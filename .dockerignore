@@ -1,0 +1,18 @@
+.git
+.github
+.claude
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+frontend/dist
+backend/var
+backend/*.sqlite3
+# ASVS B-12: la imagen de producción no lleva las pruebas.
+backend/tests
+.env
+docs
+graphify-out
+backend/loadtest

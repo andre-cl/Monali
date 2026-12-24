@@ -1,0 +1,529 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--riel) minmax(0, 1fr) var(--marco);
+  min-height: 100dvh;
+  /* El muro llega hasta abajo aunque la página sea más alta que la pantalla. */
+  background: linear-gradient(to right, var(--muro) var(--riel), var(--patio) var(--riel));
+}
+
+.saltar {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.75rem 1.25rem;
+  background: var(--patio);
+  color: var(--tinta);
+  font-weight: 700;
+}
+
+.saltar:focus {
+  top: 1rem;
+}
+
+/* El muro: navegación en un plano morado entero. */
+.muro {
+  background: var(--muro);
+  color: var(--muro-texto);
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem 0 1.5rem;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.muro :focus-visible {
+  outline-color: var(--muro-texto);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1.5rem 2rem;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--muro-texto);
+  text-decoration: none;
+}
+
+.secciones-marco {
+  position: relative;
+}
+
+.secciones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  position: relative; /* los enlaces van sobre el plano que se desliza */
+}
+
+/* Firma del mundo: un solo plano oscuro que se desliza sobre el muro hasta la sección activa,
+   como la luz rasante que se mueve por un muro de Barragán. */
+.plano-activo {
+  position: absolute;
+  inset: 0 0 auto;
+  background: var(--muro-activo);
+  transform: translateY(var(--plano-y, 0));
+  height: var(--plano-alto, 0);
+  pointer-events: none;
+}
+
+.secciones-marco[data-listo='true'] .plano-activo {
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    height 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+
+
+.secciones a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.secciones a {
+  padding: 0.75rem 1.5rem;
+  color: var(--muro-texto);
+  text-decoration: none;
+  font-size: 1.0625rem;
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.secciones a:hover {
+  background: color-mix(in oklab, var(--muro) 70%, var(--muro-activo));
+}
+
+.secciones a[aria-current='page'] {
+  background: transparent;
+  font-weight: 700;
+}
+
+.pie {
+  margin-top: auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  color: var(--muro-texto-2);
+}
+
+.pie a {
+  color: var(--muro-texto-2);
+}
+
+.atribucion {
+  margin: 0.75rem 0 0;
+  padding: 0 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--muro-texto-2);
+}
+
+.logo-org {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+/* Botones de ícono del pie: compactar, configuración y salir. */
+.ajustes-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  background: transparent;
+  color: var(--muro-texto);
+  border: 0;
+  cursor: pointer;
+}
+
+.ajustes-boton[data-pressed],
+.ajustes-boton[data-hovered] {
+  background: var(--muro-activo);
+}
+
+/* Compactar: las flechas apuntan hacia donde se moverá el riel. */
+.compactar[aria-pressed='true'] svg {
+  transform: scaleX(-1);
+}
+
+/* La configuración: ventana ancha con las secciones a la izquierda, como un riel en pequeño.
+   Va en un portal fuera del muro, por eso sus reglas no cuelgan de .muro. */
+.flotante.ajustes-ventana {
+  width: min(64rem, 100%);
+  height: min(44rem, calc(100dvh - 2rem));
+  padding: 0;
+  overflow: hidden;
+}
+
+.ajustes-ventana [role='dialog'] {
+  height: 100%;
+}
+
+.ajustes-pestanas {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  height: 100%;
+}
+
+.ajustes-pestanas > [role='tablist'] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem;
+  background: var(--muro);
+  overflow-y: auto;
+}
+
+.ajustes-pestanas > [role='tablist'] > [role='tab'] {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  color: var(--muro-texto-2);
+  cursor: pointer;
+  outline: none;
+  flex: none;
+}
+
+.ajustes-pestanas > [role='tablist'] > [role='tab'][data-hovered] {
+  color: var(--muro-texto);
+}
+
+/* Título de grupo encima de su primera sección; fuera de la pestaña para que el fondo activo no lo cubra. */
+.ajustes-pestanas > [role='tablist'] > [role='tab'][data-grupo] {
+  position: relative;
+  margin-top: 1.75rem;
+}
+
+.ajustes-pestanas > [role='tablist'] > [role='tab'][data-grupo]:first-child {
+  margin-top: 1.25rem;
+}
+
+.ajustes-pestanas > [role='tablist'] > [role='tab'][data-grupo]::before {
+  content: attr(data-grupo);
+  position: absolute;
+  bottom: 100%;
+  left: 0.75rem;
+  padding-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--muro-texto-2);
+}
+
+/* La sección activa es el plano del riel: el mismo morado oscuro. */
+.ajustes-pestanas > [role='tablist'] > [role='tab'][data-selected] {
+  background: var(--muro-activo);
+  color: var(--muro-texto);
+  font-weight: 700;
+}
+
+.ajustes-pestanas > [role='tablist'] > [role='tab'][data-focus-visible] {
+  outline: 3px solid var(--muro-texto);
+  outline-offset: -3px;
+}
+
+.ajustes-panel {
+  overflow-y: auto;
+  padding: 1.5rem 2rem 2rem;
+  outline: none;
+}
+
+/* Que el título de cada sección no quede debajo de la X. */
+.ajustes-panel h1 {
+  margin-top: 0;
+  padding-right: 2.5rem;
+  font-size: 1.75rem;
+}
+
+/* El botón de un encabezado tampoco va debajo de la X. */
+.ajustes-panel .encabezado {
+  margin-top: 0;
+  padding-right: 3rem;
+}
+
+.ajustes-panel .encabezado h1 {
+  padding-right: 0;
+}
+
+/* Un solo ritmo vertical en todas las secciones, en vez de márgenes sueltos por componente. */
+.ajustes-panel > section > * {
+  margin-block: 0;
+}
+
+.ajustes-panel > section > * + * {
+  margin-top: 1.5rem;
+}
+
+/* Cada subsección arranca tras una línea tenue. */
+.ajustes-panel > section > h2 {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--linea);
+}
+
+/* Si la primera subsección sigue directo al título de la sección, la línea sobra. */
+.ajustes-panel > section > :is(h1, .encabezado) + h2 {
+  margin-top: 1.5rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* El texto de una subsección va pegado a su título, no al ritmo general. */
+.ajustes-panel > section > h2 + * {
+  margin-top: 0.75rem;
+}
+
+/* Una subsección en su propio <section> (Importar, Mi cuenta): el mismo corte y ritmo que las sueltas. */
+.ajustes-panel > section > section {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--linea);
+}
+
+.ajustes-panel > section > section > h2 {
+  margin: 0;
+}
+
+.ajustes-panel > section > section > :is(.boton, .boton-secundario) {
+  justify-self: start;
+}
+
+.ajustes-panel[data-focus-visible] {
+  outline: 3px solid var(--morado);
+  outline-offset: -3px;
+}
+
+.preferencias {
+  max-width: 28rem;
+}
+
+.idiomas {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.idiomas button {
+  font: inherit;
+  background: transparent;
+  color: var(--morado-fuerte);
+  font-weight: 700;
+  border: 0;
+  padding: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.idiomas button:hover {
+  background: var(--lavanda-fuerte);
+}
+
+.idiomas button[aria-pressed='true'] {
+  background: var(--muro);
+  color: var(--muro-texto);
+}
+
+/* En el celular: la ventana ocupa la pantalla y las secciones van arriba, en una fila que se desliza. */
+@media (max-width: 40rem) {
+  .flotante-fondo:has(.ajustes-ventana) {
+    padding: 0;
+  }
+
+  .flotante.ajustes-ventana {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  .ajustes-pestanas {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .ajustes-pestanas > [role='tablist'] {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0.5rem 3.5rem 0.5rem 0.5rem; /* la X queda sobre la fila */
+    scroll-padding-inline: 0.5rem 3.5rem; /* la activa, al deslizarse a la vista, no queda debajo de la X */
+  }
+
+  /* En la fila no caben títulos: cada grupo se separa con aire. */
+  .ajustes-pestanas > [role='tablist'] > [role='tab'][data-grupo],
+  .ajustes-pestanas > [role='tablist'] > [role='tab'][data-grupo]:first-child {
+    margin-top: 0;
+  }
+
+  .ajustes-pestanas > [role='tablist'] > [role='tab'][data-grupo]:not(:first-child) {
+    margin-left: 1rem;
+  }
+
+  .ajustes-pestanas > [role='tablist'] > [role='tab'][data-grupo]::before {
+    display: none;
+  }
+
+  .ajustes-panel {
+    padding: 1.25rem 1rem 2rem;
+  }
+
+  .ajustes-panel .encabezado {
+    padding-right: 0;
+  }
+
+  .ajustes-panel h1 {
+    padding-right: 0;
+  }
+
+  /* La X cae sobre la fila morada: toma su color y la tapa, para que las pestañas pasen por debajo. */
+  .ajustes-ventana .flotante-cerrar {
+    z-index: 1;
+    top: 0;
+    right: 0;
+    width: 3.5rem;
+    height: 3.75rem; /* alto de la fila: 2.75rem de pestaña + 0.5rem arriba y abajo */
+    color: var(--muro-texto);
+    background: var(--muro);
+  }
+
+  .ajustes-ventana .flotante-cerrar[data-hovered] {
+    background: var(--muro-activo);
+  }
+}
+
+.menu-boton {
+  display: none;
+}
+
+/* El patio: donde se trabaja. */
+.patio {
+  grid-column: 2;
+  grid-row: 1;
+  background: var(--patio);
+  padding: 2.5rem clamp(1.5rem, 4vw, 3.5rem) 4rem;
+  min-width: 0;
+}
+
+/* El plano ocre que enmarca el patio. */
+.marco-ocre {
+  grid-column: 3;
+  grid-row: 1;
+  background: var(--marco-lila);
+}
+
+/* En /inicio/editar la franja es el menú de subpaneles; desplegado, se ensancha. */
+.shell:has(.inicio-menu[data-abierto='true']) {
+  --marco: 18rem;
+}
+
+@media (max-width: 56rem) {
+  .shell {
+    background: var(--patio);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 0.5rem 1fr;
+  }
+
+  .muro {
+    position: static;
+    height: auto;
+    padding: 0.75rem 1rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .marca {
+    padding: 0;
+  }
+
+  .menu-boton {
+    display: inline-flex;
+    font: inherit;
+    font-weight: 700;
+    background: var(--muro-activo);
+    color: var(--muro-texto);
+    border: 0;
+    padding: 0.5rem 1rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+
+  .muro-cuerpo {
+    display: none;
+    flex-basis: 100%;
+  }
+
+  .muro-cuerpo[data-abierto='true'] {
+    display: grid;
+    gap: 1rem;
+    padding-top: 0.75rem;
+  }
+
+  .secciones a {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .pie {
+    padding: 0 0.5rem;
+  }
+
+  /* En celular el menú ya se despliega: compactar no aplica. */
+  .compactar {
+    display: none;
+  }
+
+  .marco-ocre {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .patio {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 1.75rem 1.25rem 3rem;
+  }
+}
+
+@media (min-width: 56.01rem) {
+  .muro-cuerpo {
+    display: contents;
+  }
+
+  /* Riel compacto: solo íconos. Las etiquetas quedan para el lector de pantalla (patrón sr-only). */
+  .shell[data-compacto='true'] {
+    --riel: 4.5rem;
+  }
+
+  .shell[data-compacto='true'] .etiqueta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .shell[data-compacto='true'] .marca,
+  .shell[data-compacto='true'] .secciones a {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .shell[data-compacto='true'] .atribucion {
+    padding: 0 0.25rem;
+    text-align: center;
+  }
+
+  .shell[data-compacto='true'] .pie {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0;
+  }
+}

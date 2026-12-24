@@ -1,0 +1,7 @@
+frontend/node_modules/
+backend/.venv/
+graphify-out/
+.archify/
+frontend/dist/
+# YAML de contenido (pruebas y plantillas): datos, no código; el parser de semgrep falla con ellos.
+content/
