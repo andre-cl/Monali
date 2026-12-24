@@ -14,11 +14,12 @@ use monali_nucleo::secciones::{Contenido, Seccion};
 use monali_nucleo::{Error, Resultado, llaves};
 use slint::{ComponentHandle, ModelRc, SharedString};
 
+use crate::citas::agenda_a_medias;
 use crate::cuenta::hora;
 use crate::plantillas::plantilla_a_medias;
 use crate::{
     Acciones, App, CampoPlantilla, Confirmar, Datos, Ficha, Fila, Pantalla, Pestana, Pregunta, Sesion,
-    Textos, VistaNotas, VistaPlantillas, modelo,
+    Textos, VistaAgenda, VistaNotas, VistaPlantillas, modelo,
 };
 
 /// En el orden de `Textos.sexos`.
@@ -30,6 +31,10 @@ const HALLADOS: usize = 50;
 pub enum Salida {
     Ir(Pantalla),
     Paciente(String),
+    Agenda(VistaAgenda),
+    Cita(String),
+    Pago(String),
+    Finanzas,
     Cerrar,
 }
 
@@ -38,7 +43,7 @@ pub fn ficha_a_medias(datos: &Datos) -> bool {
     datos.get_pantalla() == Pantalla::Formulario && datos.get_borrador() != datos.get_ficha()
 }
 
-fn fila(p: &Paciente) -> Fila {
+pub fn fila(p: &Paciente) -> Fila {
     Fila {
         uid: (&p.uid).into(),
         nombre: p.nombre().into(),
@@ -119,7 +124,7 @@ fn claves<'a>(lista: impl IntoIterator<Item = &'a Diagnostico>) -> ModelRc<Fila>
 }
 
 impl Sesion {
-    fn nombre_de(&self, uid: &str) -> String {
+    pub fn nombre_de(&self, uid: &str) -> String {
         self.pacientes.iter().find(|p| p.uid == uid).map(Paciente::nombre).unwrap_or_default()
     }
 
@@ -242,11 +247,11 @@ impl App {
         })
     }
 
-    /// `false` si hay una ficha o una plantilla a medias: la ventana pregunta qué hacer con ella.
+    /// `false` si hay una ficha, una plantilla o algo de la agenda a medias: la ventana pregunta qué hacer con ella.
     pub fn puede_salir(&self, a: Salida) -> bool {
         let mut puede = true;
         self.con(|datos, s| {
-            if ficha_a_medias(datos) || plantilla_a_medias(datos) {
+            if ficha_a_medias(datos) || plantilla_a_medias(datos) || agenda_a_medias(datos) {
                 puede = false;
                 s.salida = Some(a);
                 datos.set_descartar(true);
@@ -262,12 +267,17 @@ impl App {
             salida = s.salida.take();
             datos.set_borrador(datos.get_ficha());
             datos.set_plantilla_tocada(false);
+            datos.set_agenda_tocada(false);
             datos.set_descartar(false);
             Ok(())
         });
         match salida {
             Some(Salida::Ir(pantalla)) => self.ir(pantalla),
             Some(Salida::Paciente(uid)) => self.ver_paciente(&uid),
+            Some(Salida::Agenda(vista)) => self.ver_agenda(vista),
+            Some(Salida::Cita(uid)) => self.abrir_cita(&uid),
+            Some(Salida::Pago(uid)) => self.ver_pago(&uid),
+            Some(Salida::Finanzas) => self.ver_finanzas(),
             Some(Salida::Cerrar) => {
                 // Solo falla si la ventana ya no existe.
                 let _ = self.ventana.upgrade().map(|v| v.hide());
@@ -656,7 +666,7 @@ impl App {
         datos.set_versiones(ModelRc::default());
         datos.set_editando(false);
         datos.set_pestana(Pestana::Notas);
-        datos.set_citas(ModelRc::default());
+        Self::vaciar_agenda(&datos);
         datos.set_tramos(ModelRc::default());
         datos.set_seleccion(ModelRc::default());
         *self.lienzo.borrow_mut() = crate::Lienzo::nuevo();
@@ -665,7 +675,7 @@ impl App {
 
 /// Una sesión recién abierta, con la lista ya en la memoria.
 pub fn sesion(boveda: Boveda) -> Resultado<Sesion> {
-    let zona = boveda.perfil()?.zona();
+    let hoy = monali_nucleo::agenda::hoy(&boveda.perfil()?.zona());
     Ok(Sesion {
         pacientes: boveda.pacientes()?,
         boveda,
@@ -687,7 +697,13 @@ pub fn sesion(boveda: Boveda) -> Resultado<Sesion> {
         tocado: false,
         editor: None,
         salida: None,
-        lunes: monali_nucleo::agenda::lunes(monali_nucleo::agenda::hoy(&zona)),
+        dia: hoy,
+        periodo: (hoy.first_of_month(), hoy.last_of_month()),
+        gastos: vec![],
+        calendario: VistaAgenda::Semana,
+        tipos: vec![],
+        consultorios: vec![],
+        salas: vec![],
     })
 }
 

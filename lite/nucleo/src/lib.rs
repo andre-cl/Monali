@@ -6,20 +6,25 @@ pub mod agenda;
 pub mod base;
 pub mod bitacora;
 pub mod cie;
+pub mod citas;
 pub mod clave;
 pub mod contenido;
 #[cfg(test)]
 mod cortes;
+pub mod dinero;
 mod disco;
 pub mod editor;
 pub mod ejemplo;
 mod esquema;
 pub mod expediente;
+pub mod finanzas;
+pub mod horario;
 pub mod identidad;
 pub mod llaves;
 pub mod markdown;
 pub mod notas;
 pub mod pacientes;
+pub mod pagos;
 pub mod pais;
 pub mod paquete;
 pub mod pdf;
@@ -31,6 +36,7 @@ mod pruebas;
 pub mod recuperacion;
 pub mod respaldo;
 pub mod secciones;
+pub mod servicios;
 pub mod sobre;
 mod sodio;
 pub mod tareas;
@@ -77,6 +83,8 @@ pub enum Error {
     Cie(u64),
     /// Una plantilla que no es válida: por qué, y en cuál de sus campos (desde 1; 0, en ninguno en especial).
     Plantilla(&'static str, u32),
+    /// No se agendó ninguna cita de la serie: en estas fechas no se puede, y por qué.
+    Serie(Vec<(jiff::civil::Date, &'static str)>),
     /// A una nota le falta este campo de su plantilla, o su valor no es válido.
     Campo(String),
 }
@@ -97,6 +105,7 @@ impl Error {
             Self::NoCoincide => "no_coincide",
             Self::Dato(campo) => campo,
             Self::Plantilla(codigo, _) => codigo,
+            Self::Serie(_) => "serie",
             Self::Campo(_) => "nota_campo",
             Self::NoEsta => "no_esta",
             Self::MasNueva => "mas_nueva",

@@ -217,9 +217,12 @@ mod tests {
 
     use super::*;
     use crate::adjuntos::Destino;
-    use crate::base::Cita;
+    use crate::citas::{Cada, Estado, Pedido};
     use crate::notas::Borrador;
-    use crate::pruebas::{INICIO, abre, adjunta, codigo, completo, crear, en_narrativa, llena, paciente};
+    use crate::pagos::{Metodo, Tipo};
+    use crate::pruebas::{
+        INICIO, abre, adjunta, codigo, completo, crear, en_narrativa, llena, lunes, paciente,
+    };
     use crate::secciones::{Contenido, Seccion};
     use crate::tareas::Tarea;
 
@@ -372,11 +375,27 @@ mod tests {
         });
         let adjuntos: Vec<_> = adjuntos.collect();
         assert!(b.ver_paciente(&otro.uid).unwrap().iter().any(|e| e.alerta));
+        let cita = b.citas(INICIO, INICIO + 1).unwrap().remove(0);
+        b.agregar_excepcion(lunes(0, 0, 0), lunes(9, 0, 0), true).unwrap();
+        let pedido = |inicio| Pedido {
+            paciente: &p.uid,
+            tipo: &cita.tipo,
+            sala: None,
+            inicio,
+            estado: Estado::Solicitada,
+        };
+        let serie = b.agendar_serie(&pedido(lunes(0, 10, 0)), Cada::Semana, 2).unwrap();
+        // Lo que pagó no se le cobra a nadie más, y su número de recibo no se vuelve a usar.
+        let pago = b.cobrar(&cita.uid, 100, Tipo::Pago, Metodo::Efectivo).unwrap();
+        let hecha = Pedido { estado: Estado::Completada, ..pedido(lunes(2, 10, 0)) };
+        b.agendar(&hecha).unwrap();
+        let todo = || b.finanzas(date(1990, 1, 1), date(2199, 1, 1)).unwrap();
+        assert!(todo().cobrado == 100 && todo().pendiente > 0);
         b.bloquear_paciente(&p.uid, " Pidió cancelar sus datos ").unwrap();
 
         let revisar = |b: &Boveda| {
             assert_eq!(b.pacientes().unwrap(), std::slice::from_ref(&otro));
-            assert!(b.citas(INICIO, INICIO + 1).unwrap().is_empty());
+            assert!(b.citas(0, i64::MAX).unwrap().is_empty());
             let quedan = b.ver_paciente(&otro.uid).unwrap();
             assert_eq!(quedan.iter().map(|e| &e.uid).collect::<Vec<_>>(), [&solo_del_otro]);
             assert!(!quedan[0].alerta);
@@ -418,17 +437,31 @@ mod tests {
             }
             assert!(b.adjuntos(&solo_del_otro).unwrap().is_empty());
             assert!(b.tareas(&solo_del_otro).unwrap().is_empty());
+            let libre = lunes(1, 10, 0);
             let no_esta = [
                 codigo(b.ver_paciente(&p.uid)),
                 codigo(b.guardar_paciente(&p)),
                 codigo(b.archivar(&p.uid, false)),
                 codigo(b.bloquear_paciente(&p.uid, "")),
                 codigo(b.nuevo_expediente(&[&p.uid])),
-                codigo(b.agendar(&Cita { paciente: p.uid.clone(), inicio: 1, fin: 2 })),
+                codigo(b.agendar(&pedido(libre))),
+                codigo(b.agendar_serie(&pedido(libre), Cada::Semana, 2)),
+                codigo(b.cita(&cita.uid)),
+                codigo(b.marcar(&cita.uid, Estado::Cancelada)),
+                codigo(b.reagendar(&cita.uid, libre, None)),
+                codigo(b.cancelar_serie(&serie, 0)),
                 codigo(b.ver_expediente(&suyo)),
                 codigo(b.ver_expediente(&familia)),
             ];
-            assert_eq!(no_esta, ["no_esta"; 8]);
+            assert_eq!(no_esta, ["no_esta"; 13]);
+            let no_esta = [
+                codigo(b.cuenta(&cita.uid)),
+                codigo(b.cobrar(&cita.uid, 1, Tipo::Pago, Metodo::Efectivo)),
+                codigo(b.anular_pago(&pago)),
+                codigo(b.recibo(&pago)),
+            ];
+            assert_eq!(no_esta, ["no_esta"; 4]);
+            assert_eq!(b.finanzas(date(1990, 1, 1), date(2199, 1, 1)).unwrap(), Default::default());
             // Ni se parece a nadie: decirlo sería mostrarlo.
             let igual = Paciente { uid: crate::llaves::uid(), apellidos: "Única".into(), ..p.clone() };
             assert!(matches!(b.dar_de_alta(&igual, false).unwrap(), Alta::Hecha(_)));
@@ -456,6 +489,12 @@ mod tests {
             &format!("UPDATE nota SET expediente = '{solo_del_otro}'"),
             &format!("UPDATE adjunto SET expediente = '{solo_del_otro}'"),
             &format!("UPDATE tarea SET expediente = '{solo_del_otro}'"),
+            &format!("UPDATE cita SET paciente = '{otra}'"),
+            &format!(
+                "REPLACE INTO cita SELECT uid, '{otra}', tipo, sala, serie, inicio, fin, estado, precio FROM cita"
+            ),
+            "DELETE FROM pago",
+            "UPDATE pago SET cita = 'x'",
         ] {
             let error = b.con.execute(sql, []).err().and_then(|e| e.sqlite_extended_error_code());
             assert_eq!(error, Some(rusqlite::ffi::SQLITE_CONSTRAINT_TRIGGER), "{sql}");
@@ -466,7 +505,12 @@ mod tests {
             assert!(rowid.is_err(), "{tabla}: sin otra forma de reemplazar una fila");
         }
         drop(b);
-        revisar(&abre(dir.path(), crate::pruebas::CLAVE).unwrap());
+        let b = abre(dir.path(), crate::pruebas::CLAVE).unwrap();
+        revisar(&b);
+        let suya = Pedido { paciente: &otro.uid, ..pedido(lunes(3, 10, 0)) };
+        let suya = b.agendar(&suya).unwrap();
+        b.cobrar(&suya, 1, Tipo::Pago, Metodo::Efectivo).unwrap();
+        assert_eq!(b.cuenta(&suya).unwrap().pagos[0].numero, 2);
     }
 
     #[test]

@@ -21,7 +21,7 @@ type Llave = Zeroizing<[u8; 32]>;
 const BLOQUEOS: [u32; 6] = [5, 10, 15, 30, 60, 0];
 const CONSERVAR: [u32; 4] = [5, 14, 30, 60];
 /// Lo que va antes del punto en cada acción de la bitácora.
-pub const GRUPOS: [&str; 11] = [
+pub const GRUPOS: [&str; 16] = [
     "",
     "auth",
     "cuenta",
@@ -31,6 +31,11 @@ pub const GRUPOS: [&str; 11] = [
     "notas",
     "plantillas",
     "agenda",
+    "consultorios",
+    "salas",
+    "pago",
+    "gasto",
+    "finanzas",
     "respaldo",
     "bitacora",
 ];
@@ -75,7 +80,7 @@ impl App {
         self.actividad();
     }
 
-    fn datos(&self, f: impl FnOnce(&Ventana, &Datos)) {
+    pub fn datos(&self, f: impl FnOnce(&Ventana, &Datos)) {
         if let Some(v) = self.ventana.upgrade() {
             f(&v, &v.global::<Datos>());
         }
@@ -546,6 +551,9 @@ impl App {
                 perdido = "plantilla_perdida";
             } else if crate::adjuntos::tarea_a_medias(d) {
                 perdido = "tarea_perdida";
+            } else if crate::citas::agenda_a_medias(d) {
+                let gasto = d.get_pantalla() == Pantalla::Finanzas;
+                perdido = if gasto { "gasto_perdido" } else { "agenda_perdida" };
             }
         });
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado

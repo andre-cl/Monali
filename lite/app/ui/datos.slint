@@ -3,7 +3,25 @@
 export struct Fila { uid: string, nombre: string, detalle: string, numero: int, alerta: bool }
 // Los datos de un paciente, como se escriben. `sexo` es un lugar en `Textos.sexos`.
 export struct Ficha { nombres: string, apellidos: string, nacimiento: string, sexo: int, telefono: string, email: string, domicilio: string, liga: string, curp: string }
-export struct Bloque { dia: int, minuto: int, duracion: int, hora: string, nombre: string, uid: string }
+// Un día del calendario. `semana`: 0 es lunes; `fuera`: es de otro mes; `festivo`: ese día no se atiende.
+export struct Dia { semana: int, numero: int, mes: int, anio: int, hoy: bool, fuera: bool, festivo: bool, citas: int }
+// Una cita sobre las horas. `dia` es un lugar en `Datos.dias`; si se encima con otras, va en un carril de varios.
+export struct Bloque { uid: string, nombre: string, dia: int, minuto: int, duracion: int, hora: string, estado: int, color: color, carril: int, carriles: int }
+export struct CitaAbierta { uid: string, paciente: string, nombre: string, semana: int, numero: int, mes: int, anio: int, horas: string, tipo: string, sala: string, liga: string, estado: int, serie: bool }
+// Lo que se debe de una cita, ya escrito en pesos.
+export struct CuentaAbierta { precio: string, pagado: string, saldo: string }
+// `categoria` es un lugar en `Textos.categorias`.
+export struct FormaGasto { uid: string, concepto: string, categoria: int, monto: string, fecha: string, mensual: bool, hasta: string }
+// Lo de un periodo, ya escrito.
+export struct ResumenVisto { desde: string, hasta: string, cobrado: string, pendiente: string, gastos: string, utilidad: string }
+export struct FormaPago { monto: string, tipo: int, metodo: int }
+// Lo que se escribe. `tipo`, `sala` y lo demás que se elige son lugares en sus listas.
+export struct FormaCita { paciente: string, nombre: string, fecha: string, hora: string, tipo: int, sala: int, repetir: int, veces: string, confirmada: bool }
+export struct FormaTipo { uid: string, nombre: string, duracion: string, precio: string, color: int, modalidad: int, prueba: int, activo: bool }
+// `de`: el consultorio de una sala; vacío, es un consultorio.
+export struct FormaLugar { uid: string, de: string, nombre: string, direccion: string }
+export struct FormaRegla { dia: int, desde: string, hasta: string }
+export struct FormaLibre { clase: int, desde-fecha: string, desde-hora: string, hasta-fecha: string, hasta-hora: string }
 // Medidas del editor en pixeles lógicos, relativas a la hoja.
 export struct Caja { x: float, y: float, ancho: float, alto: float }
 export struct Tramo { sitio: Caja, texto: string, tamano: float, negrita: bool, cursiva: bool, titulo: bool }
@@ -12,14 +30,15 @@ export struct Perfil { nombre: string, cedula: string, consultorio: string, zona
 export struct Ajustes { bloqueo: int, carpeta: string, automatico: bool, conservar: int }
 export struct Suceso { id: int, cuando: string, accion: string, objeto: string }
 // Hasta `restaurar` van sin sesión, en su propio recuadro.
-export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, bitacora, plantillas, ajustes }
+export enum Pantalla { acceso, alta, kit, recuperar, clave-nueva, restaurar, pacientes, formulario, ficha, familia, expediente, agenda, finanzas, bitacora, plantillas, ajustes }
 export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
 
 // Las del expediente.
 export enum Pestana { notas, historia, diagnosticos, medicacion, contactos, siguiente, adjuntos, tareas }
 
 export enum VistaNotas { lista, escribir, elegir, leer, adjuntos }
-export enum Confirmar { nada, firmar, descartar, cambiar, olvidar, quitar }
+export enum Confirmar { nada, firmar, descartar, cambiar, olvidar, quitar, atendida, cancelar-cita, cancelar-serie, borrar, anular }
+export enum VistaAgenda { dia, semana, mes, cita, pagos, pago, paciente, nueva, mover, horario, libres, tipos, tipo, lugares, lugar }
 // Cómo se contesta un campo: con el editor, en un renglón o eligiendo.
 export enum Clase { formato, renglon, opciones }
 export struct Pregunta { clase: Clase, etiqueta: string, ayuda: string, pista: string, obligatoria: bool }
@@ -150,8 +169,45 @@ export global Datos {
     in-out property <float> arriba;
     in-out property <float> visible: 600;
     in property <bool> guardado: true;
-    in property <[Bloque]> citas;
-    in property <[string]> dias;
+    // La agenda.
+    in property <VistaAgenda> vista-agenda: VistaAgenda.semana;
+    in property <Dia> agenda-dia; // el día alrededor del que se ve
+    in property <[Dia]> dias;
+    in property <[Bloque]> citas; // por hora
+    in property <int> primera-hora: 8;
+    in property <int> ultima-hora: 21;
+    in-out property <int> cita-marcada; // por donde van las flechas
+    in-out property <int> dia-marcado;
+    in property <int> agenda-falta; // para agendar: 1, el horario; 2, un tipo de cita
+    in-out property <bool> agenda-tocada; // hay algo escrito sin guardar, en la agenda o en las finanzas
+    in property <CitaAbierta> cita;
+    in property <CuentaAbierta> cuenta; // la de esa cita
+    // `numero`: el del recibo. `nombre`: su método, un lugar en `Textos.metodos`, + 4 × el tipo. `alerta`: está anulado.
+    in property <[Fila]> pagos;
+    in property <Fila> pago; // el que está a la vista
+    in-out property <FormaPago> forma-pago;
+    // Las finanzas de un periodo. Lo que se escribe en un gasto también cuenta en `agenda-tocada`.
+    in-out property <string> finanzas-desde;
+    in-out property <string> finanzas-hasta;
+    in property <ResumenVisto> resumen;
+    in property <[Fila]> gastos; // `numero`: su categoría, + 8 si es mensual
+    in property <bool> editando-gasto;
+    in-out property <FormaGasto> forma-gasto;
+    in-out property <FormaCita> forma-cita;
+    in property <[string]> tipos-cita;
+    in property <[string]> salas;
+    in property <bool> sin-sala; // el tipo elegido es en línea
+    in property <[Fila]> choques; // en las fechas de una serie; `detalle` es un código
+    in property <[Fila]> reglas; // `numero`: el día
+    in-out property <FormaRegla> forma-regla;
+    in-out property <string> descanso;
+    in-out property <bool> festivos;
+    in property <[Fila]> excepciones; // `numero`: un lugar en `Textos.clases`
+    in-out property <FormaLibre> forma-libre;
+    in property <[Fila]> tipos; // `numero`: su modalidad, + 4 si ya no se ofrece
+    in-out property <FormaTipo> forma-tipo;
+    in property <[Fila]> lugares; // `numero`: 1 si es una sala
+    in-out property <FormaLugar> forma-lugar;
 }
 
 export global Acciones {
@@ -247,5 +303,42 @@ export global Acciones {
     callback mover-molde(int);
     callback tipo-molde();
     callback opciones-molde();
-    callback semana(int);
+    callback ver-agenda(VistaAgenda);
+    callback volver-a-agenda();
+    callback periodo(int); // -1, el anterior; 0, hoy; 1, el siguiente
+    callback ver-dia(int); // un lugar en `Datos.dias`
+    callback abrir-cita(string);
+    callback nueva-cita();
+    callback buscar-para-cita(string);
+    callback elegir-para-cita(string);
+    callback elegir-tipo();
+    callback agendar();
+    callback corregir-serie();
+    callback mover-cita();
+    callback guardar-movida();
+    callback marcar-cita(int); // un lugar en `Estado`
+    callback cancelar-serie();
+    callback ver-pagos();
+    callback ver-pago(string);
+    callback cobrar();
+    callback anular-pago();
+    callback guardar-recibo();
+    callback ver-finanzas();
+    callback cambiar-periodo(); // al que está escrito
+    callback mover-mes(int); // -1, el anterior; 0, este; 1, el siguiente
+    callback abrir-gasto(string); // vacío: uno nuevo
+    callback guardar-gasto();
+    callback borrar-gasto();
+    callback agregar-regla();
+    callback quitar-regla(int);
+    callback guardar-descanso();
+    callback trabajar-festivos(bool);
+    callback agregar-excepcion();
+    callback quitar-excepcion(string);
+    callback abrir-tipo(string); // vacío: uno nuevo
+    callback guardar-tipo();
+    callback abrir-lugar(string); // vacío: un consultorio nuevo
+    callback nueva-sala();
+    callback guardar-lugar();
+    callback borrar-lugar();
 }

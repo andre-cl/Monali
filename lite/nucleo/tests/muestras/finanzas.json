@@ -1,0 +1,981 @@
+{
+ "entrada": {
+  "pacientes": [
+   {
+    "nombre": "Ana",
+    "bloqueado": false
+   },
+   {
+    "nombre": "Beto",
+    "bloqueado": false
+   },
+   {
+    "nombre": "Caro",
+    "bloqueado": true
+   }
+  ],
+  "tipos": [
+   {
+    "nombre": "Sesión",
+    "en_linea": false,
+    "precio": "800.00",
+    "despues": "950.50"
+   },
+   {
+    "nombre": "En línea",
+    "en_linea": true,
+    "precio": "700.33",
+    "despues": "1.00"
+   },
+   {
+    "nombre": "Sin precio",
+    "en_linea": true,
+    "precio": "0.00",
+    "despues": "0.00"
+   }
+  ],
+  "citas": [
+   {
+    "paciente": 0,
+    "tipo": 0,
+    "inicio": "2026-03-02T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "300.10",
+      "pagado": "2026-02-20T12:00:00",
+      "tipo": "anticipo",
+      "metodo": "efectivo",
+      "anulado": false
+     },
+     {
+      "monto": "200.00",
+      "pagado": "2026-03-02T11:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 1,
+    "tipo": 0,
+    "inicio": "2026-03-03T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "500.00",
+      "pagado": "2026-03-03T11:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     },
+     {
+      "monto": "300.00",
+      "pagado": "2026-03-04T09:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 0,
+    "tipo": 1,
+    "inicio": "2026-03-04T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "700.33",
+      "pagado": "2026-03-04T11:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": true
+     },
+     {
+      "monto": "0.01",
+      "pagado": "2026-03-04T11:05:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 1,
+    "tipo": 0,
+    "inicio": "2026-03-05T10:00",
+    "estado": "cancelada",
+    "pagos": [
+     {
+      "monto": "150.25",
+      "pagado": "2026-03-01T18:00:00",
+      "tipo": "anticipo",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 0,
+    "tipo": 0,
+    "inicio": "2026-03-06T10:00",
+    "estado": "no_asistio",
+    "pagos": [
+     {
+      "monto": "400.00",
+      "pagado": "2026-03-06T10:30:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 0,
+    "tipo": 0,
+    "inicio": "2026-03-09T10:00",
+    "estado": "confirmada",
+    "pagos": [
+     {
+      "monto": "100.00",
+      "pagado": "2026-03-07T10:00:00",
+      "tipo": "anticipo",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 1,
+    "tipo": 0,
+    "inicio": "2026-02-27T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "11.11",
+      "pagado": "2026-02-28T23:59:59",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     },
+     {
+      "monto": "22.22",
+      "pagado": "2026-03-01T00:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 1,
+    "tipo": 0,
+    "inicio": "2026-04-06T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "33.33",
+      "pagado": "2026-03-31T23:59:59",
+      "tipo": "anticipo",
+      "metodo": "efectivo",
+      "anulado": false
+     },
+     {
+      "monto": "44.44",
+      "pagado": "2026-04-01T00:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 2,
+    "tipo": 0,
+    "inicio": "2026-03-10T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "500.00",
+      "pagado": "2026-03-10T11:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 2,
+    "tipo": 0,
+    "inicio": "2026-03-11T10:00",
+    "estado": "confirmada",
+    "pagos": [
+     {
+      "monto": "77.77",
+      "pagado": "2026-03-10T11:05:00",
+      "tipo": "anticipo",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 0,
+    "tipo": 2,
+    "inicio": "2026-03-12T10:00",
+    "estado": "completada",
+    "pagos": []
+   },
+   {
+    "paciente": 0,
+    "tipo": 0,
+    "inicio": "2026-03-13T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "900.00",
+      "pagado": "2026-03-13T11:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 1,
+    "tipo": 1,
+    "inicio": "2026-03-16T10:00",
+    "estado": "completada",
+    "pagos": [
+     {
+      "monto": "700.33",
+      "pagado": "2026-04-02T10:00:00",
+      "tipo": "pago",
+      "metodo": "efectivo",
+      "anulado": false
+     }
+    ]
+   },
+   {
+    "paciente": 1,
+    "tipo": 0,
+    "inicio": "2026-03-31T19:00",
+    "estado": "completada",
+    "pagos": []
+   }
+  ],
+  "gastos": [
+   {
+    "monto": "6500.55",
+    "fecha": "2026-01-31",
+    "mensual": true,
+    "hasta": null
+   },
+   {
+    "monto": "120.10",
+    "fecha": "2026-02-15",
+    "mensual": true,
+    "hasta": "2026-05-14"
+   },
+   {
+    "monto": "80.00",
+    "fecha": "2025-12-30",
+    "mensual": true,
+    "hasta": null
+   },
+   {
+    "monto": "9.99",
+    "fecha": "2026-03-31",
+    "mensual": true,
+    "hasta": "2026-03-31"
+   },
+   {
+    "monto": "45.45",
+    "fecha": "2026-03-31",
+    "mensual": false,
+    "hasta": null
+   },
+   {
+    "monto": "1.01",
+    "fecha": "2026-04-01",
+    "mensual": false,
+    "hasta": null
+   },
+   {
+    "monto": "2.02",
+    "fecha": "2026-02-28",
+    "mensual": false,
+    "hasta": null
+   },
+   {
+    "monto": "0.07",
+    "fecha": "2026-03-01",
+    "mensual": false,
+    "hasta": null
+   }
+  ]
+ },
+ "zonas": {
+  "America/Mexico_City": {
+   "cuentas": [
+    {
+     "precio": "800.00",
+     "pagado": "500.10",
+     "saldo": "299.90"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "800.00",
+     "saldo": "0.00"
+    },
+    {
+     "precio": "700.33",
+     "pagado": "0.01",
+     "saldo": "700.32"
+    },
+    {
+     "precio": "950.50",
+     "pagado": "150.25",
+     "saldo": "800.25"
+    },
+    {
+     "precio": "950.50",
+     "pagado": "400.00",
+     "saldo": "550.50"
+    },
+    {
+     "precio": "950.50",
+     "pagado": "100.00",
+     "saldo": "850.50"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "33.33",
+     "saldo": "766.67"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "77.77",
+     "saldo": "722.23"
+    },
+    null,
+    null,
+    {
+     "precio": "0.00",
+     "pagado": "0.00",
+     "saldo": "0.00"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "900.00",
+     "saldo": "-100.00"
+    },
+    {
+     "precio": "700.33",
+     "pagado": "700.33",
+     "saldo": "0.00"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "0.00",
+     "saldo": "800.00"
+    }
+   ],
+   "recibos": [
+    {
+     "numero": 1,
+     "monto": "300.10",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-02-20T18:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-02T16:00:00Z"
+    },
+    {
+     "numero": 2,
+     "monto": "200.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-02T17:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-02T16:00:00Z"
+    },
+    {
+     "numero": 3,
+     "monto": "500.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-03T17:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-03T16:00:00Z"
+    },
+    {
+     "numero": 4,
+     "monto": "300.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-04T15:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-03T16:00:00Z"
+    },
+    {
+     "numero": 5,
+     "monto": "700.33",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-04T17:00:00Z",
+     "anulado": true,
+     "paciente": "Ana Prueba López",
+     "concepto": "En línea",
+     "cita": "2026-03-04T16:00:00Z"
+    },
+    {
+     "numero": 6,
+     "monto": "0.01",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-04T17:05:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "En línea",
+     "cita": "2026-03-04T16:00:00Z"
+    },
+    {
+     "numero": 7,
+     "monto": "150.25",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-03-02T00:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-05T16:00:00Z"
+    },
+    {
+     "numero": 8,
+     "monto": "400.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-06T16:30:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-06T16:00:00Z"
+    },
+    {
+     "numero": 9,
+     "monto": "100.00",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-03-07T16:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-09T16:00:00Z"
+    },
+    {
+     "numero": 10,
+     "monto": "11.11",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-01T05:59:59Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-02-27T16:00:00Z"
+    },
+    {
+     "numero": 11,
+     "monto": "22.22",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-01T06:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-02-27T16:00:00Z"
+    },
+    {
+     "numero": 12,
+     "monto": "33.33",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-04-01T05:59:59Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-04-06T16:00:00Z"
+    },
+    {
+     "numero": 13,
+     "monto": "44.44",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-04-01T06:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-04-06T16:00:00Z"
+    },
+    {
+     "numero": 14,
+     "monto": "500.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-10T17:00:00Z",
+     "anulado": false,
+     "paciente": "Caro Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-10T16:00:00Z"
+    },
+    {
+     "numero": 15,
+     "monto": "77.77",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-03-10T17:05:00Z",
+     "anulado": false,
+     "paciente": "Caro Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-11T16:00:00Z"
+    },
+    {
+     "numero": 16,
+     "monto": "900.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-13T17:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-13T16:00:00Z"
+    },
+    {
+     "numero": 17,
+     "monto": "700.33",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-04-02T16:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "En línea",
+     "cita": "2026-03-16T16:00:00Z"
+    }
+   ],
+   "rangos": [
+    {
+     "desde": "2026-03-01",
+     "hasta": "2026-04-01",
+     "cobrado": "2605.81",
+     "pendiente": "1800.22",
+     "gastos": "6756.16",
+     "utilidad": "-4150.35"
+    },
+    {
+     "desde": "2026-02-01",
+     "hasta": "2026-03-01",
+     "cobrado": "311.21",
+     "pendiente": "766.67",
+     "gastos": "6702.67",
+     "utilidad": "-6391.46"
+    },
+    {
+     "desde": "2026-04-01",
+     "hasta": "2026-05-01",
+     "cobrado": "744.77",
+     "pendiente": "722.23",
+     "gastos": "6701.66",
+     "utilidad": "-5956.89"
+    },
+    {
+     "desde": "2026-03-31",
+     "hasta": "2026-04-01",
+     "cobrado": "33.33",
+     "pendiente": "800.00",
+     "gastos": "6555.99",
+     "utilidad": "-6522.66"
+    },
+    {
+     "desde": "2026-03-10",
+     "hasta": "2026-03-20",
+     "cobrado": "900.00",
+     "pendiente": "0.00",
+     "gastos": "120.10",
+     "utilidad": "779.90"
+    },
+    {
+     "desde": "2026-01-01",
+     "hasta": "2027-01-01",
+     "cobrado": "3661.79",
+     "pendiente": "3289.12",
+     "gastos": "79385.44",
+     "utilidad": "-75723.65"
+    },
+    {
+     "desde": "2025-01-01",
+     "hasta": "2025-02-01",
+     "cobrado": "0.00",
+     "pendiente": "0.00",
+     "gastos": "0.00",
+     "utilidad": "0.00"
+    }
+   ]
+  },
+  "America/Tijuana": {
+   "cuentas": [
+    {
+     "precio": "800.00",
+     "pagado": "500.10",
+     "saldo": "299.90"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "800.00",
+     "saldo": "0.00"
+    },
+    {
+     "precio": "700.33",
+     "pagado": "0.01",
+     "saldo": "700.32"
+    },
+    {
+     "precio": "950.50",
+     "pagado": "150.25",
+     "saldo": "800.25"
+    },
+    {
+     "precio": "950.50",
+     "pagado": "400.00",
+     "saldo": "550.50"
+    },
+    {
+     "precio": "950.50",
+     "pagado": "100.00",
+     "saldo": "850.50"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "33.33",
+     "saldo": "766.67"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "77.77",
+     "saldo": "722.23"
+    },
+    null,
+    null,
+    {
+     "precio": "0.00",
+     "pagado": "0.00",
+     "saldo": "0.00"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "900.00",
+     "saldo": "-100.00"
+    },
+    {
+     "precio": "700.33",
+     "pagado": "700.33",
+     "saldo": "0.00"
+    },
+    {
+     "precio": "800.00",
+     "pagado": "0.00",
+     "saldo": "800.00"
+    }
+   ],
+   "recibos": [
+    {
+     "numero": 1,
+     "monto": "300.10",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-02-20T20:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-02T18:00:00Z"
+    },
+    {
+     "numero": 2,
+     "monto": "200.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-02T19:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-02T18:00:00Z"
+    },
+    {
+     "numero": 3,
+     "monto": "500.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-03T19:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-03T18:00:00Z"
+    },
+    {
+     "numero": 4,
+     "monto": "300.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-04T17:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-03T18:00:00Z"
+    },
+    {
+     "numero": 5,
+     "monto": "700.33",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-04T19:00:00Z",
+     "anulado": true,
+     "paciente": "Ana Prueba López",
+     "concepto": "En línea",
+     "cita": "2026-03-04T18:00:00Z"
+    },
+    {
+     "numero": 6,
+     "monto": "0.01",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-04T19:05:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "En línea",
+     "cita": "2026-03-04T18:00:00Z"
+    },
+    {
+     "numero": 7,
+     "monto": "150.25",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-03-02T02:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-05T18:00:00Z"
+    },
+    {
+     "numero": 8,
+     "monto": "400.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-06T18:30:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-06T18:00:00Z"
+    },
+    {
+     "numero": 9,
+     "monto": "100.00",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-03-07T18:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-09T17:00:00Z"
+    },
+    {
+     "numero": 10,
+     "monto": "11.11",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-01T07:59:59Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-02-27T18:00:00Z"
+    },
+    {
+     "numero": 11,
+     "monto": "22.22",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-01T08:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-02-27T18:00:00Z"
+    },
+    {
+     "numero": 12,
+     "monto": "33.33",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-04-01T06:59:59Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-04-06T17:00:00Z"
+    },
+    {
+     "numero": 13,
+     "monto": "44.44",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-04-01T07:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-04-06T17:00:00Z"
+    },
+    {
+     "numero": 14,
+     "monto": "500.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-10T18:00:00Z",
+     "anulado": false,
+     "paciente": "Caro Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-10T17:00:00Z"
+    },
+    {
+     "numero": 15,
+     "monto": "77.77",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "efectivo",
+     "fecha": "2026-03-10T18:05:00Z",
+     "anulado": false,
+     "paciente": "Caro Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-11T17:00:00Z"
+    },
+    {
+     "numero": 16,
+     "monto": "900.00",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-13T18:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-13T17:00:00Z"
+    },
+    {
+     "numero": 17,
+     "monto": "700.33",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-04-02T17:00:00Z",
+     "anulado": false,
+     "paciente": "Beto Prueba López",
+     "concepto": "En línea",
+     "cita": "2026-03-16T17:00:00Z"
+    }
+   ],
+   "rangos": [
+    {
+     "desde": "2026-03-01",
+     "hasta": "2026-04-01",
+     "cobrado": "2605.81",
+     "pendiente": "1800.22",
+     "gastos": "6756.16",
+     "utilidad": "-4150.35"
+    },
+    {
+     "desde": "2026-02-01",
+     "hasta": "2026-03-01",
+     "cobrado": "311.21",
+     "pendiente": "766.67",
+     "gastos": "6702.67",
+     "utilidad": "-6391.46"
+    },
+    {
+     "desde": "2026-04-01",
+     "hasta": "2026-05-01",
+     "cobrado": "744.77",
+     "pendiente": "722.23",
+     "gastos": "6701.66",
+     "utilidad": "-5956.89"
+    },
+    {
+     "desde": "2026-03-31",
+     "hasta": "2026-04-01",
+     "cobrado": "33.33",
+     "pendiente": "800.00",
+     "gastos": "6555.99",
+     "utilidad": "-6522.66"
+    },
+    {
+     "desde": "2026-03-10",
+     "hasta": "2026-03-20",
+     "cobrado": "900.00",
+     "pendiente": "0.00",
+     "gastos": "120.10",
+     "utilidad": "779.90"
+    },
+    {
+     "desde": "2026-01-01",
+     "hasta": "2027-01-01",
+     "cobrado": "3661.79",
+     "pendiente": "3289.12",
+     "gastos": "79385.44",
+     "utilidad": "-75723.65"
+    },
+    {
+     "desde": "2025-01-01",
+     "hasta": "2025-02-01",
+     "cobrado": "0.00",
+     "pendiente": "0.00",
+     "gastos": "0.00",
+     "utilidad": "0.00"
+    }
+   ]
+  }
+ }
+}

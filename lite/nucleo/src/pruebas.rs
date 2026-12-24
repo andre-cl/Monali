@@ -6,20 +6,28 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use base64::prelude::*;
+use jiff::ToSpan;
+use jiff::civil::{Date, DateTime, date, time};
 use serde_json::{Value, json};
 
 use crate::Resultado;
 use crate::adjuntos::{Adjunto, Destino};
-use crate::base::{Boveda, Cita, Entrada};
+use crate::base::{Boveda, Entrada};
+use crate::bitacora::Accion;
 use crate::cie::Catalogo;
+use crate::citas::{self, Cada, Pedido};
 use crate::esquema::MIGRACIONES;
+use crate::finanzas::{Categoria, Gasto};
+use crate::horario::{Horario, Regla};
 use crate::llaves::{self, Costo};
 use crate::notas::{Borrador, Firma};
 use crate::pacientes::Paciente;
+use crate::pagos::{self, Metodo};
 use crate::pais::mx;
 use crate::perfil::Perfil;
 use crate::plantilla::Plantilla;
 use crate::secciones::{Contenido, Seccion};
+use crate::servicios::{Consultorio, Modalidad, Sala, Tipo, contexto};
 use crate::tareas::{Estado, Tarea};
 use crate::testigo::{Apunte, Testigo};
 
@@ -87,7 +95,7 @@ pub fn paciente() -> Paciente {
 /// Con todos los campos.
 pub fn completo() -> Paciente {
     Paciente {
-        fecha_nacimiento: Some(jiff::civil::date(1956, 12, 31)),
+        fecha_nacimiento: Some(date(1956, 12, 31)),
         sexo: "F".into(),
         telefono: "55 1234 5678".into(),
         email: "zoraida@ejemplo.mx".into(),
@@ -112,8 +120,92 @@ pub fn llena(dir: &Path) -> (Boveda, Paciente) {
     let p = b.guardar_paciente(&paciente()).unwrap();
     let expediente = b.nuevo_expediente(&[&p.uid]).unwrap();
     b.guardar_nota(&en_narrativa(&b, &expediente, &json!({ "nota": NOTA }))).unwrap();
-    b.agendar(&Cita { paciente: p.uid.clone(), inicio: INICIO, fin: INICIO + 3000 }).unwrap();
+    cita_directa(&b, &p.uid);
     (b, p)
+}
+
+fn tipo(nombre: &str, precio: i64, modalidad: Modalidad) -> Tipo {
+    let (nombre, color) = (nombre.into(), "#3366AA".into());
+    Tipo {
+        uid: String::new(),
+        nombre,
+        duracion: 50,
+        precio,
+        color,
+        modalidad,
+        prueba: String::new(),
+        activo: true,
+    }
+}
+
+/// Una cita en `INICIO`, sin dar de alta un consultorio ni un horario.
+fn cita_directa(b: &Boveda, paciente: &str) {
+    let (uid, de) = (llaves::uid(), llaves::uid());
+    let sobre =
+        b.cifrar_json(&tipo("Consulta caleidoscópica", 80_000, Modalidad::Ambas), &contexto("tipo", &de));
+    b.juntos(|| {
+        b.con.execute("INSERT INTO tipo VALUES (?, ?)", rusqlite::params![de, sobre?])?;
+        b.con.execute(
+            "INSERT INTO cita VALUES (?, ?, ?, NULL, NULL, ?, ?, 'solicitada', NULL)",
+            rusqlite::params![uid, paciente, de, INICIO, INICIO + 3000],
+        )?;
+        b.registrar(Accion::CitaAlta, &uid, &[])
+    })
+    .unwrap();
+}
+
+/// La agenda de `backend/tests/scheduling/conftest.py`: tres salas, abierta todos los días de 8 a 20 (también los
+/// festivos), un tipo presencial y otro en línea de 50 minutos, y un paciente.
+pub struct Agenda {
+    pub b: Boveda,
+    pub salas: [String; 3],
+    pub presencial: String,
+    pub en_linea: String,
+    pub paciente: String,
+}
+
+pub fn agenda(dir: &Path) -> Agenda {
+    let b = crear(dir).unwrap();
+    let centro = Consultorio { nombre: "Centro".into(), ..Default::default() };
+    let centro = b.guardar_consultorio(&centro).unwrap();
+    let salas = [0, 1, 2].map(|i| {
+        b.guardar_sala(&centro, &Sala { nombre: format!("Sala {i}"), ..Default::default() }).unwrap()
+    });
+    let reglas = (0..7).map(|dia| Regla { dia, desde: time(8, 0, 0, 0), hasta: time(20, 0, 0, 0) }).collect();
+    b.guardar_horario(&Horario { reglas, descanso: 0, festivos: true }).unwrap();
+    let presencial = b.guardar_tipo(&tipo("Sesión", 80_000, Modalidad::Presencial)).unwrap();
+    let en_linea = b.guardar_tipo(&tipo("En línea", 70_000, Modalidad::EnLinea)).unwrap();
+    let paciente = b.guardar_paciente(&paciente()).unwrap().uid;
+    Agenda { b, salas, presencial, en_linea, paciente }
+}
+
+impl Agenda {
+    pub fn pedido(&self, inicio: DateTime) -> Pedido<'_> {
+        let (paciente, tipo, sala) = (&self.paciente, &self.presencial, Some(&*self.salas[0]));
+        Pedido { paciente, tipo, sala, inicio, estado: citas::Estado::Solicitada }
+    }
+
+    /// Agenda a esa hora y dice con qué chocó, o nada.
+    pub fn choque(&self, inicio: DateTime) -> &'static str {
+        codigo(self.b.agendar(&self.pedido(inicio)))
+    }
+
+    /// Un candado de la base rechaza este SQL.
+    pub fn negado(&self, sql: &str) {
+        let error = self.b.con.execute(sql, []).err().and_then(|e| e.sqlite_extended_error_code());
+        assert_eq!(error, Some(rusqlite::ffi::SQLITE_CONSTRAINT_TRIGGER), "{sql}");
+    }
+
+    pub fn cambiar_tipo(&self, cambio: fn(&mut Tipo)) {
+        let mut tipo = self.b.tipos().unwrap().into_iter().find(|t| t.uid == self.presencial).unwrap();
+        cambio(&mut tipo);
+        self.b.guardar_tipo(&tipo).unwrap();
+    }
+}
+
+/// Hora local de la semana del lunes 2 de noviembre de 2026; `dia` 0 es el lunes.
+pub fn lunes(dia: i64, hora: i8, minuto: i8) -> DateTime {
+    (date(2026, 11, 2) + dia.days()).at(hora, minuto, 0, 0)
 }
 
 /// Una plantilla propia con un campo de cada tipo, casi todos con alerta.
@@ -150,7 +242,7 @@ const ADJUNTOS: [(&str, &str); 7] = [
     ("Constancia laboral.pdf", "Turno nocturno"),
 ];
 const TAREAS: [(&str, Option<jiff::civil::Date>, Estado); 3] = [
-    ("Registro de sueño quincenal", Some(jiff::civil::date(2026, 1, 31)), Estado::Pendiente),
+    ("Registro de sueño quincenal", Some(date(2026, 1, 31)), Estado::Pendiente),
     ("Respiración diafragmática", None, Estado::Hecha),
     ("Caminata vespertina", None, Estado::Cancelada),
 ];
@@ -209,6 +301,7 @@ pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
         b.guardar_tarea(&Tarea { uid, expediente, descripcion, fecha_limite, estado }).unwrap();
     }
     b.guardar_borrador_anexo(&firmada, "Vislumbra otro anexo").unwrap();
+    agenda_completa(b, &p.uid).unwrap();
     let otro = |nombres: &str| {
         let p = Paciente { nombres: nombres.into(), apellidos: "Quetzalli".into(), ..paciente() };
         b.guardar_paciente(&p).unwrap()
@@ -219,6 +312,79 @@ pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
     b.bloquear_paciente(&bloqueado.uid, "Carta notariada").unwrap();
     b.importar_cie10("clave,descripcion\nF41.1,Zozobra sintética\n".as_bytes()).unwrap();
     expediente
+}
+
+/// Lo de la agenda: un consultorio con su sala, un tipo, el horario, un día libre, una cita en cada estado y una serie.
+/// Y lo del dinero: tres pagos, el segundo anulado, y dos gastos.
+pub fn agenda_completa(b: &Boveda, paciente: &str) -> Resultado<()> {
+    let (nombre, direccion) = ("Torre Bugambilia".into(), "Privada Colibrí 12".into());
+    let consultorio = b.guardar_consultorio(&Consultorio { nombre, direccion, ..Default::default() })?;
+    let sala =
+        b.guardar_sala(&consultorio, &Sala { nombre: "Sala Obsidiana".into(), ..Default::default() })?;
+    let nuevo = Tipo { prueba: "phq9".into(), ..tipo("Tamizaje vespertino", 123_456, Modalidad::Presencial) };
+    let de = b.guardar_tipo(&nuevo)?;
+    let reglas = (0..7).map(|dia| Regla { dia, desde: time(8, 7, 0, 0), hasta: time(20, 3, 0, 0) }).collect();
+    b.guardar_horario(&Horario { reglas, descanso: 5, festivos: false })?;
+    b.agregar_excepcion(lunes(5, 0, 0), lunes(6, 0, 0), false)?;
+    let pedido =
+        |inicio| Pedido { paciente, tipo: &de, sala: Some(&sala), inicio, estado: Default::default() };
+    for (hora, estado) in (9..).step_by(2).zip(citas::Estado::TODOS) {
+        let cita = b.agendar(&Pedido { estado, ..pedido(lunes(0, hora, 0)) })?;
+        if estado == citas::Estado::Completada {
+            b.cobrar(&cita, 45_600, pagos::Tipo::Anticipo, Metodo::Transferencia)?;
+            let equivocado = b.cobrar(&cita, 77_700, pagos::Tipo::Pago, Metodo::Tarjeta)?;
+            b.anular_pago(&equivocado)?;
+            b.cobrar(&cita, 77_800, pagos::Tipo::Pago, Metodo::Efectivo)?;
+        }
+    }
+    b.agendar_serie(&pedido(lunes(1, 10, 0)), Cada::Quincena, 3)?;
+    GASTOS.into_iter().try_for_each(|g| b.guardar_gasto(&gasto(g)).map(drop))
+}
+
+/// Concepto, categoría, monto, fecha, y hasta cuándo se repite.
+type UnGasto = (&'static str, Categoria, i64, Date, Option<Date>);
+const GASTOS: [UnGasto; 2] = [
+    (
+        "Asesoría contable de Policarpo",
+        Categoria::Honorarios,
+        234_500,
+        date(2026, 10, 31),
+        Some(date(2027, 3, 31)),
+    ),
+    ("Fumigación del jardín", Categoria::Servicios, 98_700, date(2026, 11, 4), None),
+];
+
+fn gasto((concepto, categoria, monto, fecha, hasta): UnGasto) -> Gasto {
+    let (uid, concepto, mensual) = (String::new(), concepto.into(), hasta.is_some());
+    Gasto { uid, concepto, categoria, monto, fecha, mensual, hasta }
+}
+
+/// Lo que dejó `agenda_completa`.
+pub fn revisar_agenda(b: &Boveda) {
+    let tipo = b.tipos().unwrap().into_iter().find(|t| t.nombre == "Tamizaje vespertino").unwrap();
+    assert_eq!((tipo.precio, tipo.prueba.as_str()), (123_456, "phq9"));
+    let consultorio = b.consultorios().unwrap().remove(0);
+    let nombres = [&consultorio.nombre, &consultorio.direccion, &consultorio.salas[0].nombre];
+    assert_eq!(nombres, ["Torre Bugambilia", "Privada Colibrí 12", "Sala Obsidiana"]);
+    let horario = b.horario().unwrap();
+    assert_eq!((horario.reglas.len(), horario.descanso, horario.festivos), (7, 5, false));
+    assert_eq!(b.excepciones_entre(0, i64::MAX).unwrap().len(), 1);
+    let citas: Vec<_> = b.citas(INICIO + 1, i64::MAX).unwrap();
+    assert!(citas.iter().all(|c| c.tipo == tipo.uid && c.sala.as_ref() == Some(&consultorio.salas[0].uid)));
+    let estados: Vec<_> = citas.iter().take(5).map(|c| (c.estado, c.precio)).collect();
+    let esperados = citas::Estado::TODOS.map(|e| (e, (e == citas::Estado::Completada).then_some(123_456)));
+    assert_eq!(estados, esperados);
+    assert!(citas.len() == 8 && citas[5].serie.is_some() && citas[5].serie == citas[7].serie);
+    let cuenta = b.cuenta(&citas[4].uid).unwrap();
+    let pagos: Vec<_> = cuenta.pagos.iter().map(|p| (p.numero, p.monto, p.anulado.is_some())).collect();
+    assert_eq!(pagos, [(1, 45_600, false), (2, 77_700, true), (3, 77_800, false)]);
+    assert_eq!(cuenta.saldo(), 56);
+    let (desde, hasta) = (date(2026, 11, 1), date(2026, 12, 1));
+    let gastos: Vec<_> = b.gastos(desde, hasta).unwrap();
+    let gastos: Vec<_> = gastos.into_iter().map(|g| Gasto { uid: String::new(), ..g }).collect();
+    assert_eq!(gastos, GASTOS.map(gasto));
+    let resumen = b.finanzas(desde, hasta).unwrap();
+    assert_eq!((resumen.pendiente, resumen.gastos), (56, 234_500 + 98_700));
 }
 
 /// Escribe el borrador de un expediente, en la plantilla narrativa. Si ya había una nota, la reescribe.
@@ -496,6 +662,23 @@ pub fn nada_legible(dir: &Path) {
         "quincenal",
         "diafragm",
         "vespertina",
+        "caleidosc",
+        "Bugambilia",
+        "Colibr",
+        "Obsidiana",
+        "Tamizaje",
+        "vespertino",
+        "123456",
+        "phq9",
+        "#3366AA",
+        "08:07",
+        "\"descanso\"",
+        "contable",
+        "Policarpo",
+        "Fumigaci",
+        "honorarios",
+        "concepto",
+        "categoria",
     ] {
         secretos.push(texto.as_bytes());
     }

@@ -741,19 +741,25 @@ impl App {
         bytes
     }
 
+    /// Pregunta dónde guardar un PDF. Se llama sin la sesión tomada: el diálogo deja correr los demás eventos de la
+    /// ventana.
+    pub fn elegir_pdf(&self, nombre: &str) -> Option<std::path::PathBuf> {
+        let v = self.ventana.upgrade()?;
+        let dialogo = rfd::FileDialog::new()
+            .set_parent(&v.window().window_handle())
+            .set_file_name(nombre)
+            .add_filter("PDF", &["pdf"]);
+        let ruta = dialogo.save_file();
+        self.actividad();
+        ruta
+    }
+
     fn crear_pdf(&self) {
         if !self.guardar() {
             return;
         }
         let (Some(bytes), Some(v)) = (self.pdf_de_la_nota(), self.ventana.upgrade()) else { return };
-        // Sin la sesión tomada: el diálogo deja correr los demás eventos de la ventana.
-        let dialogo = rfd::FileDialog::new()
-            .set_parent(&v.window().window_handle())
-            .set_file_name(v.global::<Textos>().get_pdf_archivo())
-            .add_filter("PDF", &["pdf"]);
-        let ruta = dialogo.save_file();
-        self.actividad();
-        if let Some(ruta) = ruta {
+        if let Some(ruta) = self.elegir_pdf(&v.global::<Textos>().get_pdf_archivo()) {
             self.con(|_, s| {
                 std::fs::write(ruta, bytes)?;
                 let expediente = s.expediente.as_ref().map_or("", |e| &e.uid);

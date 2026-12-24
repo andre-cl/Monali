@@ -1,6 +1,6 @@
 //! México.
 
-use jiff::civil::Date;
+use jiff::civil::{Date, Weekday};
 use serde::{Deserialize, Serialize};
 
 use crate::{Error, Resultado};
@@ -96,6 +96,19 @@ fn digito(primeros: &[u8]) -> u8 {
     b'0' + ((10 - suma % 10) % 10) as u8
 }
 
+/// Días de descanso obligatorio (Ley Federal del Trabajo, artículo 74), como `apps/country_mx/holidays.py`. Los de
+/// elecciones no se pueden saber por adelantado.
+pub fn festivos(anio: i16) -> Vec<Date> {
+    let dia = |mes, dia| Date::new(anio, mes, dia).ok();
+    let lunes = |mes, cual| dia(mes, 1)?.nth_weekday_of_month(cual, Weekday::Monday).ok();
+    let mut dias =
+        vec![dia(1, 1), lunes(2, 1), lunes(3, 3), dia(5, 1), dia(9, 16), lunes(11, 3), dia(12, 25)];
+    if anio % 6 == 2 {
+        dias.push(dia(10, 1)); // cambia la presidencia
+    }
+    dias.into_iter().flatten().collect()
+}
+
 /// Una CURP inventada y válida, distinta para cada `i` hasta 9,261.
 pub fn curp_inventada(nacimiento: Date, i: usize) -> String {
     let letra = |i: usize| char::from(b"BCDFGHJKLMNPQRSTVWXYZ"[i % 21]);
@@ -157,5 +170,16 @@ mod tests {
             .collect();
         assert_eq!(vistas.len(), 5000);
         assert!(vistas.iter().all(|c| curp(c).is_empty()));
+    }
+
+    /// Los mismos casos que `backend/tests/country_mx/test_holidays.py`.
+    #[test]
+    fn los_festivos_son_los_de_monali() {
+        let d = |anio, mes, dia| Date::constant(anio, mes, dia);
+        let de_2026 =
+            [(1, 1), (2, 2), (3, 16), (5, 1), (9, 16), (11, 16), (12, 25)].map(|(m, dia)| d(2026, m, dia));
+        assert_eq!(festivos(2026), de_2026);
+        assert!(festivos(2030).contains(&d(2030, 10, 1)));
+        assert!(!festivos(2027).contains(&d(2027, 10, 1)));
     }
 }

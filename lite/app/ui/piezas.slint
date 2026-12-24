@@ -416,3 +416,18 @@ export component Seguro inherits VerticalLayout {
     }
     init => { seguir.focus(); }
 }
+
+// Campos de la agenda y del dinero: lo que se escribe en ellos cuenta como un cambio sin guardar.
+export component Medio inherits Campo {
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    cambio => { Datos.agenda-tocada = true; }
+}
+
+export component MediaLista inherits Lista {
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    cambio => { Datos.agenda-tocada = true; }
+}

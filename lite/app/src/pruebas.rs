@@ -10,6 +10,7 @@ use std::time::{Duration, Instant, SystemTime};
 use i_slint_backend_testing::{
     AccessibleRole, ElementHandle, ElementRoot, TestingBackend, TestingBackendOptions,
 };
+use monali_nucleo::citas::Pedido;
 use monali_nucleo::testigo::Apunte;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model, SharedString};
@@ -1148,6 +1149,760 @@ fn pregunta_sin_peligro_con_aviso(v: &Ventana) {
     assert_eq!((d.get_confirmar(), d.get_adjuntos_anexo()), (Confirmar::Nada, 1));
 }
 
+/// Lo que no se deshace en la agenda se abre con el foco en `no`: un Intro de más no hace nada.
+fn pregunta_en_la_agenda(v: &Ventana, boton: &str, cual: Confirmar, no: &str, pantalla: &str) {
+    let d = v.global::<Datos>();
+    let antes = || (d.get_vista_agenda(), d.get_cita(), d.get_forma_lugar());
+    let como_estaba = antes();
+    oprimir(v, boton);
+    assert_eq!((d.get_confirmar(), enfocado(v).as_deref()), (cual, Some(no)));
+    recorrer(v, pantalla);
+    oprimir(v, no);
+    assert_eq!((d.get_confirmar(), antes()), (Confirmar::Nada, como_estaba), "{pantalla}");
+    oprimir(v, boton);
+}
+
+/// La agenda entera, desde una vacía. 2031 queda lejos: nada depende del día en que corre la prueba.
+#[test]
+fn la_agenda_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("agenda");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    let vista = |cual: VistaAgenda| assert_eq!(d.get_vista_agenda(), cual);
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    con_expediente(&app);
+
+    // Sin horario ni tipos no se puede agendar, y dice qué falta.
+    oprimir(&v, "Agenda");
+    assert_eq!(d.get_agenda_falta(), 1);
+    recorrer(&v, "agenda-vacia");
+
+    // Horario.
+    oprimir(&v, "Configurar");
+    recorrer(&v, "agenda-horario-vacio");
+    reemplazar(&v, "Desde", "nueve");
+    pulsar(&v, Key::Return);
+    dice("hora", "");
+    reemplazar(&v, "Desde", "19:00");
+    oprimir(&v, "Agregar horario");
+    dice("horario", "");
+    reemplazar(&v, "Desde", "9:00");
+    reemplazar(&v, "Descanso entre citas (minutos)", "mucho");
+    oprimir(&v, "Agregar horario");
+    dice("descanso_minutos", "");
+    let festivos = "Trabajo los días festivos oficiales";
+    ir(&v, festivos);
+    pulsar(&v, " ");
+    assert_eq!(
+        (d.get_error().as_str(), d.get_festivos()),
+        ("descanso_minutos", false),
+        "la casilla no miente"
+    );
+    reemplazar(&v, "Descanso entre citas (minutos)", "10");
+    oprimir(&v, "Agregar horario");
+    dice("", "horario");
+    let dias = || d.get_reglas().iter().map(|r| r.numero).collect::<Vec<_>>();
+    assert_eq!((dias(), d.get_descanso().as_str()), (vec![0, 1, 2, 3, 4], "10"));
+    ir(&v, festivos);
+    pulsar(&v, " ");
+    assert!(d.get_festivos());
+    pulsar(&v, " ");
+    assert!(!d.get_festivos());
+    ir(&v, "Días");
+    [Key::DownArrow; 6].into_iter().for_each(|t| pulsar(&v, t));
+    oprimir(&v, "Agregar horario");
+    assert_eq!(dias(), [0, 1, 2, 3, 4, 5]);
+    recorrer(&v, "agenda-horario");
+    ir(&v, "Horario de la semana");
+    [Key::End, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+    assert_eq!(dias(), [0, 1, 2, 3, 4]);
+
+    // Un día libre completo y un horario extra.
+    oprimir(&v, "Días libres");
+    recorrer(&v, "agenda-libres-vacio");
+    teclear_en(&v, "Primer día", "15-01-2031");
+    pulsar(&v, Key::Return);
+    dice("fecha", "");
+    reemplazar(&v, "Primer día", "15/01/2031");
+    oprimir(&v, "Agregar");
+    dice("", "excepcion");
+    assert_eq!(d.get_excepciones().row_data(0).unwrap().detalle, "15/01/2031 0:00 – 16/01/2031 0:00");
+    ir(&v, "Qué es");
+    pulsar(&v, Key::DownArrow);
+    teclear_en(&v, "Primer día", "11/01/2031");
+    oprimir(&v, "Agregar");
+    dice("hora", "");
+    teclear_en(&v, "Desde las", "10:00");
+    teclear_en(&v, "Hasta las", "9:00");
+    oprimir(&v, "Agregar");
+    dice("excepcion", "");
+    reemplazar(&v, "Hasta las", "14:00");
+    oprimir(&v, "Agregar");
+    dice("", "excepcion");
+    assert_eq!(d.get_excepciones().row_count(), 2);
+    recorrer(&v, "agenda-libres");
+    // Quitar uno no se lleva lo que se está escribiendo.
+    teclear_en(&v, "Primer día", "20/01/2031");
+    oprimir(&v, "Agregar");
+    teclear_en(&v, "Primer día", "21/01");
+    ir(&v, "Días libres y horario extra");
+    [Key::End, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+    dice("", "excepcion_quitada");
+    assert_eq!((d.get_forma_libre().desde_fecha.as_str(), d.get_agenda_tocada()), ("21/01", true));
+    assert_eq!(d.get_excepciones().row_count(), 2);
+    oprimir(&v, "Tipos de cita");
+    assert!(d.get_descartar());
+    recorrer(&v, "agenda-descartar");
+    oprimir(&v, "Descartar cambios");
+
+    // Tipos de cita.
+    vista(VistaAgenda::Tipos);
+    recorrer(&v, "agenda-tipos-vacio");
+    oprimir(&v, "Nuevo tipo de cita");
+    pulsar(&v, Key::Return);
+    dice("precio", "");
+    teclear_en(&v, "Precio en pesos", "1,250.50");
+    pulsar(&v, Key::Return);
+    dice("tipo_nombre", "");
+    recorrer(&v, "agenda-tipo");
+    teclear_en(&v, "Nombre del tipo", "Terapia Girasol");
+    reemplazar(&v, "Duración en minutos", "2");
+    pulsar(&v, Key::Return);
+    dice("tipo_duracion", "");
+    reemplazar(&v, "Duración en minutos", "60");
+    ir(&v, "Prueba que se aplica");
+    pulsar(&v, Key::DownArrow);
+    oprimir(&v, "Guardar");
+    dice("", "tipo");
+    oprimir(&v, "Nuevo tipo de cita");
+    teclear_en(&v, "Nombre del tipo", "Videollamada Tulipán");
+    teclear_en(&v, "Precio en pesos", "900");
+    for (lista, veces) in [("Modalidad", 1), ("Color en la agenda", 4)] {
+        ir(&v, lista);
+        (0..veces).for_each(|_| pulsar(&v, Key::DownArrow));
+    }
+    oprimir(&v, "Guardar");
+    assert_eq!(nombres(d.get_tipos()), ["Terapia Girasol", "Videollamada Tulipán"]);
+    recorrer(&v, "agenda-tipos");
+    ir(&v, "Tipos de cita");
+    // El primero que se llama así es la pestaña; la lista va después.
+    pulsar(&v, Key::Tab);
+    acciones.invoke_abrir_tipo(d.get_tipos().row_data(0).unwrap().uid);
+    let f = d.get_forma_tipo();
+    assert_eq!((f.nombre.as_str(), f.precio.as_str(), f.prueba), ("Terapia Girasol", "1,250.50", 1));
+    oprimir(&v, "Cancelar");
+
+    // Consultorios y salas.
+    oprimir(&v, "Consultorios");
+    recorrer(&v, "agenda-lugares-vacio");
+    oprimir(&v, "Nuevo consultorio");
+    pulsar(&v, Key::Return);
+    dice("consultorio_nombre", "");
+    teclear_en(&v, "Nombre", "Casa Jacaranda");
+    teclear_en(&v, "Dirección (opcional)", "Callejón Imaginario 9");
+    oprimir(&v, "Guardar");
+    dice("", "lugar");
+    for sala in ["Sala Colibrí", "Sala Ocelote"] {
+        ir(&v, "Consultorios y salas");
+        [Key::Home, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+        recorrer(&v, "agenda-lugar");
+        oprimir(&v, "Agregar una sala");
+        assert_eq!(enfocado(&v).as_deref(), Some("Nombre de la sala"));
+        pulsar(&v, Key::Return);
+        dice("sala_nombre", "");
+        escribir(&v, sala);
+        pulsar(&v, Key::Return);
+        dice("", "sala");
+    }
+    assert_eq!(nombres(d.get_lugares()), ["Casa Jacaranda", "Sala Colibrí", "Sala Ocelote"]);
+    recorrer(&v, "agenda-lugares");
+    let borrar_sala = || {
+        ir(&v, "Consultorios y salas");
+        [Key::Home, Key::DownArrow, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+        pregunta_en_la_agenda(&v, "Borrar", Confirmar::Borrar, "No borrar", "agenda-lugar-borrar");
+        oprimir(&v, "Sí, borrar");
+    };
+
+    // Una cita nueva.
+    oprimir(&v, "Volver a la agenda");
+    assert_eq!(d.get_agenda_falta(), 0);
+    let nueva = |fecha: &str, hora: &str| {
+        oprimir(&v, "Nueva cita");
+        assert_eq!(enfocado(&v).as_deref(), Some("Buscar por nombre, teléfono o CURP"));
+        escribir(&v, "farol");
+        oprimir(&v, "¿De quién es la cita?");
+        assert_eq!(enfocado(&v).as_deref(), Some("Fecha (día/mes/año)"));
+        reemplazar(&v, "Fecha (día/mes/año)", fecha);
+        teclear_en(&v, "Hora (de 0:00 a 23:59)", hora);
+    };
+    let baja = |lista: &str| {
+        ir(&v, lista);
+        pulsar(&v, Key::DownArrow);
+    };
+    let dejar = || {
+        oprimir(&v, "Cancelar");
+        oprimir(&v, "Descartar cambios");
+    };
+    oprimir(&v, "Nueva cita");
+    recorrer(&v, "agenda-elegir-paciente");
+    ir(&v, "Buscar por nombre, teléfono o CURP");
+    escribir(&v, "nadie así");
+    assert_eq!(d.get_candidatos().row_count(), 0);
+    oprimir(&v, "Cancelar");
+    nueva("06/01/2031", "10");
+    pulsar(&v, Key::Return);
+    dice("hora", "");
+    recorrer(&v, "agenda-cita-nueva");
+    reemplazar(&v, "Hora (de 0:00 a 23:59)", "10:00");
+    oprimir(&v, "Agendar");
+    dice("", "cita");
+    vista(VistaAgenda::Dia);
+    let citas = || d.get_citas().iter().map(|c| (c.hora.to_string(), c.estado)).collect::<Vec<_>>();
+    assert_eq!(citas(), [("10:00".into(), 1)]);
+    recorrer(&v, "agenda-dia");
+
+    // Cada choque dice cuál es, no agenda y no borra lo escrito.
+    nueva("06/01/2031", "10:30");
+    let choca = |codigo: &str| {
+        oprimir(&v, "Agendar");
+        dice(codigo, "");
+        vista(VistaAgenda::Nueva);
+    };
+    choca("consultorio");
+    recorrer(&v, "agenda-choque");
+    baja("Sala");
+    choca("terapeuta");
+    reemplazar(&v, "Hora (de 0:00 a 23:59)", "11:05");
+    choca("descanso");
+    for (fecha, hora) in
+        [("06/01/2031", "17:30"), ("15/01/2031", "12:00"), ("12/01/2031", "12:00"), ("03/02/2031", "12:00")]
+    {
+        reemplazar(&v, "Fecha (día/mes/año)", fecha);
+        reemplazar(&v, "Hora (de 0:00 a 23:59)", hora);
+        choca("fuera_de_horario");
+    }
+    // El horario extra sí deja; y en línea no lleva sala.
+    reemplazar(&v, "Fecha (día/mes/año)", "11/01/2031");
+    baja("Tipo de cita");
+    assert!(d.get_sin_sala() && d.get_salas().row_count() == 0);
+    ir(&v, "Ya está confirmada con el paciente");
+    pulsar(&v, " ");
+    recorrer(&v, "agenda-cita-en-linea");
+    oprimir(&v, "Agendar");
+    dice("", "cita");
+    assert_eq!(citas(), [("12:00".into(), 0)]);
+
+    // Una serie: si una fecha no se puede, no se agenda ninguna y dice cuáles.
+    nueva("13/01/2031", "16:00");
+    baja("Repetir");
+    reemplazar(&v, "Cuántas citas (2 a 52)", "53");
+    oprimir(&v, "Agendar la serie");
+    dice("regla", "");
+    reemplazar(&v, "Cuántas citas (2 a 52)", "4");
+    oprimir(&v, "Agendar la serie");
+    dice("serie", "");
+    let choques: Vec<_> = d.get_choques().iter().map(|f| (f.nombre, f.detalle)).collect();
+    assert_eq!(choques, [("03/02/2031".into(), "fuera_de_horario".into())]);
+    recorrer(&v, "agenda-serie-choques");
+    oprimir(&v, "Corregir la serie");
+    recorrer(&v, "agenda-serie");
+    reemplazar(&v, "Cuántas citas (2 a 52)", "3");
+    oprimir(&v, "Agendar la serie");
+    dice("", "serie");
+    assert_eq!((d.get_numero(), citas()), (3, vec![("16:00".into(), 1)]));
+
+    // El mes: se recorre con las flechas y abre el día.
+    oprimir(&v, "Mes");
+    recorrer(&v, "agenda-mes");
+    let con_citas = || d.get_dias().iter().filter(|x| x.citas > 0).map(|x| x.numero).collect::<Vec<_>>();
+    assert_eq!(con_citas(), [6, 11, 13, 20, 27]);
+    ir(&v, "Días del mes");
+    [Key::Home, Key::DownArrow, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+    vista(VistaAgenda::Dia);
+    assert_eq!((d.get_agenda_dia().numero, citas()), (6, vec![("10:00".into(), 1)]));
+    oprimir(&v, "Semana");
+    assert_eq!(citas().len(), 2);
+    recorrer(&v, "agenda-semana");
+
+    // Con las flechas y con Intro se abre; confirmar, no asistió, reagendar.
+    let abrir = |tecla: Key| {
+        ir(&v, "Citas, por hora");
+        [tecla, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+        vista(VistaAgenda::Cita);
+    };
+    abrir(Key::End);
+    assert_eq!((d.get_cita().horas.as_str(), d.get_cita().sala.as_str()), ("12:00–12:50", ""));
+    oprimir(&v, "Confirmar");
+    dice("", "confirmada");
+    recorrer(&v, "agenda-cita");
+    oprimir(&v, "No asistió");
+    dice("", "no_asistio");
+    oprimir(&v, "Volver a la agenda");
+    abrir(Key::Home);
+    assert_eq!(d.get_cita().sala, "Casa Jacaranda · Sala Colibrí");
+    oprimir(&v, "Reagendar");
+    recorrer(&v, "agenda-reagendar");
+    reemplazar(&v, "Hora (de 0:00 a 23:59)", "18:00");
+    oprimir(&v, "Guardar el cambio");
+    dice("fuera_de_horario", "");
+    vista(VistaAgenda::Mover);
+    reemplazar(&v, "Fecha (día/mes/año)", "07/01/2031");
+    reemplazar(&v, "Hora (de 0:00 a 23:59)", "13:00");
+    baja("Sala");
+    oprimir(&v, "Guardar el cambio");
+    dice("", "movida");
+    assert_eq!((d.get_cita().numero, d.get_cita().horas.as_str()), (7, "13:00–14:00"));
+    assert_eq!(d.get_cita().sala, "Casa Jacaranda · Sala Ocelote");
+
+    // Atendida: pregunta, y luego ya no hay con qué moverla.
+    let volver = "Volver a la cita";
+    pregunta_en_la_agenda(&v, "Atendida", Confirmar::Atendida, volver, "agenda-atendida-pregunta");
+    oprimir(&v, "Sí, se atendió");
+    dice("", "atendida");
+    assert!(ElementHandle::find_by_accessible_label(&v, "Reagendar").next().is_none());
+    recorrer(&v, "agenda-atendida");
+    oprimir(&v, "Volver a la agenda");
+
+    // Cancelar una y luego las que faltan de la serie.
+    acciones.invoke_periodo(1);
+    abrir(Key::Home);
+    pregunta_en_la_agenda(&v, "Cancelar cita", Confirmar::CancelarCita, volver, "agenda-cancelar");
+    oprimir(&v, "Sí, cancelar la cita");
+    dice("", "cancelada");
+    assert_eq!(d.get_cita().estado, 2);
+    oprimir(&v, "Volver a la agenda");
+    oprimir(&v, "Siguiente");
+    abrir(Key::Home);
+    let boton = "Cancelar las que faltan";
+    pregunta_en_la_agenda(&v, boton, Confirmar::CancelarSerie, volver, "agenda-cancelar-serie");
+    oprimir(&v, "Sí, cancelar las que faltan");
+    dice("", "serie_cancelada");
+    assert_eq!(d.get_numero(), 2);
+    oprimir(&v, "Volver a la agenda");
+    captura(&v, "agenda-semana-cancelada");
+    oprimir(&v, "Mes");
+    assert_eq!(con_citas(), [7, 11]);
+
+    // Una sala que ya tuvo citas no se borra.
+    oprimir(&v, "Configurar");
+    oprimir(&v, "Consultorios");
+    borrar_sala();
+    dice("conflicto", "");
+    oprimir(&v, "Cancelar");
+    oprimir(&v, "Nuevo consultorio");
+    teclear_en(&v, "Nombre", "Aaa Provisional");
+    oprimir(&v, "Guardar");
+    ir(&v, "Consultorios y salas");
+    [Key::Home, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+    pregunta_en_la_agenda(&v, "Borrar", Confirmar::Borrar, "No borrar", "agenda-consultorio-borrar");
+    oprimir(&v, "Sí, borrar");
+    dice("", "borrado");
+    assert_eq!(d.get_lugares().row_count(), 3);
+
+    // Salir con una cita a medias pregunta; bloquearse la pierde, y lo dice.
+    oprimir(&v, "Volver a la agenda");
+    nueva("08/01/2031", "9:00");
+    oprimir(&v, "Pacientes");
+    assert!(d.get_descartar());
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!((d.get_pantalla(), d.get_forma_cita().hora.as_str()), (Pantalla::Agenda, "9:00"));
+    dejar();
+    assert!(!d.get_agenda_tocada());
+    nueva("08/01/2031", "9:00");
+    acciones.invoke_suspender();
+    dice("", "agenda_perdida");
+    assert_eq!((d.get_forma_cita(), d.get_cita()), (FormaCita::default(), CitaAbierta::default()));
+    assert_eq!((d.get_lugares().row_count(), d.get_citas().row_count()), (0, 0));
+
+    let secretos = [
+        "Zoraida",
+        "Farol",
+        "Girasol",
+        "Tulip",
+        "Jacaranda",
+        "Imaginario",
+        "Colibr",
+        "Ocelote",
+        "Provisional",
+        "1,250",
+        "125050",
+        "gad7",
+        "en_linea",
+    ];
+    nada_legible(&[c.de("datos")], &secretos);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Los datos de cada recibo son, uno por uno, los que arma el código de Monali: `frontend/src/pdf/muestras.test.ts`. Se
+/// vuelven a generar con `make lite-muestras`.
+#[test]
+fn los_recibos_dicen_lo_mismo_que_en_monali() {
+    use monali_nucleo::pagos::{Metodo, Pago, Recibo, Tipo};
+    plataforma();
+    let c = Carpetas::nuevas("recibos");
+    let (v, _app) = abrir_ventana(c.de("datos"));
+    let muestra: serde_json::Value =
+        serde_json::from_str(include_str!("../../nucleo/tests/muestras/recibo.json")).unwrap();
+    let segundos =
+        |v: &serde_json::Value| v.as_str().unwrap().parse::<jiff::Timestamp>().unwrap().as_second();
+    let texto = |v: &serde_json::Value| v.as_str().unwrap().to_owned();
+    let casos = muestra["casos"].as_array().unwrap();
+    assert_eq!(casos.len(), 4);
+    for caso in casos {
+        let (e, datos) = (&caso["entrada"], &caso["datos"]);
+        let (r, idioma) = (&e["recibo"], datos["idioma"].as_str().unwrap());
+        slint::select_bundled_translation(if idioma == "en" { "en" } else { "" }).unwrap();
+        let yo = monali_nucleo::perfil::Perfil {
+            nombre: texto(&e["yo"]["nombre"]),
+            cedula: texto(&e["yo"]["cedula"]),
+            consultorio: texto(&e["organizacion"]),
+            zona: "America/Mexico_City".into(),
+        };
+        let pago = Pago {
+            uid: String::new(),
+            numero: r["numero"].as_i64().unwrap(),
+            cita: String::new(),
+            monto: monali_nucleo::dinero::centavos(r["monto"].as_str().unwrap()).unwrap(),
+            tipo: Tipo::TODOS.into_iter().find(|t| r["tipo"] == t.codigo()).unwrap(),
+            metodo: Metodo::TODOS.into_iter().find(|m| r["metodo"] == m.codigo()).unwrap(),
+            pagado: segundos(&r["fecha"]),
+            anulado: r["anulado"].as_bool().unwrap().then_some(1),
+        };
+        let recibo = Recibo {
+            pago,
+            paciente: texto(&r["paciente"]),
+            concepto: texto(&r["concepto"]),
+            inicio: segundos(&r["cita"]),
+        };
+        let nuestros =
+            crate::dinero::datos_recibo(&v.global::<Textos>(), &yo, &recibo, segundos(&e["ahora"]));
+        assert_eq!(&nuestros, datos, "{}", caso["nombre"]);
+    }
+    // Los doce meses y las horas de todo el día, en los dos idiomas.
+    let zona = jiff::tz::TimeZone::get("America/Mexico_City").unwrap();
+    let fechas = muestra["fechas"].as_array().unwrap();
+    assert_eq!(fechas.len(), 24);
+    for f in fechas {
+        slint::select_bundled_translation(if f["idioma"] == "en" { "en" } else { "" }).unwrap();
+        let nuestra = crate::dinero::fecha_y_hora(&v.global::<Textos>(), segundos(&f["instante"]), &zona);
+        assert_eq!(f["texto"], nuestra);
+    }
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Cobrar una cita, ver su recibo y anularlo.
+#[test]
+fn los_pagos_con_puro_teclado() {
+    use monali_nucleo::citas::{Estado, Pedido};
+    use monali_nucleo::servicios::{Consultorio, Modalidad, Sala, Tipo};
+    plataforma();
+    let c = Carpetas::nuevas("pagos");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    let vista = |cual: VistaAgenda| assert_eq!(d.get_vista_agenda(), cual);
+    let cuenta = || {
+        let c = d.get_cuenta();
+        [c.precio, c.pagado, c.saldo].map(|t| t.to_string())
+    };
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    con_expediente(&app);
+    let mut cita = String::new();
+    assert!(app.con(|_, s| {
+        let b = &s.boveda;
+        let en = b.guardar_consultorio(&Consultorio { nombre: "Casa".into(), ..Default::default() })?;
+        let sala = b.guardar_sala(&en, &Sala { nombre: "Uno".into(), ..Default::default() })?;
+        let tipo = b.guardar_tipo(&Tipo {
+            uid: String::new(),
+            nombre: "Terapia Girasol".into(),
+            duracion: 50,
+            precio: 125_050,
+            color: "#6A3FB0".into(),
+            modalidad: Modalidad::Presencial,
+            prueba: String::new(),
+            activo: true,
+        })?;
+        let dia = jiff::civil::date(2031, 1, 6);
+        b.agregar_excepcion(dia.at(9, 0, 0, 0), dia.at(18, 0, 0, 0), true)?;
+        let paciente = &s.pacientes[0].uid;
+        let (inicio, estado) = (dia.at(10, 0, 0, 0), Estado::Confirmada);
+        cita = b.agendar(&Pedido { paciente, tipo: &tipo, sala: Some(&sala), inicio, estado })?;
+        Ok(())
+    }));
+    oprimir(&v, "Agenda");
+    acciones.invoke_abrir_cita(cita.as_str().into());
+    assert_eq!(cuenta(), ["$1,250.50", "$0.00", "$1,250.50"]);
+    recorrer(&v, "pagos-cita");
+    oprimir(&v, "Pagos");
+    vista(VistaAgenda::Pagos);
+    assert_eq!(enfocado(&v).as_deref(), Some("Monto en pesos"));
+    recorrer(&v, "pagos-vacios");
+
+    // Lo que no es un monto no se cobra ni se borra.
+    ir(&v, "Monto en pesos");
+    for malo in ["", "0", "12,5", "mil"] {
+        reemplazar(&v, "Monto en pesos", malo);
+        pulsar(&v, Key::Return);
+        dice("monto", "");
+        assert_eq!((d.get_pagos().row_count(), d.get_forma_pago().monto.as_str()), (0, malo));
+    }
+    reemplazar(&v, "Monto en pesos", "300.10");
+    ir(&v, "Método");
+    pulsar(&v, Key::DownArrow);
+    oprimir(&v, "Registrar pago");
+    dice("", "pago");
+    assert_eq!(cuenta(), ["$1,250.50", "$300.10", "$950.40"]);
+    assert_eq!((d.get_forma_pago(), d.get_agenda_tocada()), (FormaPago::default(), false));
+    // Se puede cobrar de más.
+    teclear_en(&v, "Monto en pesos", "$1,000");
+    ir(&v, "Tipo");
+    pulsar(&v, Key::DownArrow);
+    oprimir(&v, "Registrar pago");
+    assert_eq!(cuenta(), ["$1,250.50", "$1,300.10", "-$49.60"]);
+    let pagos = || {
+        let textos = v.global::<Textos>();
+        let uno = |f: Fila| (f.numero, textos.invoke_pago(f.clone()).to_string(), f.alerta);
+        d.get_pagos().iter().map(uno).collect::<Vec<_>>()
+    };
+    let mut hoy = String::new();
+    assert!(app.con(|_, s| {
+        hoy = crate::citas::escribir_fecha(monali_nucleo::agenda::hoy(&s.boveda.perfil()?.zona()));
+        Ok(())
+    }));
+    let anticipo = format!("Anticipo · Transferencia · $300.10 · {hoy}");
+    let pago = format!("Pago · Efectivo · $1,000.00 · {hoy}");
+    assert_eq!(pagos(), [(1, anticipo.clone(), false), (2, pago.clone(), false)]);
+    recorrer(&v, "pagos");
+
+    // Con uno a medias, abrir un recibo pregunta.
+    let abrir = |tecla: Key| {
+        ir(&v, "Recibos");
+        [tecla, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+    };
+    teclear_en(&v, "Monto en pesos", "7");
+    abrir(Key::End);
+    assert!(d.get_descartar());
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(d.get_forma_pago().monto, "7");
+    abrir(Key::End);
+    oprimir(&v, "Descartar cambios");
+    vista(VistaAgenda::Pago);
+    assert_eq!(enfocado(&v).as_deref(), Some("Recibo en PDF"));
+    recorrer(&v, "pagos-recibo");
+    let (bytes, nombre) = app.pdf_del_recibo().unwrap();
+    assert!(bytes.starts_with(b"%PDF"));
+    assert_eq!(nombre, "recibo-2.pdf");
+
+    // Anular pregunta con el foco en lo que no hace nada, y solo se puede una vez.
+    pregunta_en_la_agenda(&v, "Anular", Confirmar::Anular, "No anular", "pagos-anular");
+    oprimir(&v, "Sí, anular");
+    dice("", "anulado");
+    assert_eq!(cuenta(), ["$1,250.50", "$300.10", "$950.40"]);
+    assert!(ElementHandle::find_by_accessible_label(&v, "Anular").next().is_none());
+    recorrer(&v, "pagos-recibo-anulado");
+    acciones.invoke_anular_pago();
+    dice("anulado", "");
+    assert!(app.pdf_del_recibo().is_some(), "el recibo de uno anulado también sale");
+    oprimir(&v, "Volver a los pagos");
+    assert_eq!(pagos(), [(1, anticipo, false), (2, pago, true)]);
+    teclear_en(&v, "Monto en pesos", "950.40");
+    pulsar(&v, Key::Return);
+    assert_eq!((d.get_cuenta().saldo.as_str(), pagos()[2].0), ("$0.00", 3));
+    recorrer(&v, "pagos-anulado");
+
+    // Una cancelada ya no se cobra, y conserva lo pagado.
+    oprimir(&v, "Volver a la cita");
+    oprimir(&v, "Cancelar cita");
+    oprimir(&v, "Sí, cancelar la cita");
+    oprimir(&v, "Pagos");
+    assert!(ElementHandle::find_by_accessible_label(&v, "Registrar pago").next().is_none());
+    assert_eq!((pagos().len(), d.get_cuenta().pagado.as_str()), (3, "$1,250.50"));
+    recorrer(&v, "pagos-cancelada");
+    acciones.invoke_cobrar();
+    dice("monto", "");
+
+    // Bloquearse con uno a medias lo dice, y no deja nada en la ventana.
+    d.set_agenda_tocada(true);
+    acciones.invoke_suspender();
+    dice("", "agenda_perdida");
+    assert_eq!((d.get_pagos().row_count(), d.get_cuenta()), (0, CuentaAbierta::default()));
+    assert_eq!((d.get_pago(), d.get_forma_pago()), (Fila::default(), FormaPago::default()));
+    nada_legible(&[c.de("datos")], &["Zoraida", "Farol", "Girasol", "Ada Inventada", "recibo-2"]);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Gastos únicos y mensuales, y las cuentas de un periodo.
+#[test]
+fn las_finanzas_con_puro_teclado() {
+    plataforma();
+    let c = Carpetas::nuevas("finanzas");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    let resumen = || {
+        let r = d.get_resumen();
+        [r.cobrado, r.pendiente, r.gastos, r.utilidad].map(|t| t.to_string())
+    };
+    let rango = || (d.get_resumen().desde.to_string(), d.get_resumen().hasta.to_string());
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    let mut mes = (String::new(), String::new());
+    assert!(app.con(|_, s| {
+        let hoy = monali_nucleo::agenda::hoy(&s.boveda.perfil()?.zona());
+        mes = (
+            crate::citas::escribir_fecha(hoy.first_of_month()),
+            crate::citas::escribir_fecha(hoy.last_of_month()),
+        );
+        Ok(())
+    }));
+    oprimir(&v, "Finanzas");
+    assert_eq!((d.get_pantalla(), rango()), (Pantalla::Finanzas, mes.clone()));
+    assert_eq!(resumen(), ["$0.00"; 4]);
+    recorrer(&v, "finanzas-vacias");
+
+    // Un periodo escrito, y los meses.
+    let (desde, hasta) = ("Desde (día/mes/año)", "Hasta (día/mes/año)");
+    for (primero, ultimo, error) in [
+        ("01-01-2031", "31/01/2031", "fecha"),
+        ("02/01/2031", "01/01/2031", "rango"),
+        ("31/02/2031", "x", "fecha"),
+    ] {
+        reemplazar(&v, desde, primero);
+        reemplazar(&v, hasta, ultimo);
+        oprimir(&v, "Ver");
+        dice(error, "");
+        assert_eq!(
+            (rango(), d.get_finanzas_desde().as_str()),
+            (mes.clone(), primero),
+            "lo que se ve no cambió"
+        );
+    }
+    reemplazar(&v, desde, "31/01/2031");
+    reemplazar(&v, hasta, "31/01/2031");
+    pulsar(&v, Key::Return);
+    dice("", "");
+    assert_eq!(rango(), ("31/01/2031".into(), "31/01/2031".into()));
+    oprimir(&v, "Mes siguiente");
+    assert_eq!(rango(), ("01/02/2031".into(), "28/02/2031".into()));
+    oprimir(&v, "Mes anterior");
+    assert_eq!(rango(), ("01/01/2031".into(), "31/01/2031".into()));
+
+    // Un gasto: cada cosa que falta dice cuál es, y no se borra lo demás.
+    oprimir(&v, "Nuevo gasto");
+    assert_eq!(enfocado(&v).as_deref(), Some("Concepto"));
+    assert_eq!(d.get_forma_gasto().fecha, "01/01/2031");
+    recorrer(&v, "finanzas-gasto-nuevo");
+    oprimir(&v, "Guardar gasto");
+    dice("monto", "");
+    teclear_en(&v, "Monto en pesos", "6,500.55");
+    pulsar(&v, Key::Return);
+    dice("concepto", "");
+    teclear_en(&v, "Concepto", "Renta del Quiosco");
+    reemplazar(&v, "Fecha (día/mes/año)", "31/01/2031");
+    ir(&v, "Se repite cada mes");
+    pulsar(&v, " ");
+    let ultimo = "Último día en que se repite (opcional)";
+    teclear_en(&v, ultimo, "30/01/2031");
+    oprimir(&v, "Guardar gasto");
+    dice("hasta", "");
+    reemplazar(&v, ultimo, "31/03/2031");
+    pasan(1); // la casilla termina de pintarse
+    recorrer(&v, "finanzas-gasto-mensual");
+    oprimir(&v, "Guardar gasto");
+    dice("", "gasto");
+    assert_eq!(nombres(d.get_gastos()), ["Renta del Quiosco"]);
+    let fila = d.get_gastos().row_data(0).unwrap();
+    assert_eq!((fila.numero, fila.detalle.as_str()), (8, "$6,500.55 · 31/01/2031 – 31/03/2031"));
+    assert_eq!(resumen(), ["$0.00", "$0.00", "$6,500.55", "-$6,500.55"]);
+    oprimir(&v, "Nuevo gasto");
+    teclear_en(&v, "Concepto", "Lámpara Zafiro");
+    ir(&v, "Categoría");
+    [Key::DownArrow; 3].into_iter().for_each(|t| pulsar(&v, t));
+    teclear_en(&v, "Monto en pesos", "$99.45");
+    pulsar(&v, Key::Return);
+    assert_eq!(nombres(d.get_gastos()), ["Lámpara Zafiro", "Renta del Quiosco"]);
+    assert_eq!(resumen()[2], "$6,600.00");
+    recorrer(&v, "finanzas");
+
+    // El mensual también cae en febrero, el 28; en abril ya no.
+    for (veces, gastos) in [(1, "$6,500.55"), (2, "$0.00")] {
+        (0..veces).for_each(|_| acciones.invoke_mover_mes(1));
+        assert_eq!(resumen()[2], gastos);
+    }
+    (0..3).for_each(|_| acciones.invoke_mover_mes(-1));
+
+    // Editar.
+    let abrir = |tecla: Key| {
+        ir(&v, "Gastos del periodo");
+        [tecla, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+        assert_eq!(enfocado(&v).as_deref(), Some("Concepto"));
+    };
+    abrir(Key::Home);
+    let f = d.get_forma_gasto();
+    assert_eq!((f.concepto.as_str(), f.categoria, f.monto.as_str()), ("Lámpara Zafiro", 3, "99.45"));
+    recorrer(&v, "finanzas-gasto");
+    reemplazar(&v, "Monto en pesos", "100");
+    oprimir(&v, "Cancelar");
+    assert!(d.get_descartar());
+    recorrer(&v, "finanzas-descartar");
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(d.get_forma_gasto().monto, "100");
+    oprimir(&v, "Guardar gasto");
+    dice("", "gasto");
+    assert_eq!(resumen()[2], "$6,600.55");
+
+    // Borrar pregunta, con el foco en lo que no hace nada.
+    abrir(Key::End);
+    oprimir(&v, "Borrar");
+    assert_eq!((d.get_confirmar(), enfocado(&v).as_deref()), (Confirmar::Borrar, Some("No borrar")));
+    recorrer(&v, "finanzas-borrar");
+    oprimir(&v, "No borrar");
+    assert_eq!(
+        (d.get_confirmar(), d.get_forma_gasto().concepto.as_str()),
+        (Confirmar::Nada, "Renta del Quiosco")
+    );
+    oprimir(&v, "Borrar");
+    oprimir(&v, "Sí, borrar");
+    dice("", "gasto_borrado");
+    assert_eq!(
+        (nombres(d.get_gastos()), resumen()[3].clone()),
+        (vec!["Lámpara Zafiro".into()], "-$100.00".into())
+    );
+
+    // Salir con uno a medias pregunta, y lleva a donde se iba; bloquearse lo pierde y lo dice.
+    oprimir(&v, "Nuevo gasto");
+    teclear_en(&v, "Concepto", "Medias");
+    oprimir(&v, "Agenda");
+    assert!(d.get_descartar());
+    oprimir(&v, "Descartar cambios");
+    assert_eq!(d.get_pantalla(), Pantalla::Agenda);
+    oprimir(&v, "Finanzas");
+    assert_eq!(rango().0, "01/01/2031", "vuelve a lo que se estaba viendo");
+    oprimir(&v, "Este mes");
+    assert_eq!(rango(), mes);
+    oprimir(&v, "Nuevo gasto");
+    teclear_en(&v, "Concepto", "Medias");
+    acciones.invoke_suspender();
+    dice("", "gasto_perdido");
+    assert_eq!((d.get_forma_gasto(), d.get_resumen()), (FormaGasto::default(), ResumenVisto::default()));
+    assert_eq!((d.get_gastos().row_count(), d.get_finanzas_desde().as_str()), (0, ""));
+    nada_legible(&[c.de("datos")], &["Quiosco", "Zafiro", "Medias", "concepto", "Renta", "renta"]);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
 /// La carpeta de datos, copiada con el programa abierto y a medio escribir, es lo que queda si se cae.
 #[test]
 fn si_el_programa_se_cae_se_recupera_lo_escrito() {
@@ -1502,14 +2257,16 @@ fn pacientes_y_expediente_con_puro_teclado() {
     let con_cita = {
         let mut sesion = app.sesion.borrow_mut();
         let s = sesion.as_mut().unwrap();
-        let inicio = agenda::instante(s.lunes, 9, 0, &s.boveda.perfil().unwrap().zona());
-        let cita = base::Cita { paciente: zoraida.to_string(), inicio, fin: inicio + 3000 };
-        s.boveda.agendar(&cita).unwrap();
+        let tipo = s.boveda.tipos().unwrap().into_iter().find(|t| t.nombre == "Sesión en línea").unwrap();
+        let (inicio, estado) = (monali_nucleo::agenda::lunes(s.dia).at(18, 0, 0, 0), Default::default());
+        let pedido = Pedido { paciente: &zoraida, tipo: &tipo.uid, sala: None, inicio, estado };
+        s.boveda.agendar(&pedido).unwrap();
         move || d.get_citas().iter().any(|c| c.nombre == "Zoraida Ñúñez Farol")
     };
     let d = v.global::<Datos>();
     acciones.invoke_ir(Pantalla::Agenda);
     assert!(con_cita());
+    recorrer(&v, "agenda-llena");
     acciones.invoke_paciente(zoraida.clone());
     oprimir(&v, "Bloquear (ARCO)");
     assert_eq!(enfocado(&v).as_deref(), Some("Motivo (queda cifrado)"));
@@ -1669,9 +2426,11 @@ fn no_falta_ninguna_traduccion() {
     let ui = [
         include_str!("../ui/acceso.slint"),
         include_str!("../ui/adjuntos.slint"),
+        include_str!("../ui/agenda.slint"),
         include_str!("../ui/ajustes.slint"),
         include_str!("../ui/bitacora.slint"),
         include_str!("../ui/datos.slint"),
+        include_str!("../ui/dinero.slint"),
         include_str!("../ui/editor.slint"),
         include_str!("../ui/expediente.slint"),
         include_str!("../ui/notas.slint"),
@@ -1715,7 +2474,7 @@ fn cada_codigo_tiene_su_texto() {
             })
         })
         .collect();
-    assert!(acciones.len() >= 49, "{acciones:?}");
+    assert!(acciones.len() >= 72, "{acciones:?}");
     let errores = include_str!("../../nucleo/src/lib.rs").split("=> \"").skip(1);
     let errores: Vec<&str> = errores.map(|t| t.split_once('"').unwrap().0).collect();
     assert!(errores.len() >= 19, "{errores:?}");
@@ -1736,9 +2495,11 @@ fn cada_codigo_tiene_su_texto() {
                 && t.chars().all(letras)
         });
         de_dato.extend(de_plantilla.map(str::to_owned));
+        // Los choques de la agenda pasan por `choca`.
+        de_dato.extend(codigo.split("choca(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
         de_dato.extend(codigo.split("Dato(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
     }
-    assert!(de_dato.len() >= 20, "{de_dato:?}");
+    assert!(de_dato.len() >= 44, "{de_dato:?}");
     for codigo in &de_dato {
         assert!(textos.contains(&format!("codigo == \"{codigo}\"")), "falta el texto de {codigo}");
     }

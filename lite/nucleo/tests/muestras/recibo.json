@@ -1,0 +1,470 @@
+{
+ "casos": [
+  {
+   "nombre": "recibo",
+   "entrada": {
+    "organizacion": "Consultorio Sintético",
+    "yo": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "recibo": {
+     "numero": 1,
+     "monto": "300.00",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "transferencia",
+     "fecha": "2026-11-26T18:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-11-27T16:00:00Z"
+    },
+    "ahora": "2026-11-26T18:00:00Z"
+   },
+   "datos": {
+    "tipo": "recibo",
+    "idioma": "es",
+    "titulo": "Recibo de pago",
+    "generado": "Generado el 26 nov 2026, 12:00 p.m.",
+    "organizacion": "Consultorio Sintético",
+    "profesionista": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "textos": {
+     "leyenda": "Basado en Monali",
+     "pagina": "Página",
+     "de": "de",
+     "hash": "",
+     "cedula": "Cédula profesional",
+     "anexos": "",
+     "notas": "",
+     "fecha": "",
+     "plantilla": "",
+     "firma": "",
+     "fiscal": "Comprobante de pago. No es un comprobante fiscal.",
+     "anulado": ""
+    },
+    "pacientes": [
+     {
+      "nombre": "Ana Prueba López",
+      "filas": [
+       [
+        "Número de recibo",
+        "1"
+       ],
+       [
+        "Concepto",
+        "Sesión"
+       ],
+       [
+        "Cita",
+        "27 nov 2026, 10:00 a.m."
+       ],
+       [
+        "Tipo",
+        "Anticipo"
+       ],
+       [
+        "Método",
+        "Transferencia"
+       ],
+       [
+        "Pagado el",
+        "26 nov 2026, 12:00 p.m."
+       ],
+       [
+        "Monto",
+        "300.00 MXN"
+       ]
+      ]
+     }
+    ],
+    "secciones": [],
+    "notas": [],
+    "indice": []
+   }
+  },
+  {
+   "nombre": "recibo-anulado",
+   "entrada": {
+    "organizacion": "Consultorio Sintético",
+    "yo": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "recibo": {
+     "numero": 1204,
+     "monto": "99999999.99",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "efectivo",
+     "fecha": "2026-03-01T06:05:00Z",
+     "anulado": true,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-03-02T05:59:00Z"
+    },
+    "ahora": "2026-11-26T18:00:00Z"
+   },
+   "datos": {
+    "tipo": "recibo",
+    "idioma": "es",
+    "titulo": "Recibo de pago",
+    "generado": "Generado el 26 nov 2026, 12:00 p.m.",
+    "organizacion": "Consultorio Sintético",
+    "profesionista": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "textos": {
+     "leyenda": "Basado en Monali",
+     "pagina": "Página",
+     "de": "de",
+     "hash": "",
+     "cedula": "Cédula profesional",
+     "anexos": "",
+     "notas": "",
+     "fecha": "",
+     "plantilla": "",
+     "firma": "",
+     "fiscal": "Comprobante de pago. No es un comprobante fiscal.",
+     "anulado": "ANULADO"
+    },
+    "pacientes": [
+     {
+      "nombre": "Ana Prueba López",
+      "filas": [
+       [
+        "Número de recibo",
+        "1204"
+       ],
+       [
+        "Concepto",
+        "Sesión"
+       ],
+       [
+        "Cita",
+        "1 mar 2026, 11:59 p.m."
+       ],
+       [
+        "Tipo",
+        "Pago"
+       ],
+       [
+        "Método",
+        "Efectivo"
+       ],
+       [
+        "Pagado el",
+        "1 mar 2026, 12:05 a.m."
+       ],
+       [
+        "Monto",
+        "99999999.99 MXN"
+       ]
+      ]
+     }
+    ],
+    "secciones": [],
+    "notas": [],
+    "indice": []
+   }
+  },
+  {
+   "nombre": "recibo-tarjeta",
+   "entrada": {
+    "organizacion": "Consultorio Sintético",
+    "yo": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "recibo": {
+     "numero": 2,
+     "monto": "0.05",
+     "moneda": "MXN",
+     "tipo": "pago",
+     "metodo": "tarjeta",
+     "fecha": "2026-11-26T18:00:00Z",
+     "anulado": false,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-05-05T22:30:00Z"
+    },
+    "ahora": "2026-11-26T18:00:00Z"
+   },
+   "datos": {
+    "tipo": "recibo",
+    "idioma": "es",
+    "titulo": "Recibo de pago",
+    "generado": "Generado el 26 nov 2026, 12:00 p.m.",
+    "organizacion": "Consultorio Sintético",
+    "profesionista": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "textos": {
+     "leyenda": "Basado en Monali",
+     "pagina": "Página",
+     "de": "de",
+     "hash": "",
+     "cedula": "Cédula profesional",
+     "anexos": "",
+     "notas": "",
+     "fecha": "",
+     "plantilla": "",
+     "firma": "",
+     "fiscal": "Comprobante de pago. No es un comprobante fiscal.",
+     "anulado": ""
+    },
+    "pacientes": [
+     {
+      "nombre": "Ana Prueba López",
+      "filas": [
+       [
+        "Número de recibo",
+        "2"
+       ],
+       [
+        "Concepto",
+        "Sesión"
+       ],
+       [
+        "Cita",
+        "5 may 2026, 4:30 p.m."
+       ],
+       [
+        "Tipo",
+        "Pago"
+       ],
+       [
+        "Método",
+        "Tarjeta"
+       ],
+       [
+        "Pagado el",
+        "26 nov 2026, 12:00 p.m."
+       ],
+       [
+        "Monto",
+        "0.05 MXN"
+       ]
+      ]
+     }
+    ],
+    "secciones": [],
+    "notas": [],
+    "indice": []
+   }
+  },
+  {
+   "nombre": "recibo-en",
+   "entrada": {
+    "organizacion": "Consultorio Sintético",
+    "yo": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "recibo": {
+     "numero": 3,
+     "monto": "1250.50",
+     "moneda": "MXN",
+     "tipo": "anticipo",
+     "metodo": "otro",
+     "fecha": "2026-11-26T18:00:00Z",
+     "anulado": true,
+     "paciente": "Ana Prueba López",
+     "concepto": "Sesión",
+     "cita": "2026-08-09T01:07:00Z"
+    },
+    "ahora": "2026-11-26T18:00:00Z"
+   },
+   "datos": {
+    "tipo": "recibo",
+    "idioma": "en",
+    "titulo": "Payment receipt",
+    "generado": "Generated on Nov 26, 2026, 12:00 PM",
+    "organizacion": "Consultorio Sintético",
+    "profesionista": {
+     "nombre": "Mariana Sintética López",
+     "cedula": "1234567"
+    },
+    "textos": {
+     "leyenda": "Based on Monali",
+     "pagina": "Page",
+     "de": "of",
+     "hash": "",
+     "cedula": "Professional license",
+     "anexos": "",
+     "notas": "",
+     "fecha": "",
+     "plantilla": "",
+     "firma": "",
+     "fiscal": "Proof of payment. It is not a tax receipt.",
+     "anulado": "VOIDED"
+    },
+    "pacientes": [
+     {
+      "nombre": "Ana Prueba López",
+      "filas": [
+       [
+        "Receipt number",
+        "3"
+       ],
+       [
+        "Concept",
+        "Sesión"
+       ],
+       [
+        "Appointment",
+        "Aug 8, 2026, 7:07 PM"
+       ],
+       [
+        "Type",
+        "Advance"
+       ],
+       [
+        "Method",
+        "Other"
+       ],
+       [
+        "Paid on",
+        "Nov 26, 2026, 12:00 PM"
+       ],
+       [
+        "Amount",
+        "1250.50 MXN"
+       ]
+      ]
+     }
+    ],
+    "secciones": [],
+    "notas": [],
+    "indice": []
+   }
+  }
+ ],
+ "fechas": [
+  {
+   "idioma": "en",
+   "instante": "2026-01-01T06:00:00.000Z",
+   "texto": "Jan 1, 2026, 12:00 AM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-02-03T11:04:00.000Z",
+   "texto": "Feb 3, 2026, 5:04 AM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-03-05T16:08:00.000Z",
+   "texto": "Mar 5, 2026, 10:08 AM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-04-07T21:12:00.000Z",
+   "texto": "Apr 7, 2026, 3:12 PM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-05-09T02:16:00.000Z",
+   "texto": "May 8, 2026, 8:16 PM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-06-11T07:20:00.000Z",
+   "texto": "Jun 11, 2026, 1:20 AM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-07-13T12:24:00.000Z",
+   "texto": "Jul 13, 2026, 6:24 AM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-08-15T17:28:00.000Z",
+   "texto": "Aug 15, 2026, 11:28 AM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-09-17T22:32:00.000Z",
+   "texto": "Sep 17, 2026, 4:32 PM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-10-19T03:36:00.000Z",
+   "texto": "Oct 18, 2026, 9:36 PM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-11-21T08:40:00.000Z",
+   "texto": "Nov 21, 2026, 2:40 AM"
+  },
+  {
+   "idioma": "en",
+   "instante": "2026-12-23T13:44:00.000Z",
+   "texto": "Dec 23, 2026, 7:44 AM"
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-01-01T06:00:00.000Z",
+   "texto": "1 ene 2026, 12:00 a.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-02-03T11:04:00.000Z",
+   "texto": "3 feb 2026, 5:04 a.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-03-05T16:08:00.000Z",
+   "texto": "5 mar 2026, 10:08 a.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-04-07T21:12:00.000Z",
+   "texto": "7 abr 2026, 3:12 p.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-05-09T02:16:00.000Z",
+   "texto": "8 may 2026, 8:16 p.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-06-11T07:20:00.000Z",
+   "texto": "11 jun 2026, 1:20 a.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-07-13T12:24:00.000Z",
+   "texto": "13 jul 2026, 6:24 a.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-08-15T17:28:00.000Z",
+   "texto": "15 ago 2026, 11:28 a.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-09-17T22:32:00.000Z",
+   "texto": "17 sep 2026, 4:32 p.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-10-19T03:36:00.000Z",
+   "texto": "18 oct 2026, 9:36 p.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-11-21T08:40:00.000Z",
+   "texto": "21 nov 2026, 2:40 a.m."
+  },
+  {
+   "idioma": "es",
+   "instante": "2026-12-23T13:44:00.000Z",
+   "texto": "23 dic 2026, 7:44 a.m."
+  }
+ ]
+}

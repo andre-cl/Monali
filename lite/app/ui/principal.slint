@@ -1,79 +1,15 @@
-import { ScrollView } from "std-widgets.slint";
-import { Tema, Titulo, Boton, Destino, Avisos } from "piezas.slint";
+import { Tema, Destino } from "piezas.slint";
 import { Acceso, Alta, Kit, Recuperar, ClaveOlvidada, Restaurar } from "acceso.slint";
 import { PantallaAjustes } from "ajustes.slint";
 import { PantallaBitacora } from "bitacora.slint";
 import { Pacientes, Formulario, FichaPaciente, Familia } from "pacientes.slint";
 import { Expediente } from "expediente.slint";
 import { Plantillas } from "plantillas.slint";
+import { Agenda } from "agenda.slint";
+import { Finanzas } from "dinero.slint";
 import { Datos, Acciones, Pantalla } from "datos.slint";
 import { Textos } from "textos.slint";
 export { Textos, Datos, Acciones }
-
-component Agenda inherits VerticalLayout {
-    property <length> hora: 56px;
-    property <int> primera: 8;
-    property <length> margen: 64px;
-    padding: 40px;
-    spacing: 16px;
-    Titulo { text: @tr("Agenda"); }
-    if Datos.error != "" || Datos.aviso != "": Avisos { }
-    HorizontalLayout {
-        spacing: 12px;
-        alignment: start;
-        Boton { texto: @tr("Semana anterior"); secundario: true; pulsado => { Acciones.semana(-1); } }
-        Boton { texto: @tr("Hoy"); secundario: true; pulsado => { Acciones.semana(0); } }
-        Boton { texto: @tr("Semana siguiente"); secundario: true; pulsado => { Acciones.semana(1); } }
-    }
-    HorizontalLayout {
-        padding-left: root.margen;
-        for d[i] in Datos.dias: Text {
-            text: Textos.dia(i) + "\n" + d;
-            font-weight: 700;
-            horizontal-stretch: 1;
-            preferred-width: 0px;
-            overflow: elide;
-        }
-    }
-    ScrollView {
-        vertical-stretch: 1;
-        content-width: self.visible-width;
-        content-height: 13 * root.hora;
-        for h in 13: Rectangle {
-            y: h * root.hora;
-            height: root.hora;
-            Rectangle { y: 0; height: 1px; background: Tema.linea; }
-            Text { x: 0; y: 4px; text: (root.primera + h) + ":00"; font-size: Tema.chico; color: Tema.tinta-2; }
-        }
-        for c in Datos.citas: Rectangle {
-            property <length> ancho: (parent.width - root.margen) / 7;
-            x: root.margen + c.dia * self.ancho + 2px;
-            y: (c.minuto - root.primera * 60) / 60 * root.hora + 2px;
-            width: self.ancho - 4px;
-            height: c.duracion / 60 * root.hora - 4px;
-            background: zona.has-hover ? Tema.lavanda-fuerte : Tema.lavanda;
-            border-width: foco.has-focus ? 2px : 0px;
-            border-color: Tema.morado;
-            accessible-role: button;
-            accessible-label: Textos.dia(c.dia) + ", " + c.hora + ", " + c.nombre;
-            accessible-action-default => { Acciones.paciente(c.uid); }
-            VerticalLayout {
-                padding: 6px;
-                alignment: start;
-                Text { text: c.hora; font-size: Tema.chico; color: Tema.tinta-2; accessible-role: none; }
-                Text { text: c.nombre; font-size: Tema.chico; font-weight: 700; overflow: elide; accessible-role: none; }
-            }
-            zona := TouchArea { mouse-cursor: pointer; clicked => { Acciones.paciente(c.uid); } }
-            foco := FocusScope {
-                focus-on-click: false; // si no, se queda con el primer clic
-                key-pressed(e) => {
-                    if e.text == Key.Return || e.text == Key.Space { Acciones.paciente(c.uid); return accept; }
-                    reject
-                }
-            }
-        }
-    }
-}
 
 export component Ventana inherits Window {
     title: "Monali Lite";
@@ -86,7 +22,7 @@ export component Ventana inherits Window {
     default-font-family: "Atkinson Hyperlegible Next";
     default-font-size: Tema.texto;
     property <bool> en-pacientes: Datos.pantalla == Pantalla.pacientes || Datos.pantalla == Pantalla.formulario || Datos.pantalla == Pantalla.ficha || Datos.pantalla == Pantalla.familia || Datos.pantalla == Pantalla.expediente;
-    property <bool> con-sesion: root.en-pacientes || Datos.pantalla == Pantalla.agenda || Datos.pantalla == Pantalla.bitacora || Datos.pantalla == Pantalla.plantillas || Datos.pantalla == Pantalla.ajustes;
+    property <bool> con-sesion: root.en-pacientes || Datos.pantalla == Pantalla.agenda || Datos.pantalla == Pantalla.finanzas || Datos.pantalla == Pantalla.bitacora || Datos.pantalla == Pantalla.plantillas || Datos.pantalla == Pantalla.ajustes;
 
     // Todo pasa por aquí antes de llegar a su control: así se sabe si alguien la está usando.
     FocusScope {
@@ -117,6 +53,7 @@ export component Ventana inherits Window {
                         }
                         Destino { texto: @tr("Pacientes"); actual: root.en-pacientes; pulsado => { Acciones.ir(Pantalla.pacientes); } }
                         Destino { texto: @tr("Agenda"); actual: Datos.pantalla == Pantalla.agenda; pulsado => { Acciones.ir(Pantalla.agenda); } }
+                        Destino { texto: @tr("Finanzas"); actual: Datos.pantalla == Pantalla.finanzas; pulsado => { Acciones.ir(Pantalla.finanzas); } }
                         Destino { texto: @tr("Plantillas"); actual: Datos.pantalla == Pantalla.plantillas; pulsado => { Acciones.ir(Pantalla.plantillas); } }
                         Rectangle { vertical-stretch: 1; }
                         Destino { texto: @tr("Bitácora"); actual: Datos.pantalla == Pantalla.bitacora; pulsado => { Acciones.ir(Pantalla.bitacora); } }
@@ -132,6 +69,7 @@ export component Ventana inherits Window {
                     if Datos.pantalla == Pantalla.familia: Familia { }
                     if Datos.pantalla == Pantalla.expediente: Expediente { angosta: root.width < 1110px; }
                     if Datos.pantalla == Pantalla.agenda: Agenda { }
+                    if Datos.pantalla == Pantalla.finanzas: Finanzas { }
                     if Datos.pantalla == Pantalla.bitacora: PantallaBitacora { }
                     if Datos.pantalla == Pantalla.plantillas: Plantillas { }
                     if Datos.pantalla == Pantalla.ajustes: PantallaAjustes { }
