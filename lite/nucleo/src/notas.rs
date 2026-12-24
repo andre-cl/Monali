@@ -6,10 +6,11 @@ use rusqlite::{OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
+use crate::adjuntos::Adjunto;
 use crate::base::{Boveda, ahora, llave};
 use crate::bitacora::Accion;
 use crate::expediente::{LlaveExpediente, Parte};
-use crate::identidad::NotaFirmada;
+use crate::identidad::{self, NotaFirmada};
 use crate::llaves::{self, Uid};
 use crate::secciones::contexto_llave;
 use crate::sodio::{self, Llave};
@@ -40,6 +41,7 @@ pub struct Anexo {
     pub fecha: i64,
     /// `None` si no abre.
     pub texto: Option<String>,
+    pub adjuntos: Vec<Adjunto>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -59,6 +61,10 @@ pub struct Nota {
     /// `None` si no abre: una nota dañada no esconde a las demás.
     pub contenido: Option<Contenido>,
     pub anexos: Vec<Anexo>,
+    /// Los de la nota, que su firma cubre.
+    pub adjuntos: Vec<Adjunto>,
+    /// Los del anexo que se está escribiendo.
+    pub por_anexar: Vec<Adjunto>,
 }
 
 /// Lo que se está escribiendo.
@@ -72,8 +78,12 @@ pub struct Borrador<'a> {
     pub campos: &'a Map<String, Value>,
 }
 
+/// El uid y la firma de cada adjunto. `None`: no es una firma.
+pub(crate) type Firmas = Vec<(Uid, Option<identidad::Firma>)>;
+
 /// Los sobres y las firmas de una nota, como están en la base.
 struct Guardada {
+    adjuntos: Firmas,
     sobre: Vec<u8>,
     sha256: Option<Vec<u8>>,
     firma: Option<Vec<u8>>,
@@ -88,7 +98,8 @@ impl Guardada {
         else {
             return Firma::SinComprobar;
         };
-        let firmada = NotaFirmada { expediente, nota, rev, sobre: &self.sobre, adjuntos: &[] };
+        let adjuntos = &prestadas(&self.adjuntos);
+        let firmada = NotaFirmada { expediente, nota, rev, sobre: &self.sobre, adjuntos };
         let buena = publica == mia
             && *sha256 == sodio::sha256(&self.sobre)
             && firma.as_slice().try_into().is_ok_and(|firma| firmada.verifica(mia, firma));
@@ -100,7 +111,11 @@ impl Guardada {
     }
 }
 
-fn leer_uid(uid: &str) -> Resultado<Uid> {
+fn prestadas(firmas: &Firmas) -> Vec<(&Uid, Option<&identidad::Firma>)> {
+    firmas.iter().map(|(uid, firma)| (uid, firma.as_ref())).collect()
+}
+
+pub(crate) fn leer_uid(uid: &str) -> Resultado<Uid> {
     Uid::leer(uid).ok_or(Error::Cripto("formato"))
 }
 
@@ -127,20 +142,29 @@ impl Boveda {
                     con_alerta: f.get(7)?,
                     contenido: None,
                     anexos: vec![],
+                    adjuntos: vec![],
+                    por_anexar: vec![],
                 };
-                let guardada =
-                    Guardada { sobre: f.get(8)?, sha256: f.get(9)?, firma: f.get(10)?, publica: f.get(11)? };
-                Ok((nota, guardada))
+                let (adjuntos, sobre) = (vec![], f.get(8)?);
+                let (sha256, firma, publica) = (f.get(9)?, f.get(10)?, f.get(11)?);
+                Ok((nota, Guardada { adjuntos, sobre, sha256, firma, publica }))
             })?;
             let mut notas = vec![];
             for fila in filas {
-                let (mut nota, guardada) = fila?;
+                let (mut nota, mut guardada) = fila?;
                 let uid = leer_uid(&nota.uid)?;
+                (nota.adjuntos, nota.por_anexar) =
+                    self.adjuntos_de(&llave, "nota", &nota.uid)?.into_iter().partition(|a| a.anexo.is_none());
+                guardada.adjuntos = self.firmas_de_adjuntos(&nota.uid)?;
                 nota.contenido =
                     llave.abrir_json(Parte::Nota { uid: &uid, rev: nota.rev }, &guardada.sobre).ok();
                 if let Some((_, firma)) = &mut nota.firmada {
                     *firma = guardada.comprobar(&exp, &uid, nota.rev, mia.as_ref(), nota.contenido.is_some());
                     nota.anexos = self.anexos(&llave, &uid)?;
+                    for anexo in &mut nota.anexos {
+                        let es_suyo = |a: &mut Adjunto| a.anexo.as_ref() == Some(&anexo.uid);
+                        anexo.adjuntos = nota.por_anexar.extract_if(.., es_suyo).collect();
+                    }
                 }
                 notas.push(nota);
             }
@@ -160,20 +184,20 @@ impl Boveda {
                 let (uid, fecha, sobre) = fila?;
                 let claro = llave.abrir(Parte::Anexo { nota, uid: &leer_uid(&uid)? }, &sobre).ok();
                 let texto = claro.and_then(|c| String::from_utf8(c.to_vec()).ok());
-                Ok(Anexo { uid, fecha, texto })
+                Ok(Anexo { uid, fecha, texto, adjuntos: vec![] })
             })
             .collect()
     }
 
     /// El expediente de una nota que se puede ver, su `rev`, y si ya está firmada.
-    fn lugar(&self, nota: &str) -> Resultado<(String, u32, bool)> {
+    pub(crate) fn lugar(&self, nota: &str) -> Resultado<(String, u32, bool)> {
         let consulta = "SELECT n.expediente, n.rev, n.firmada IS NOT NULL
                         FROM nota n JOIN expediente_visible e ON e.uid = n.expediente WHERE n.uid = ?";
         let fila = self.con.query_row(consulta, [nota], |f| Ok((f.get(0)?, f.get(1)?, f.get(2)?)));
         fila.optional()?.ok_or(Error::NoEsta)
     }
 
-    fn borrador_de(&self, nota: &str) -> Resultado<(String, u32)> {
+    pub(crate) fn borrador_de(&self, nota: &str) -> Resultado<(String, u32)> {
         match self.lugar(nota)? {
             (_, _, true) => Err(Error::Dato("nota_firmada")),
             (expediente, rev, false) => Ok((expediente, rev)),
@@ -231,8 +255,9 @@ impl Boveda {
             let (rev, sobre): (_, Vec<u8>) =
                 self.con.query_row(consulta, [&nota], |f| Ok((f.get(0)?, f.get(1)?)))?;
             let yo = self.identidad()?;
-            let firmada =
-                NotaFirmada { expediente: &expediente, nota: &uid, rev, sobre: &sobre, adjuntos: &[] };
+            let firmas = self.firmas_de_adjuntos(&nota)?;
+            let adjuntos = &prestadas(&firmas);
+            let firmada = NotaFirmada { expediente: &expediente, nota: &uid, rev, sobre: &sobre, adjuntos };
             let firma = yo.firmar_nota(&firmada);
             self.con.execute(
                 "UPDATE nota SET firmada = ?, sha256 = ?, firma = ?, publica = ? WHERE uid = ?",
@@ -243,16 +268,17 @@ impl Boveda {
         })
     }
 
-    /// Borra un borrador. No se puede recuperar.
+    /// Borra un borrador y sus adjuntos. No se puede recuperar.
     pub fn descartar_nota(&self, nota: &str) -> Resultado<()> {
         self.juntos(|| {
             self.borrador_de(nota)?;
+            self.con.execute("DELETE FROM adjunto WHERE nota = ?", [nota])?;
             self.con.execute("DELETE FROM nota WHERE uid = ?", [nota])?;
             self.registrar(Accion::NotaDescartar, nota, &[])
         })
     }
 
-    /// Le agrega a una nota firmada un texto con la fecha de hoy. Tampoco se cambia ni se borra.
+    /// Le agrega a una nota firmada un texto con la fecha de hoy, y los adjuntos que se le pusieron. Tampoco se cambia ni se borra.
     pub fn anexar(&self, nota: &str, texto: &str) -> Resultado<()> {
         self.juntos(|| {
             let (expediente, _, firmada) = self.lugar(nota)?;
@@ -262,12 +288,31 @@ impl Boveda {
             if texto.trim().is_empty() {
                 return Err(Error::Dato("anexo_vacio"));
             }
-            let (llave, uid) = (self.llave_de(&expediente)?.1, Uid::nuevo());
+            let (llave, uid) = (self.llave_de(&expediente)?.1, self.anexo_en_curso(nota)?);
             let sobre = llave.cifrar(Parte::Anexo { nota: &leer_uid(nota)?, uid: &uid }, texto.as_bytes());
             let uid = uid.to_string();
             self.con.execute("INSERT INTO anexo VALUES (?, ?, ?, ?)", params![uid, nota, ahora(), sobre])?;
             self.soltar(&expediente, &lugar_anexo(nota))?;
             self.registrar(Accion::NotaAnexo, nota, &[])
+        })
+    }
+
+    /// El uid del anexo que se está escribiendo: el que ya llevan sus adjuntos, o uno nuevo.
+    pub(crate) fn anexo_en_curso(&self, nota: &str) -> Resultado<Uid> {
+        let consulta = "SELECT anexo FROM adjunto a WHERE nota = ? AND anexo IS NOT NULL
+                        AND NOT EXISTS (SELECT 1 FROM anexo x WHERE x.uid = a.anexo) LIMIT 1";
+        let uid = self.con.query_row(consulta, [nota], |f| f.get::<_, String>(0)).optional()?;
+        uid.map_or_else(|| Ok(Uid::nuevo()), |uid| leer_uid(&uid))
+    }
+
+    /// Olvida el anexo que se está escribiendo, con sus adjuntos. No se puede recuperar.
+    pub fn descartar_anexo(&self, nota: &str) -> Resultado<()> {
+        self.juntos(|| {
+            let expediente = self.lugar(nota)?.0;
+            self.soltar(&expediente, &lugar_anexo(nota))?;
+            let uid = self.anexo_en_curso(nota)?.to_string();
+            self.con.execute("DELETE FROM adjunto WHERE nota = ? AND anexo = ?", [nota, &uid])?;
+            self.registrar(Accion::ExpedienteBorrador, &expediente, &[("anexo", 0)])
         })
     }
 
@@ -332,14 +377,13 @@ pub(crate) fn con_plantilla(tx: &Transaction<'_>, boveda: &Llave) -> Resultado<(
 
 #[cfg(test)]
 mod tests {
-    use std::process::{Command, Stdio};
-
     use super::*;
     use crate::contenido::{self, Bytes};
     use crate::identidad::Identidad;
     use crate::llaves;
     use crate::pruebas::{
-        BARATO, CLAVE, abre, archivos, codigo, con_todo, en_narrativa, llena, nada_legible, propia, texto_de,
+        BARATO, CLAVE, abre, codigo, con_todo, dice, en_narrativa, listo, llena, matar_a_medias,
+        nada_legible, nombres, propia, sin_candados, texto_de,
     };
     use crate::secciones::{self, Seccion};
 
@@ -360,14 +404,6 @@ mod tests {
 
     fn firma(b: &Boveda, e: &str, uid: &str) -> Firma {
         de(b, e, uid).firmada.unwrap().1
-    }
-
-    /// Quita los candados de la base, como haría quien edita el archivo.
-    fn sin_candados(b: &Boveda) {
-        let mut consulta = b.con.prepare("SELECT name FROM sqlite_schema WHERE type = 'trigger'").unwrap();
-        let nombres =
-            consulta.query_map([], |f| f.get(0)).unwrap().collect::<Result<Vec<String>, _>>().unwrap();
-        nombres.iter().for_each(|n| b.con.execute_batch(&format!("DROP TRIGGER {n}")).unwrap());
     }
 
     #[test]
@@ -605,7 +641,7 @@ mod tests {
         format!("{}/tests/muestras/{nombre}.monali", env!("CARGO_MANIFEST_DIR"))
     }
 
-    /// La nota de `con_todo`, firmada como la firma el programa, en un paquete que abre
+    /// La nota de `con_todo`, con sus adjuntos y los de su expediente, firmados como los firma el programa, en un paquete que abre
     /// `frontend/src/export/lite.test.ts` con el código de Monali. Con MONALI_MUESTRA_BASE=1 lo escribe
     /// (`make lite-muestras`).
     #[test]
@@ -622,8 +658,36 @@ mod tests {
         let fuente = b.plantilla(&nota.plantilla, nota.version).unwrap().plantilla.a_fuente().unwrap();
         let (_, firma) = nota.firmada.unwrap();
         assert_eq!(firma, Firma::Verifica);
+        // Los del expediente y los de esta nota: los de un borrador no se exportan sin él, ni los de un anexo que
+        // todavía no se agrega.
+        let (mut adjuntos, mut contenidos) = (vec![], std::collections::BTreeMap::new());
+        let mut consulta = b
+            .con
+            .prepare(
+                "SELECT uid, nota, anexo, archivado IS NOT NULL, meta, firma, publica, contenido FROM adjunto
+                 WHERE nota IS NULL OR nota = ? AND (anexo IS NULL OR anexo IN (SELECT uid FROM anexo))
+                 ORDER BY id",
+            )
+            .unwrap();
+        let mut filas = consulta.query([&nota.uid]).unwrap();
+        while let Some(f) = filas.next().unwrap() {
+            let texto = |i| f.get::<_, Option<String>>(i).unwrap();
+            let bytes = |i| f.get::<_, Vec<u8>>(i).unwrap();
+            adjuntos.push(json!({
+                "uid": texto(0), "nota": texto(1), "anexo": texto(2), "autor": 1, "fecha": fecha,
+                "archivado": f.get::<_, bool>(3).unwrap().then_some(fecha), "tamano": bytes(7).len(),
+                "meta": Bytes(bytes(4)), "firma": Bytes(bytes(5)), "autor_firma_publica": Bytes(bytes(6)),
+            }));
+            contenidos.insert(leer_uid(&texto(0).unwrap()).unwrap(), bytes(7));
+        }
+        let anexo = &nota.anexos[0].uid;
+        let de = |nota: Value, anexo: Value| -> Vec<&Value> {
+            adjuntos.iter().filter(|a| a["nota"] == nota && a["anexo"] == anexo).collect()
+        };
+        let (suyos, del_anexo) = (de(json!(nota.uid), Value::Null), de(json!(nota.uid), json!(anexo)));
+        assert_eq!((adjuntos.len(), suyos.len(), del_anexo.len()), (5, 2, 1));
         let expediente = json!({
-            "uid": e, "pacientes": [1], "creado": fecha, "secciones": {}, "historial": [], "adjuntos": [],
+            "uid": e, "pacientes": [1], "creado": fecha, "secciones": {}, "historial": [], "adjuntos": adjuntos,
             "llaves_abiertas": { (llave.key_id()): Bytes(llave.llave().to_vec()) },
             "pruebas": [], "consentimientos": [], "tareas": [],
             "notas": [{
@@ -631,9 +695,9 @@ mod tests {
                 "sobre": b64("SELECT sobre FROM nota WHERE uid = ?"), "con_alerta": nota.con_alerta,
                 "firmada": true, "fecha_firma": fecha, "sha256": llaves::hex(&sobre("SELECT sha256 FROM nota WHERE uid = ?")),
                 "firma_autor": b64("SELECT firma FROM nota WHERE uid = ?"), "autor_firma_publica": publica,
-                "creada": fecha, "actualizada": fecha, "adjuntos": [],
+                "creada": fecha, "actualizada": fecha, "adjuntos": suyos,
                 "anexos": [{
-                    "uid": nota.anexos[0].uid, "autor": 1, "fecha": fecha, "adjuntos": [],
+                    "uid": anexo, "autor": 1, "fecha": fecha, "adjuntos": del_anexo,
                     "sobre": b64("SELECT sobre FROM anexo WHERE nota = ?"),
                 }],
             }],
@@ -650,7 +714,7 @@ mod tests {
             manifiesto: json!({ "app": "lite" }).as_object().unwrap().clone(),
             capa_a: serde_json::from_value(capa_a).unwrap(),
             expedientes: vec![serde_json::from_value(expediente).unwrap()],
-            adjuntos: Default::default(),
+            adjuntos: contenidos,
             plantillas: Default::default(),
             otras: Default::default(),
         };
@@ -661,7 +725,8 @@ mod tests {
         }
     }
 
-    /// Al revés: una nota firmada con el código de Monali verifica aquí, con su lugar, su llave y su anexo.
+    /// Al revés: una nota firmada con el código de Monali verifica aquí, con su lugar, su llave, su anexo y sus
+    /// adjuntos, que también verifican uno por uno.
     #[test]
     fn una_nota_firmada_en_monali_verifica_en_lite() {
         let paquete = std::fs::read(muestra("nota-de-monali")).expect("falta la muestra: make lite-muestras");
@@ -684,20 +749,40 @@ mod tests {
         b.con.execute("INSERT INTO llave_expediente VALUES (?, 1, ?)", params![uid, envuelta]).unwrap();
         b.con
             .execute(
-                "INSERT INTO nota VALUES (?, ?, ?, 1, ?, ?, ?, 0, 0, 1, ?, ?, ?)",
-                params![
-                    n.uid.to_string(),
-                    uid,
-                    narrativa,
-                    n.rev,
-                    n.sobre.0,
-                    n.con_alerta,
-                    sha,
-                    bytes(&n.firma_autor),
-                    bytes(&n.autor_firma_publica)
-                ],
+                "INSERT INTO nota VALUES (?, ?, ?, 1, ?, ?, ?, 0, 0, NULL, NULL, NULL, NULL)",
+                params![n.uid.to_string(), uid, narrativa, n.rev, n.sobre.0, n.con_alerta],
             )
             .unwrap();
+        // Los candados solo dejan entrar los adjuntos antes de la firma o del anexo.
+        let poner = |de_anexo: bool| {
+            for a in x.adjuntos.iter().filter(|a| a.anexo.is_some() == de_anexo) {
+                let lugar = |u: &Option<Uid>| u.as_ref().map(Uid::to_string);
+                b.con
+                    .execute(
+                        "INSERT INTO adjunto VALUES (NULL, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)",
+                        params![
+                            a.uid.to_string(),
+                            uid,
+                            lugar(&a.nota),
+                            lugar(&a.anexo),
+                            a.archivado.as_ref().map(|_| 1),
+                            a.meta.0,
+                            bytes(&a.firma),
+                            bytes(&a.autor_firma_publica),
+                            c.adjuntos[&a.uid]
+                        ],
+                    )
+                    .unwrap();
+            }
+        };
+        poner(false);
+        b.con
+            .execute(
+                "UPDATE nota SET firmada = 1, sha256 = ?, firma = ?, publica = ? WHERE uid = ?",
+                params![sha, bytes(&n.firma_autor), bytes(&n.autor_firma_publica), n.uid.to_string()],
+            )
+            .unwrap();
+        poner(true);
         let a = &n.anexos[0];
         b.con
             .execute(
@@ -712,10 +797,18 @@ mod tests {
         assert_eq!(contenido.campos["motivo"], "Durmió **mejor**");
         assert_eq!((contenido.alertas, nota.con_alerta), (vec!["horas".to_owned()], true));
         assert_eq!(nota.anexos[0].texto.as_deref(), Some("Aclaración sintética"));
+        assert_eq!(nombres(&nota.adjuntos), ["dibujo sintético.pdf", "estudio sintético.pdf"]);
+        assert_eq!(nombres(&nota.anexos[0].adjuntos), ["carta sintética.pdf"]);
+        let adjuntos = b.adjuntos(&uid).unwrap();
+        assert_eq!((adjuntos.len(), adjuntos.iter().filter(|a| a.archivado.is_some()).count()), (4, 1));
+        for a in &adjuntos {
+            assert_eq!(dice(&b, &a.uid).unwrap(), a.nombre.as_deref().unwrap());
+        }
         // Con otra cuenta no: la llave no es la suya.
         let ajena = b.cifrar(Identidad::nueva().privada(), "user-private-key");
         b.con.execute("UPDATE cuenta SET privada = ?", [ajena]).unwrap();
         assert_eq!(firma(&b, &uid, &n.uid.to_string()), Firma::NoVerifica);
+        assert!(adjuntos.iter().all(|a| codigo(b.abrir_adjunto(&a.uid).map(drop)) == "adjunto_firma"));
     }
 
     /// Lo que corre el proceso que se va a matar: escribe y espera. Suelto no hace nada.
@@ -730,10 +823,7 @@ mod tests {
         b.guardar_nota(&Borrador { uid: Some(&uid), ..en_narrativa(&b, &e, &campos) }).unwrap();
         let a_medias = secciones::Contenido { texto: "Una sección a medias".into(), ..Default::default() };
         b.guardar_borrador(&e, Seccion::Historia, &a_medias).unwrap();
-        std::fs::write(std::path::Path::new(&dir).join("listo"), "").unwrap();
-        loop {
-            std::thread::park();
-        }
+        listo(dir.as_ref());
     }
 
     #[test]
@@ -742,21 +832,7 @@ mod tests {
         let (b, p) = llena(dir.path());
         let e = b.ver_paciente(&p.uid).unwrap().remove(0).uid;
         drop(b);
-        let mut hijo = Command::new(std::env::current_exe().unwrap())
-            .args(["--exact", "notas::tests::hijo_que_escribe_y_espera"])
-            .env("MONALI_PRUEBA_HIJO", dir.path())
-            .stdout(Stdio::null())
-            .spawn()
-            .unwrap();
-        let listo = dir.path().join("listo");
-        let desde = std::time::Instant::now();
-        while !listo.exists() && desde.elapsed().as_secs() < 30 && hijo.try_wait().unwrap().is_none() {
-            std::thread::sleep(std::time::Duration::from_millis(20));
-        }
-        assert_eq!(codigo(abre(dir.path(), CLAVE)), "en_uso", "el hijo la tiene abierta");
-        hijo.kill().unwrap(); // en Linux y macOS, SIGKILL: no alcanza a cerrar nada
-        hijo.wait().unwrap();
-        assert!(archivos(dir.path()).iter().any(|(n, d)| n.ends_with("-wal") && !d.is_empty()), "sin cerrar");
+        matar_a_medias("notas::tests::hijo_que_escribe_y_espera", dir.path());
         nada_legible(dir.path());
 
         let b = abre(dir.path(), CLAVE).unwrap();

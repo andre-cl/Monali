@@ -86,6 +86,54 @@ CREATE TRIGGER anexo_de_firmada BEFORE INSERT ON anexo
 WHEN NOT EXISTS (SELECT 1 FROM nota WHERE uid = NEW.nota AND firmada IS NOT NULL)
 BEGIN SELECT RAISE(ABORT, 'un anexo va en una nota firmada'); END;
 
+-- Archivos del expediente, de una nota o de un anexo, cifrados. Mientras se escribe un anexo, los suyos ya llevan
+-- el uid que tendrá. `contenido` va al final y la tabla sí tiene `rowid`: así leer lo demás no lo toca (buscar en
+-- una WITHOUT ROWID lee filas enteras).
+CREATE TABLE adjunto (
+  id INTEGER PRIMARY KEY, uid TEXT NOT NULL UNIQUE, expediente TEXT NOT NULL REFERENCES expediente (uid), nota TEXT REFERENCES nota (uid),
+  anexo TEXT, fecha INTEGER NOT NULL, archivado INTEGER,
+  meta BLOB NOT NULL, firma BLOB NOT NULL, publica BLOB NOT NULL, contenido BLOB NOT NULL
+) STRICT;
+CREATE INDEX adjunto_expediente ON adjunto (expediente);
+CREATE INDEX adjunto_nota ON adjunto (nota);
+CREATE TRIGGER adjunto_fijo
+BEFORE UPDATE OF uid, expediente, nota, anexo, fecha, meta, firma, publica, contenido ON adjunto
+BEGIN SELECT RAISE(ABORT, 'un adjunto no cambia'); END;
+-- Aparte: el trigger de arriba no ve `SET rowid`.
+CREATE TRIGGER adjunto_id_fijo BEFORE UPDATE ON adjunto WHEN NEW.id IS NOT OLD.id
+BEGIN SELECT RAISE(ABORT, 'un adjunto no cambia'); END;
+-- Archivar no se deshace, y solo es para los que no son de una nota.
+CREATE TRIGGER adjunto_archivado BEFORE UPDATE OF archivado ON adjunto
+WHEN OLD.archivado IS NOT NULL OR NEW.archivado IS NULL OR OLD.nota IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'un adjunto no cambia'); END;
+-- Solo se borra el de un borrador o el de un anexo que se está escribiendo.
+CREATE TRIGGER adjunto_no_delete BEFORE DELETE ON adjunto
+WHEN OLD.nota IS NULL OR EXISTS (SELECT 1 FROM anexo WHERE uid = OLD.anexo)
+  OR OLD.anexo IS NULL AND EXISTS (SELECT 1 FROM nota WHERE uid = OLD.nota AND firmada IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'un adjunto no se borra'); END;
+CREATE TRIGGER adjunto_no_replace BEFORE INSERT ON adjunto
+WHEN EXISTS (SELECT 1 FROM adjunto WHERE uid = NEW.uid OR id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'un adjunto no se reemplaza'); END;
+-- A una nota se le agrega antes de firmarla; a un anexo, antes de guardarlo.
+CREATE TRIGGER adjunto_en_su_lugar BEFORE INSERT ON adjunto
+WHEN NEW.anexo IS NOT NULL AND NEW.nota IS NULL
+  OR EXISTS (SELECT 1 FROM anexo WHERE uid = NEW.anexo)
+  OR NEW.nota IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM nota WHERE uid = NEW.nota AND expediente = NEW.expediente
+      AND (firmada IS NOT NULL) = (NEW.anexo IS NOT NULL)
+  )
+BEGIN SELECT RAISE(ABORT, 'el adjunto no va ahi'); END;
+
+-- Las tareas de un expediente: qué hay que hacer va en el sobre, y `rev` en su contexto.
+CREATE TABLE tarea (
+  uid TEXT PRIMARY KEY, expediente TEXT NOT NULL REFERENCES expediente (uid), rev INTEGER NOT NULL,
+  sobre BLOB NOT NULL, fecha_limite TEXT, estado TEXT NOT NULL CHECK (estado IN ('pendiente', 'hecha', 'cancelada')),
+  creada INTEGER NOT NULL, actualizada INTEGER NOT NULL
+) STRICT, WITHOUT ROWID;
+CREATE INDEX tarea_expediente ON tarea (expediente);
+CREATE TRIGGER tarea_fija BEFORE UPDATE OF uid, expediente ON tarea
+BEGIN SELECT RAISE(ABORT, 'una tarea no cambia de lugar'); END;
+
 -- Historia, diagnósticos, medicación… Guardar agrega una versión; las anteriores no se tocan. Sin `rowid`, que
 -- sería otra forma de reemplazar una fila.
 CREATE TABLE seccion (

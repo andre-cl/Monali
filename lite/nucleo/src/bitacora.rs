@@ -52,6 +52,13 @@ pub enum Accion {
     ExpedientePdf,
     /// Lo que se lleva escrito de una sección, sin versión todavía.
     ExpedienteBorrador,
+    Adjuntar,
+    AdjuntoDescarga,
+    AdjuntoArchivar,
+    /// Uno de algo que todavía no se firma. En Monali esos se archivan.
+    AdjuntoQuitar,
+    TareaListar,
+    TareaGuardar,
     NotaBorrador,
     NotaListar,
     NotaFirmada,
@@ -68,7 +75,7 @@ pub enum Accion {
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 43] = [
+const ACCIONES: [(Accion, &str, bool); 49] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -100,6 +107,12 @@ const ACCIONES: [(Accion, &str, bool); 43] = [
     (Accion::ExpedienteHistorial, "expedientes.historial", false),
     (Accion::ExpedientePdf, "expedientes.pdf", false),
     (Accion::ExpedienteBorrador, "expedientes.borrador", true),
+    (Accion::Adjuntar, "expedientes.adjunto", true),
+    (Accion::AdjuntoDescarga, "expedientes.adjunto_descarga", false),
+    (Accion::AdjuntoArchivar, "expedientes.adjunto_archivar", true),
+    (Accion::AdjuntoQuitar, "expedientes.adjunto_quitar", true),
+    (Accion::TareaListar, "tareas.listar", false),
+    (Accion::TareaGuardar, "tareas.guardar", true),
     (Accion::NotaBorrador, "notas.borrador", true),
     (Accion::NotaListar, "notas.listar", false),
     (Accion::NotaFirmada, "notas.firmada", true),

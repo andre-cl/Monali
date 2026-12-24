@@ -7,12 +7,14 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use crate::adjuntos::Destino;
 use crate::base::{Boveda, Entrada, existe};
 use crate::bitacora::{Accion, Estado};
 use crate::esquema::MIGRACIONES;
-use crate::notas::Firma;
+use crate::notas::{Borrador, Firma};
 use crate::pruebas::*;
 use crate::secciones::{Contenido, Seccion};
+use crate::tareas::Tarea;
 use crate::{Error, Resultado, esquema, respaldo};
 
 const NUEVO: [u8; 32] = [9; 32];
@@ -84,7 +86,7 @@ fn abre_con_uno(dir: &Path) {
     assert!(abren[0] != abren[1] && abren[2] != abren[3], "{abren:?}");
 }
 
-const CASOS: [Caso; 10] = [
+const CASOS: [Caso; 11] = [
     Caso {
         nombre: "crear",
         preparar: |_| (),
@@ -111,8 +113,15 @@ const CASOS: [Caso; 10] = [
             b.guardar_borrador(&e, Seccion::Historia, &a_medias)?;
             b.guardar_seccion(&e, Seccion::Historia, &a_medias)?;
             let campos = serde_json::json!({ "nota": NOTA, "riesgo_suicida": true });
-            let firmada = b.firmar_nota(&en_narrativa(&b, &e, &campos))?;
+            let nota = en_narrativa(&b, &e, &campos);
+            let uid = b.guardar_nota(&nota)?;
+            adjunta(&b, Destino::Expediente(&e), "Genograma.pdf", "relojeros")?;
+            adjunta(&b, Destino::Nota(&uid), "Radiografía.pdf", "Escoliosis")?;
+            let firmada = b.firmar_nota(&Borrador { uid: Some(&uid), ..nota })?;
+            adjunta(&b, Destino::Anexo(&firmada), "Autorretrato.pdf", "estraza")?;
             b.anexar(&firmada, "crepúsculo")?;
+            let (descripcion, expediente) = (Some("Caminata vespertina".into()), e.clone());
+            b.guardar_tarea(&Tarea { descripcion, expediente, ..Default::default() })?;
             b.guardar_plantilla(None, propia()).map(drop)
         },
         // Cada cosa quedó completa o no quedó: ni una nota sin firma, ni una sección sin guardar ni apartada.
@@ -127,6 +136,32 @@ const CASOS: [Caso; 10] = [
             let guardada = !b.versiones(&e, Seccion::Historia).unwrap().is_empty();
             assert!(guardada || !hay, "se escriben en orden");
             assert!(!(guardada && b.borrador(&e, Seccion::Historia).unwrap().is_some()));
+            let adjuntos = b.adjuntos(&e).unwrap();
+            assert!(adjuntos.iter().all(|a| dice(&b, &a.uid).is_ok()));
+            assert!(b.tareas(&e).unwrap().iter().all(|t| t.descripcion.is_some()));
+        },
+    },
+    Caso {
+        nombre: "descargar",
+        preparar: |dir| {
+            preparar(dir);
+            let b = abre(&datos(dir), CLAVE).unwrap();
+            let e = b.ver_paciente(&b.pacientes().unwrap()[0].uid).unwrap().remove(0).uid;
+            adjunta(&b, Destino::Expediente(&e), "Genograma.pdf", "relojeros").unwrap();
+            fs::create_dir(dir.join("fuera")).unwrap();
+            fs::write(dir.join("fuera/copia.pdf"), "otra cosa").unwrap();
+        },
+        accion: |dir| {
+            let b = abre(&datos(dir), CLAVE)?;
+            let e = b.ver_paciente(&b.pacientes()?[0].uid)?.remove(0).uid;
+            let adjunto = b.abrir_adjunto(&b.adjuntos(&e)?[0].uid)?;
+            b.descargar(&adjunto, &dir.join("fuera/copia.pdf"))
+        },
+        // Con el nombre que eligió la persona está lo de antes o la copia completa, nunca una a medias.
+        comprobar: |dir| {
+            sana(&abre(&datos(dir), CLAVE).unwrap());
+            let copia = fs::read_to_string(dir.join("fuera/copia.pdf")).unwrap();
+            assert!(["otra cosa", "%PDF-1.7 relojeros"].contains(&&*copia), "{copia}");
         },
     },
     Caso {
@@ -306,6 +341,7 @@ fn un_corte_en_cada_paso_deja_una_base_que_abre() {
 
     // Un paso nuevo que ningún caso recorra hace fallar la prueba.
     let fuentes = [
+        include_str!("adjuntos.rs"),
         include_str!("base.rs"),
         include_str!("disco.rs"),
         include_str!("esquema.rs"),

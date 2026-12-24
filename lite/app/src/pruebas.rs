@@ -1487,7 +1487,7 @@ fn cada_codigo_tiene_su_texto() {
             })
         })
         .collect();
-    assert!(acciones.len() >= 43, "{acciones:?}");
+    assert!(acciones.len() >= 49, "{acciones:?}");
     let errores = include_str!("../../nucleo/src/lib.rs").split("=> \"").skip(1);
     let errores: Vec<&str> = errores.map(|t| t.split_once('"').unwrap().0).collect();
     assert!(errores.len() >= 19, "{errores:?}");

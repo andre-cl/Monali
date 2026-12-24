@@ -216,10 +216,12 @@ mod tests {
     use jiff::civil::date;
 
     use super::*;
+    use crate::adjuntos::Destino;
     use crate::base::Cita;
     use crate::notas::Borrador;
-    use crate::pruebas::{INICIO, abre, codigo, completo, crear, en_narrativa, llena, paciente};
+    use crate::pruebas::{INICIO, abre, adjunta, codigo, completo, crear, en_narrativa, llena, paciente};
     use crate::secciones::{Contenido, Seccion};
+    use crate::tareas::Tarea;
 
     #[test]
     fn la_ficha_se_guarda_limpia_o_dice_que_campo_esta_mal() {
@@ -358,6 +360,17 @@ mod tests {
             b.guardar_borrador(e, Seccion::Historia, &a_medias).unwrap();
             [firmada, b.guardar_nota(&nota).unwrap()]
         });
+        // Y adjuntos en cada lugar, uno ya abierto, y una tarea.
+        let suyas = |e: &str| {
+            let descripcion = Some("x".into());
+            Tarea { expediente: e.into(), descripcion, ..Default::default() }
+        };
+        let adjuntos = [&suyo, &familia].into_iter().zip(&notas).map(|(e, [firmada, borrador])| {
+            b.guardar_tarea(&suyas(e)).unwrap();
+            [Destino::Expediente(e), Destino::Nota(borrador), Destino::Anexo(firmada)]
+                .map(|destino| adjunta(&b, destino, "x.pdf", "x").unwrap())
+        });
+        let adjuntos: Vec<_> = adjuntos.collect();
         assert!(b.ver_paciente(&otro.uid).unwrap().iter().any(|e| e.alerta));
         b.bloquear_paciente(&p.uid, " Pidió cancelar sus datos ").unwrap();
 
@@ -388,7 +401,23 @@ mod tests {
                     codigo(b.quitar_borrador(e, Seccion::Historia)),
                 ];
                 assert_eq!(no_esta, ["no_esta"; 12]);
+                let no_esta = [
+                    codigo(b.adjuntos(e)),
+                    codigo(b.tareas(e)),
+                    codigo(b.guardar_tarea(&suyas(e))),
+                    codigo(b.descartar_anexo(firmada)),
+                    codigo(adjunta(b, Destino::Expediente(e), "y.pdf", "y")),
+                    codigo(adjunta(b, Destino::Nota(borrador), "y.pdf", "y")),
+                    codigo(adjunta(b, Destino::Anexo(firmada), "y.pdf", "y")),
+                ];
+                assert_eq!(no_esta, ["no_esta"; 7]);
             }
+            for adjunto in adjuntos.iter().flatten() {
+                assert_eq!(codigo(b.abrir_adjunto(adjunto).map(drop)), "no_esta");
+                assert_eq!(codigo(b.quitar_adjunto(adjunto)), "no_esta");
+            }
+            assert!(b.adjuntos(&solo_del_otro).unwrap().is_empty());
+            assert!(b.tareas(&solo_del_otro).unwrap().is_empty());
             let no_esta = [
                 codigo(b.ver_paciente(&p.uid)),
                 codigo(b.guardar_paciente(&p)),
@@ -425,6 +454,8 @@ mod tests {
             "DELETE FROM expediente",
             "INSERT OR REPLACE INTO expediente SELECT uid, 0 FROM expediente",
             &format!("UPDATE nota SET expediente = '{solo_del_otro}'"),
+            &format!("UPDATE adjunto SET expediente = '{solo_del_otro}'"),
+            &format!("UPDATE tarea SET expediente = '{solo_del_otro}'"),
         ] {
             let error = b.con.execute(sql, []).err().and_then(|e| e.sqlite_extended_error_code());
             assert_eq!(error, Some(rusqlite::ffi::SQLITE_CONSTRAINT_TRIGGER), "{sql}");

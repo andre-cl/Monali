@@ -1271,3 +1271,45 @@ msgstr "Template for new notes"
 
 msgid "Plantillas incluidas actualizadas"
 msgstr "Included templates updated"
+
+msgid "Tareas"
+msgstr "Tasks"
+
+msgid "Ese archivo no es un PDF, un JPEG ni un PNG."
+msgstr "That file is not a PDF, a JPEG or a PNG."
+
+msgid "El nombre de ese archivo no termina como corresponde a lo que contiene (.pdf, .jpg, .jpeg o .png)."
+msgstr "The end of that file's name does not match what it contains (.pdf, .jpg, .jpeg or .png)."
+
+msgid "Ese archivo está vacío."
+msgstr "That file is empty."
+
+msgid "Ese archivo pasa de 10 MB."
+msgstr "That file is over 10 MB."
+
+msgid "Ese adjunto ya está archivado."
+msgstr "That attachment is already archived."
+
+msgid "Este adjunto no corresponde a su firma: alguien lo cambió. No se guardó la copia; búscalo en un respaldo."
+msgstr "This attachment does not match its signature: someone changed it. No copy was saved; look for it in a backup."
+
+msgid "Escribe qué hay que hacer."
+msgstr "Write what needs to be done."
+
+msgid "Adjunto agregado"
+msgstr "Attachment added"
+
+msgid "Copia sin cifrar de un adjunto"
+msgstr "Unencrypted copy of an attachment"
+
+msgid "Adjunto archivado"
+msgstr "Attachment archived"
+
+msgid "Adjunto quitado de algo sin firmar"
+msgstr "Attachment removed from something unsigned"
+
+msgid "Tarea guardada"
+msgstr "Task saved"
+
+msgid "Consulta de las tareas"
+msgstr "Tasks viewed"

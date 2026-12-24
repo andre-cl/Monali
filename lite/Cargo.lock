@@ -3457,6 +3457,7 @@ dependencies = [
  "csv",
  "jiff",
  "libsodium-sys-stable",
+ "memchr",
  "pulldown-cmark",
  "rusqlite",
  "serde",

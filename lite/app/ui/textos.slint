@@ -39,7 +39,7 @@ export global Textos {
     out property <[string]> sexos: [@tr("Sin especificar"), @tr("Femenino"), @tr("Masculino"), @tr("Otro")];
     out property <string> elige-cie: @tr("Elige el CSV de la CIE-10");
     // El orden es el de `GRUPOS` en Rust.
-    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
+    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Tareas"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
 
     // Cómo está la firma de una nota.
     public pure function firma(estado: int) -> string {
@@ -104,6 +104,13 @@ export global Textos {
         if codigo == "plantilla_alerta" { return @tr("La alerta del campo {} no es una de sus opciones.", Datos.numero); }
         if codigo == "plantilla_numero" { return @tr("En el campo {}, el mínimo, el máximo y las alertas deben ser números.", Datos.numero); }
         if codigo == "plantilla_invalida" { return @tr("Esa plantilla no es válida."); }
+        if codigo == "tipo_no_permitido" { return @tr("Ese archivo no es un PDF, un JPEG ni un PNG."); }
+        if codigo == "extension_no_coincide" { return @tr("El nombre de ese archivo no termina como corresponde a lo que contiene (.pdf, .jpg, .jpeg o .png)."); }
+        if codigo == "adjunto_vacio" { return @tr("Ese archivo está vacío."); }
+        if codigo == "adjunto_grande" { return @tr("Ese archivo pasa de 10 MB."); }
+        if codigo == "adjunto_archivado" { return @tr("Ese adjunto ya está archivado."); }
+        if codigo == "adjunto_firma" { return @tr("Este adjunto no corresponde a su firma: alguien lo cambió. No se guardó la copia; búscalo en un respaldo."); }
+        if codigo == "tarea_vacia" { return @tr("Escribe qué hay que hacer."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
     }
@@ -181,6 +188,12 @@ export global Textos {
         if codigo == "expedientes.alta" { return @tr("Expediente nuevo"); }
         if codigo == "expedientes.pdf" { return @tr("PDF de una nota"); }
         if codigo == "expedientes.borrador" { return @tr("Texto a medias guardado"); }
+        if codigo == "expedientes.adjunto" { return @tr("Adjunto agregado"); }
+        if codigo == "expedientes.adjunto_descarga" { return @tr("Copia sin cifrar de un adjunto"); }
+        if codigo == "expedientes.adjunto_archivar" { return @tr("Adjunto archivado"); }
+        if codigo == "expedientes.adjunto_quitar" { return @tr("Adjunto quitado de algo sin firmar"); }
+        if codigo == "tareas.guardar" { return @tr("Tarea guardada"); }
+        if codigo == "tareas.listar" { return @tr("Consulta de las tareas"); }
         if codigo == "notas.firmada" { return @tr("Nota firmada"); }
         if codigo == "notas.borrar_borrador" { return @tr("Borrador de una nota descartado"); }
         if codigo == "notas.anexo" { return @tr("Anexo de una nota"); }

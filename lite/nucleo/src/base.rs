@@ -174,7 +174,10 @@ pub(crate) fn estrenar(dir: &Path) -> Resultado<File> {
 
 fn candado(dir: &Path) -> Resultado<File> {
     let archivo = File::create(dir.join("candado"))?;
-    match archivo.try_lock() {
+    let intento = archivo.try_lock();
+    #[cfg(test)]
+    let intento = crate::pruebas::insistir(intento, &archivo);
+    match intento {
         Ok(()) => Ok(archivo),
         Err(TryLockError::WouldBlock) => Err(Error::EnUso),
         Err(TryLockError::Error(e)) => Err(e.into()),

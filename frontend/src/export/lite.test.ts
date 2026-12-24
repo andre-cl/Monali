@@ -214,7 +214,7 @@ function revisar(bytes: Uint8Array) {
   return { manifest, capaA, publicas, abiertos }
 }
 
-/** Una sola nota, firmada y con un anexo, sin adjuntos: la firma la privada que Lite usa en su prueba. */
+/** Una sola nota, firmada, con un anexo y adjuntos en cada lugar: la firma la privada que Lite usa en su prueba. */
 function unaNota(): Reunido {
   const privada = new Uint8Array(32).fill(5)
   const publica = b64e(signPublic(privada))
@@ -222,21 +222,35 @@ function unaNota(): Reunido {
   const [llave, id] = [randomKey(), recordKeyId(EXP, 1)]
   const valores = { motivo: 'Durmió **mejor**', horas: 4.5 }
   const s = encryptNote(llave, id, EXP, NOTA, 2, PLANTILLA, valores, { templateId: 7, templateVersion: 1, complete: true })
+  const adjuntos = new Map<string, Uint8Array>()
+  const adjunto = (nombre: string, nota: string | null, anexo: string | null, archivado: string | null = null): AttachmentOut => {
+    const parte = encryptAttachment(llave, id, EXP, nombre, enc.encode(`%PDF-1.7 ${nombre}`), nota && noteParent(nota, anexo))
+    adjuntos.set(parte.uid, parte.archivo)
+    const mensaje = attachmentMessage(EXP, nota, anexo, parte.uid, b64d(parte.meta), parte.archivo)
+    return {
+      uid: parte.uid, meta: parte.meta, tamano: parte.archivo.length, fecha: FECHA, nota, anexo, archivado,
+      autor: 1, firma: b64e(sign(privada, mensaje)), autor_firma_publica: publica,
+    }
+  }
+  const anexo = encryptAddendum(llave, id, EXP, NOTA, 'Aclaración sintética')
+  const suyos = [adjunto('estudio sintético.pdf', NOTA, null), adjunto('dibujo sintético.pdf', NOTA, null, FECHA)]
+  const delAnexo = adjunto('carta sintética.pdf', NOTA, anexo.uid)
+  const todos = [adjunto('suelto sintético.pdf', null, null), ...suyos, delAnexo]
   const nota: NoteOut = {
     uid: NOTA, autor: 1, autor_nombre: 'Mariana Sintética', autor_cedula: '', ...s, firmada: true, fecha_firma: FECHA,
-    sha256: sodium.to_hex(sodium.crypto_hash_sha256(b64d(s.sobre))), firma_autor: signNote(privada, EXP, NOTA, 2, s.sobre, []),
-    autor_firma_publica: publica, creada: FECHA, actualizada: FECHA, adjuntos: [],
-    anexos: [{ ...encryptAddendum(llave, id, EXP, NOTA, 'Aclaración sintética'), autor: 1, fecha: FECHA, adjuntos: [] }],
+    sha256: sodium.to_hex(sodium.crypto_hash_sha256(b64d(s.sobre))), firma_autor: signNote(privada, EXP, NOTA, 2, s.sobre, suyos),
+    autor_firma_publica: publica, creada: FECHA, actualizada: FECHA, adjuntos: suyos,
+    anexos: [{ ...anexo, autor: 1, fecha: FECHA, adjuntos: [delAnexo] }],
   }
   const exp: Expediente = {
-    uid: EXP, pacientes: [1], version_llave: 1, secciones: {}, historial: [], adjuntos: [], notas: [nota], pruebas: [], consentimientos: [], tareas: [],
+    uid: EXP, pacientes: [1], version_llave: 1, secciones: {}, historial: [], adjuntos: todos, notas: [nota], pruebas: [], consentimientos: [], tareas: [],
     responsable: 1, rotacion_pendiente: false, creado: FECHA, acceso: [1], llaves: [],
   }
   const capaA = {
     pacientes: [], tipos: [], citas: [], pagos: [], gastos: [], salas: [], plantillas: [], yo: 1,
     personas: [{ id: 1, nombre: 'Mariana Sintética', cedula: '', firma_publica: publica }],
   }
-  return { uid: uid(98), capaA, sinLlave: 0, adjuntos: new Map(), plantillas: new Map(), expedientes: [{ exp, keys: new Map([[id, llave]]) }] }
+  return { uid: uid(98), capaA, sinLlave: 0, adjuntos, plantillas: new Map(), expedientes: [{ exp, keys: new Map([[id, llave]]) }] }
 }
 
 beforeAll(() => ready)
@@ -255,14 +269,15 @@ describe('paquetes entre Monali y Monali Lite', () => {
   it('una nota que firma Monali, para que Lite la verifique', async () => {
     const quien = { organizacion: 'Consultorio Sintético', nombre: 'Mariana Sintética' }
     const bytes = new Uint8Array(await paquete(unaNota(), quien, FRASE, { ops: 1, mem: 8192 }).arrayBuffer())
-    const [{ notas }] = revisar(bytes).abiertos
+    const [{ notas, adjuntos }] = revisar(bytes).abiertos
+    expect(adjuntos.map((a) => a.firma)).toEqual([true, true, true, true])
     expect(notas).toEqual([{ firma: 'ok', contenido: { campos: { motivo: 'Durmió **mejor**', horas: 4.5 }, alertas: ['horas'] }, anexos: ['Aclaración sintética'] }])
     if (process.env.MONALI_MUESTRA_LITE) writeFileSync(join(MUESTRAS, 'nota-de-monali.monali'), bytes)
   })
 
   it('una nota firmada al usar Lite verifica en Monali, con su plantilla, sus alertas y su anexo', () => {
     const { capaA, abiertos } = revisar(new Uint8Array(readFileSync(join(MUESTRAS, 'nota-de-lite.monali'))))
-    const [{ exp, notas }] = abiertos
+    const [{ exp, notas, adjuntos }] = abiertos
     const campos = {
       relato: 'Voló sobre un **archipiélago**', titulo: 'Vuelo', animo: 2, riesgo: true, clima: 'crisis', cuando: '2026-02-28', horas: 4.5,
     }
@@ -270,11 +285,28 @@ describe('paquetes entre Monali y Monali Lite', () => {
     expect(notas).toEqual([{ firma: 'ok', contenido: { campos, alertas }, anexos: ['Olvidó mencionar el crepúsculo'] }])
     const { fuente } = (capaA.plantillas as { fuente: string }[])[0]
     expect(checkNote(JSON.parse(fuente) as TemplateDefinition, campos, true)).toEqual(alertas)
+    // Los adjuntos verifican uno por uno, y la firma de la nota cubre los suyos.
+    const texto = (b: Uint8Array) => new TextDecoder().decode(b)
+    expect(adjuntos.map((a) => [a.firma, a.meta.nombre, a.meta.tipo, texto(a.bytes)])).toEqual([
+      ['Electroencefalograma.pdf', 'Ondas parsimoniosas'],
+      ['Radiografía.pdf', 'Escoliosis leve'],
+      ['Polisomnografía.pdf', 'Apnea intermitente'],
+      ['Autorretrato.pdf', 'Lápiz sobre papel de estraza'],
+      ['Carta escolar.pdf', 'Ausencias frecuentes'],
+    ].map(([nombre, dice]) => [true, nombre, 'application/pdf', `%PDF-1.7 ${dice}`]))
     // En otro expediente, con otra revisión o con otro sobre, la misma firma no vale.
     const [nota] = exp.notas
     expect(noteSignatureStatus(nota, uid(77))).toBe('mala')
     expect(noteSignatureStatus({ ...nota, rev: nota.rev + 1 }, exp.uid)).toBe('mala')
     expect(noteSignatureStatus({ ...nota, sobre: nota.anexos[0].sobre }, exp.uid)).toBe('mala')
+    // Reordenar sus adjuntos no la cambia; quitar, agregar o cambiar uno, sí.
+    const [uno, dos] = nota.adjuntos
+    const con = (lista: AttachmentOut[]) => noteSignatureStatus({ ...nota, adjuntos: lista }, exp.uid)
+    expect(nota.adjuntos).toHaveLength(2)
+    expect(con([dos, uno])).toBe('ok')
+    for (const lista of [[], [uno], [uno, dos, nota.anexos[0].adjuntos[0]], [uno, { ...dos, firma: uno.firma }]]) {
+      expect(con(lista)).toBe('mala')
+    }
   })
 
   it('Monali abre el que escribió Lite: sobres, firmas y plantilla', () => {

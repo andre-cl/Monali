@@ -1,6 +1,7 @@
 //! Lógica de Monali Lite, sin interfaz.
 
 mod adivinar;
+pub mod adjuntos;
 pub mod agenda;
 pub mod base;
 pub mod bitacora;
@@ -32,7 +33,9 @@ pub mod respaldo;
 pub mod secciones;
 pub mod sobre;
 mod sodio;
+pub mod tareas;
 pub mod testigo;
+mod tipos;
 
 /// Todo lo que puede fallar. La interfaz traduce `codigo()`; aquí no hay textos visibles.
 #[derive(Debug)]
@@ -56,7 +59,7 @@ pub enum Error {
     /// Se adivina con pocos intentos.
     ClaveDebil,
     NoCoincide,
-    /// Un campo del perfil o de un paciente no es válido; el código dice cuál.
+    /// Un dato no es válido, o no se puede hacer eso con él; el código dice cuál.
     Dato(&'static str),
     /// El paciente o el expediente no existe, o está bloqueado: se responde lo mismo.
     NoEsta,
