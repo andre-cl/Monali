@@ -152,7 +152,7 @@ impl Medidor<'_> {
     fn medir(&self, clave: &[char]) -> f64 {
         let mut hallazgos = self.fechas(clave);
         hallazgos.extend(self.palabras(clave, false));
-        Cambiadas::buscar(self, clave, &mut hallazgos);
+        Cambiadas::buscar(self, clave, PRESUPUESTO, &mut hallazgos);
         let al_reves = Zeroizing::new(clave.iter().rev().copied().collect::<Vec<char>>());
         hallazgos.extend(self.palabras(&al_reves, true));
         hallazgos.extend(self.anios(clave));
@@ -425,6 +425,7 @@ struct Cambiadas<'a> {
     posibles: Vec<Vec<usize>>,
     /// Después del último lugar con cambios posibles ya no hay nada que buscar.
     utiles: usize,
+    presupuesto: usize,
     hechos: Vec<usize>,
     vistas: HashSet<[usize; 4]>,
     /// Lo que se ha avanzado y hasta dónde se puede con el comienzo de ahora.
@@ -435,7 +436,12 @@ struct Cambiadas<'a> {
 }
 
 impl<'a> Cambiadas<'a> {
-    fn buscar(medidor: &'a Medidor<'a>, clave: &'a [char], hallazgos: &'a mut Vec<Hallazgo>) {
+    fn buscar(
+        medidor: &'a Medidor<'a>,
+        clave: &'a [char],
+        presupuesto: usize,
+        hallazgos: &'a mut Vec<Hallazgo>,
+    ) {
         let bajas = Zeroizing::new(clave.iter().copied().map(minuscula).collect::<Vec<char>>());
         let caben = |i: usize| {
             CAMBIOS.iter().zip(0..).filter(|((c, _), _)| bajas[i..].starts_with(c)).map(|(_, n)| n).collect()
@@ -447,6 +453,7 @@ impl<'a> Cambiadas<'a> {
             clave,
             posibles,
             utiles,
+            presupuesto,
             hechos: vec![],
             vistas: HashSet::new(),
             avances: 0,
@@ -463,13 +470,13 @@ impl<'a> Cambiadas<'a> {
         let mut mayor = 0;
         let mut faltan = vec![];
         for i in 0..self.utiles {
-            let parte = PRESUPUESTO.saturating_sub(self.avances).div_ceil(self.utiles - i);
+            let parte = self.presupuesto.saturating_sub(self.avances).div_ceil(self.utiles - i);
             mayor = mayor.max(parte);
             if !self.desde(i, parte) {
                 faltan.push(i);
             }
         }
-        while !faltan.is_empty() && self.avances < PRESUPUESTO {
+        while !faltan.is_empty() && self.avances < self.presupuesto {
             mayor *= 2;
             faltan.retain(|i| !self.desde(*i, mayor));
         }
@@ -477,7 +484,7 @@ impl<'a> Cambiadas<'a> {
 
     /// Si alcanzó a terminar.
     fn desde(&mut self, i: usize, parte: usize) -> bool {
-        self.limite = (self.avances + parte).min(PRESUPUESTO);
+        self.limite = (self.avances + parte).min(self.presupuesto);
         self.detenida = false;
         self.caminar(i, i, &self.medidor.todas());
         !self.detenida
@@ -721,4 +728,25 @@ fn menos_intentos(clave: &[char], hallazgos: Vec<Hallazgo>) -> f64 {
         mejores.push(aqui);
     }
     menos
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn buscar_letras_cambiadas_tiene_un_tope() {
+        let clave: Vec<char> = "!1|!1|!1|!1|p4ssw0rd".chars().collect();
+        let medidor = Medidor { conocidas: Indice::nuevo(std::iter::empty()), anio: 2026 };
+        let halladas = |presupuesto| {
+            let mut hallazgos = vec![];
+            Cambiadas::buscar(&medidor, &clave, presupuesto, &mut hallazgos);
+            hallazgos.len()
+        };
+        let todas = halladas(PRESUPUESTO);
+        let con_menos: Vec<usize> = (0..12).map(|n| halladas(1 << n)).collect();
+        assert!(con_menos.is_sorted(), "{con_menos:?}");
+        assert!(con_menos[0] == 0 && con_menos.contains(&todas), "{con_menos:?} de {todas}");
+        assert!(con_menos.iter().any(|n| (1..todas).contains(n)), "se queda con lo que alcanzó a encontrar");
+    }
 }

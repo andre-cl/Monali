@@ -104,7 +104,9 @@ const fijas = [
   'contraseña', 'monali2026', 'Qwerty123456!', 'girasol tranvía cuaderno lluvia 41', 'contraseña sintética',
   'enerofebreromarzo2024', 'unodostrescuatro', 'rojoverdeazul1234', 'consultorio monali 2026',
   'mariana sintetica', 'aaaaaaaaaaaaaaaa', 'abcabcabcabcabc', 'ñññññññññññ', '😀😀😀😀😀😀', '😀🎈🦜🌵🚲🍋',
-  '!'.repeat(300), 'aA1 '.repeat(63) + 'xyz😀', '1!|7<9'.repeat(12), 'ab1!'.repeat(80), 'x'.repeat(255) + '😀', ' ', '            ', '1',
+  '!'.repeat(300), 'aA1 '.repeat(63) + 'xyz😀', '1!|7<9'.repeat(12), 'ab1!'.repeat(80), 'x'.repeat(255) + '😀',
+  'lunes-martes--miércoles', 'uno..dos.tres', ...'!1|7<69'.split('').map((c) => c.repeat(256)), [...Array(250).keys()].map((i) => '14!|<35@70$'[(i * i * 7 + (i >> 3)) % 11]).join(''),
+  ' ', '            ', '1',
 ]
 const muestra = [...fijas, ...veces(FORMAS.length * 150, (_, i) => FORMAS[i % FORMAS.length]())]
 const casos = [...new Set(muestra)].map((clave) => {
