@@ -7,7 +7,10 @@ export struct Ficha { nombres: string, apellidos: string, nacimiento: string, se
 export struct Dia { semana: int, numero: int, mes: int, anio: int, hoy: bool, fuera: bool, festivo: bool, citas: int }
 // Una cita sobre las horas. `dia` es un lugar en `Datos.dias`; si se encima con otras, va en un carril de varios.
 export struct Bloque { uid: string, nombre: string, dia: int, minuto: int, duracion: int, hora: string, estado: int, color: color, carril: int, carriles: int }
-export struct CitaAbierta { uid: string, paciente: string, nombre: string, semana: int, numero: int, mes: int, anio: int, horas: string, tipo: string, sala: string, liga: string, precio: string, estado: int, serie: bool }
+export struct CitaAbierta { uid: string, paciente: string, nombre: string, semana: int, numero: int, mes: int, anio: int, horas: string, tipo: string, sala: string, liga: string, estado: int, serie: bool }
+// Lo que se debe de una cita, ya escrito en pesos.
+export struct CuentaAbierta { precio: string, pagado: string, saldo: string }
+export struct FormaPago { monto: string, tipo: int, metodo: int }
 // Lo que se escribe. `tipo`, `sala` y lo demás que se elige son lugares en sus listas.
 export struct FormaCita { paciente: string, nombre: string, fecha: string, hora: string, tipo: int, sala: int, repetir: int, veces: string, confirmada: bool }
 export struct FormaTipo { uid: string, nombre: string, duracion: string, precio: string, color: int, modalidad: int, prueba: int, activo: bool }
@@ -30,8 +33,8 @@ export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
 export enum Pestana { notas, historia, diagnosticos, medicacion, contactos, siguiente, adjuntos, tareas }
 
 export enum VistaNotas { lista, escribir, elegir, leer, adjuntos }
-export enum Confirmar { nada, firmar, descartar, cambiar, olvidar, quitar, atendida, cancelar-cita, cancelar-serie, borrar }
-export enum VistaAgenda { dia, semana, mes, cita, paciente, nueva, mover, horario, libres, tipos, tipo, lugares, lugar }
+export enum Confirmar { nada, firmar, descartar, cambiar, olvidar, quitar, atendida, cancelar-cita, cancelar-serie, borrar, anular }
+export enum VistaAgenda { dia, semana, mes, cita, pagos, pago, paciente, nueva, mover, horario, libres, tipos, tipo, lugares, lugar }
 // Cómo se contesta un campo: con el editor, en un renglón o eligiendo.
 export enum Clase { formato, renglon, opciones }
 export struct Pregunta { clase: Clase, etiqueta: string, ayuda: string, pista: string, obligatoria: bool }
@@ -174,6 +177,11 @@ export global Datos {
     in property <int> agenda-falta; // para agendar: 1, el horario; 2, un tipo de cita
     in-out property <bool> agenda-tocada; // hay algo escrito sin guardar
     in property <CitaAbierta> cita;
+    in property <CuentaAbierta> cuenta; // la de esa cita
+    // `numero`: el del recibo. `nombre`: su método, un lugar en `Textos.metodos`, + 4 × el tipo. `alerta`: está anulado.
+    in property <[Fila]> pagos;
+    in property <Fila> pago; // el que está a la vista
+    in-out property <FormaPago> forma-pago;
     in-out property <FormaCita> forma-cita;
     in property <[string]> tipos-cita;
     in property <[string]> salas;
@@ -299,6 +307,11 @@ export global Acciones {
     callback guardar-movida();
     callback marcar-cita(int); // un lugar en `Estado`
     callback cancelar-serie();
+    callback ver-pagos();
+    callback ver-pago(string);
+    callback cobrar();
+    callback anular-pago();
+    callback guardar-recibo();
     callback agregar-regla();
     callback quitar-regla(int);
     callback guardar-descanso();

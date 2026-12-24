@@ -1,6 +1,7 @@
 import { ScrollView, CheckBox } from "std-widgets.slint";
-import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Lista, Renglones, Descartar, Seguro } from "piezas.slint";
+import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Lista, Renglones, Descartar, Seguro, Medio, MediaLista } from "piezas.slint";
 import { Dato } from "pacientes.slint";
+import { Pagos, UnPago } from "dinero.slint";
 import { Datos, Acciones, Bloque, Confirmar, Dia, VistaAgenda } from "datos.slint";
 import { Textos } from "textos.slint";
 
@@ -11,21 +12,6 @@ component Pestana inherits Boton {
     orilla: 12px;
     activo: Datos.vista-agenda == root.vista;
     pulsado => { Acciones.ver-agenda(root.vista); }
-}
-
-// Todo lo que se escribe aquí cuenta como un cambio sin guardar.
-component Medio inherits Campo {
-    horizontal-stretch: 1;
-    min-width: 0px;
-    preferred-width: 0px;
-    cambio => { Datos.agenda-tocada = true; }
-}
-
-component MediaLista inherits Lista {
-    horizontal-stretch: 1;
-    min-width: 0px;
-    preferred-width: 0px;
-    cambio => { Datos.agenda-tocada = true; }
 }
 
 // Las citas de un día o de una semana, sobre sus horas. Es una sola parada del tabulador: adentro se recorren con
@@ -255,7 +241,8 @@ component UnaCita inherits VerticalLayout {
             Dato { etiqueta: @tr("Tipo de cita"); valor: Datos.cita.tipo; }
             Dato { etiqueta: @tr("Sala"); valor: Datos.cita.sala == "" ? @tr("En línea") : Datos.cita.sala; }
             if Datos.cita.liga != "": Dato { etiqueta: @tr("Enlace fijo"); valor: Datos.cita.liga; }
-            Dato { etiqueta: @tr("Precio"); valor: "$" + Datos.cita.precio; }
+            Dato { etiqueta: @tr("Precio"); valor: Datos.cuenta.precio; }
+            Dato { etiqueta: @tr("Saldo"); valor: Datos.cuenta.saldo; }
             Dato { etiqueta: @tr("Estado"); valor: Textos.estado(root.estado); }
         }
         if root.abierta: HorizontalLayout {
@@ -279,6 +266,7 @@ component UnaCita inherits VerticalLayout {
             alignment: start;
             vertical-stretch: 0;
             volver := Boton { texto: @tr("Volver a la agenda"); secundario: true; pulsado => { Acciones.volver-a-agenda(); } }
+            Boton { texto: @tr("Pagos"); secundario: true; pulsado => { Acciones.ver-pagos(); } }
             Boton { texto: @tr("Ver la ficha"); secundario: true; pulsado => { Acciones.paciente(Datos.cita.paciente); } }
         }
         Rectangle { vertical-stretch: 1; }
@@ -533,6 +521,8 @@ export component Agenda inherits VerticalLayout {
         Titulo {
             text: root.vista == VistaAgenda.cita ? Datos.cita.nombre
                 : root.vista == VistaAgenda.mover ? @tr("Reagendar a {}", Datos.cita.nombre)
+                : root.vista == VistaAgenda.pagos ? @tr("Pagos de {}", Datos.cita.nombre)
+                : root.vista == VistaAgenda.pago ? @tr("Recibo {}", Datos.pago.numero)
                 : root.vista == VistaAgenda.paciente ? @tr("Nueva cita")
                 : root.vista == VistaAgenda.nueva ? @tr("Cita de {}", Datos.forma-cita.nombre)
                 : root.vista == VistaAgenda.tipo ? (Datos.forma-tipo.uid == "" ? @tr("Nuevo tipo de cita") : @tr("Tipo de cita"))
@@ -557,6 +547,8 @@ export component Agenda inherits VerticalLayout {
     if !root.calendario && (Datos.error != "" || Datos.aviso != ""): Avisos { }
     if Datos.descartar: Descartar { }
     if !Datos.descartar && root.vista == VistaAgenda.cita: UnaCita { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.pagos: Pagos { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.pago: UnPago { vertical-stretch: 1; }
     if !Datos.descartar && root.vista == VistaAgenda.paciente: ElegirPaciente { vertical-stretch: 1; }
     if !Datos.descartar && root.vista == VistaAgenda.nueva: NuevaCita { vertical-stretch: 1; }
     if !Datos.descartar && root.vista == VistaAgenda.mover: MoverCita { vertical-stretch: 1; }

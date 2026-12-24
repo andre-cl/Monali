@@ -2093,3 +2093,156 @@ msgstr "Expenses"
 
 msgid "Finanzas"
 msgstr "Finances"
+
+msgid "Recibo de pago"
+msgstr "Payment receipt"
+
+msgid "Número de recibo"
+msgstr "Receipt number"
+
+msgid "Concepto"
+msgstr "Concept"
+
+msgid "Cita"
+msgstr "Appointment"
+
+msgid "Método"
+msgstr "Method"
+
+msgid "Pagado el"
+msgstr "Paid on"
+
+msgid "Monto"
+msgstr "Amount"
+
+msgid "Comprobante de pago. No es un comprobante fiscal."
+msgstr "Proof of payment. It is not a tax receipt."
+
+msgid "ANULADO"
+msgstr "VOIDED"
+
+msgid "ene"
+msgstr "Jan"
+
+msgid "feb"
+msgstr "Feb"
+
+msgid "mar"
+msgstr "Mar"
+
+msgid "abr"
+msgstr "Apr"
+
+msgid "may"
+msgstr "May"
+
+msgid "jun"
+msgstr "Jun"
+
+msgid "jul"
+msgstr "Jul"
+
+msgid "ago"
+msgstr "Aug"
+
+msgid "sep"
+msgstr "Sep"
+
+msgid "oct"
+msgstr "Oct"
+
+msgid "nov"
+msgstr "Nov"
+
+msgid "dic"
+msgstr "Dec"
+
+msgid "Anticipo"
+msgstr "Advance"
+
+msgid "Pago"
+msgstr "Payment"
+
+msgid "Efectivo"
+msgstr "Cash"
+
+msgid "Transferencia"
+msgstr "Bank transfer"
+
+msgid "Tarjeta"
+msgstr "Card"
+
+msgid "recibo-{}.pdf"
+msgstr "receipt-{}.pdf"
+
+msgid "Generado el {}"
+msgstr "Generated on {}"
+
+msgid "{0} {1} {2}, {3}:{4} {5}"
+msgstr "{1} {0}, {2}, {3}:{4} {5}"
+
+msgid "a.m."
+msgstr "AM"
+
+msgid "p.m."
+msgstr "PM"
+
+msgid "Pago registrado."
+msgstr "Payment recorded."
+
+msgid "Recibo anulado."
+msgstr "Receipt voided."
+
+msgid "Saldo"
+msgstr "Balance"
+
+msgid "Pagos de {}"
+msgstr "Payments from {}"
+
+msgid "Recibo {}"
+msgstr "Receipt {}"
+
+msgid "Pagado"
+msgstr "Paid"
+
+msgid "Todavía no hay anticipos ni pagos."
+msgstr "No advances or payments yet."
+
+msgid "Recibos"
+msgstr "Receipts"
+
+msgid "Anulado"
+msgstr "Voided"
+
+msgid "Una cita cancelada ya no se cobra. Lo que ya se había pagado se conserva."
+msgstr "A canceled appointment can no longer be charged. What was already paid is kept."
+
+msgid "Monto en pesos"
+msgstr "Amount in pesos"
+
+msgid "Registrar pago"
+msgstr "Record payment"
+
+msgid "¿Anular este recibo?"
+msgstr "Void this receipt?"
+
+msgid "El monto deja de contar en el saldo y no se puede deshacer. El recibo se conserva con su número."
+msgstr "The amount stops counting toward the balance and this cannot be undone. The receipt is kept with its number."
+
+msgid "No anular"
+msgstr "Do not void"
+
+msgid "Sí, anular"
+msgstr "Yes, void"
+
+msgid "Anulado: ya no cuenta en el saldo."
+msgstr "Voided: it no longer counts toward the balance."
+
+msgid "Recibo en PDF"
+msgstr "Receipt PDF"
+
+msgid "Anular"
+msgstr "Void"
+
+msgid "Volver a los pagos"
+msgstr "Back to payments"

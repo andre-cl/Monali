@@ -35,7 +35,7 @@ fn es_calendario(vista: VistaAgenda) -> bool {
     matches!(vista, VistaAgenda::Dia | VistaAgenda::Semana | VistaAgenda::Mes)
 }
 
-fn leer_fecha(texto: &str) -> Resultado<Date> {
+pub fn leer_fecha(texto: &str) -> Resultado<Date> {
     Date::strptime("%d/%m/%Y", texto.trim()).map_err(|_| Error::Dato("fecha"))
 }
 
@@ -43,7 +43,7 @@ fn leer_hora(texto: &str) -> Resultado<Time> {
     Time::strptime("%H:%M", texto.trim()).map_err(|_| Error::Dato("hora"))
 }
 
-fn escribir_fecha(fecha: Date) -> String {
+pub fn escribir_fecha(fecha: Date) -> String {
     fecha.strftime("%d/%m/%Y").to_string()
 }
 
@@ -196,11 +196,11 @@ impl Sesion {
             sala: self.nombre_de_sala(c.sala.as_deref()).into(),
             // El enlace es del paciente, y solo sirve en línea.
             liga: paciente.filter(|_| c.sala.is_none()).map_or("", |p| &p.liga).into(),
-            precio: dinero::monto(c.precio.or(tipo.map(|t| t.precio)).unwrap_or(0)).into(),
             estado: c.estado as i32,
             serie: c.serie.is_some(),
             paciente: c.paciente.into(),
         });
+        self.mostrar_cuenta(datos, uid)?;
         // Al volver, el calendario está en su fecha.
         self.dia = inicio.date();
         Ok(())
@@ -296,7 +296,7 @@ impl Sesion {
 }
 
 /// Cambia de vista sin nada pendiente en ella.
-fn poner_vista(datos: &Datos<'_>, vista: VistaAgenda) {
+pub fn poner_vista(datos: &Datos<'_>, vista: VistaAgenda) {
     datos.set_agenda_tocada(false);
     datos.set_choques(ModelRc::default());
     datos.set_confirmar(Confirmar::Nada);
@@ -719,6 +719,7 @@ impl App {
         datos.set_forma_libre(FormaLibre::default());
         datos.set_forma_regla(FormaRegla::default());
         datos.set_descanso("".into());
+        crate::dinero::vaciar(datos);
         datos.set_agenda_tocada(false);
         datos.set_vista_agenda(VistaAgenda::Semana);
     }

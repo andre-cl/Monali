@@ -1,0 +1,69 @@
+import { Tema, Boton, Parrafo, Renglones, Seguro, Medio, MediaLista } from "piezas.slint";
+import { Dato } from "pacientes.slint";
+import { Datos, Acciones, Confirmar } from "datos.slint";
+import { Textos } from "textos.slint";
+
+// Lo que se ha pagado de una cita y lo que falta, y con qué cobrar.
+export component Pagos inherits VerticalLayout {
+    property <bool> cancelada: Datos.cita.estado == 2;
+    spacing: 14px;
+    VerticalLayout {
+        spacing: 6px;
+        vertical-stretch: 0;
+        Dato { etiqueta: @tr("Precio"); valor: Datos.cuenta.precio; }
+        Dato { etiqueta: @tr("Pagado"); valor: Datos.cuenta.pagado; }
+        Dato { etiqueta: @tr("Saldo"); valor: Datos.cuenta.saldo; }
+    }
+    if Datos.pagos.length == 0: Parrafo { text: @tr("Todavía no hay anticipos ni pagos."); vertical-stretch: 1; }
+    if Datos.pagos.length > 0: Renglones {
+        etiqueta: @tr("Recibos");
+        accion: @tr("Abrir");
+        marca: @tr("Anulado");
+        filas: Datos.pagos;
+        apilada: true;
+        nombre(f) => { return @tr("Recibo {}", f.numero); }
+        detalle(f) => { return Textos.pago(f); }
+        elegido(uid) => { Acciones.ver-pago(uid); }
+    }
+    if root.cancelada: Parrafo { text: @tr("Una cita cancelada ya no se cobra. Lo que ya se había pagado se conserva."); }
+    if !root.cancelada: HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        monto := Medio { etiqueta: @tr("Monto en pesos"); texto <=> Datos.forma-pago.monto; aceptado => { Acciones.cobrar(); } }
+        MediaLista { etiqueta: @tr("Tipo"); opciones: Textos.tipos-pago; elegida <=> Datos.forma-pago.tipo; }
+        MediaLista { etiqueta: @tr("Método"); opciones: Textos.metodos; elegida <=> Datos.forma-pago.metodo; }
+        init => { monto.focus(); }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        vertical-stretch: 0;
+        if !root.cancelada: Boton { texto: @tr("Registrar pago"); pulsado => { Acciones.cobrar(); } }
+        volver := Boton { texto: @tr("Volver a la cita"); secundario: true; pulsado => { Acciones.abrir-cita(Datos.cita.uid); } }
+    }
+    init => { if root.cancelada { volver.focus(); } }
+}
+
+export component UnPago inherits VerticalLayout {
+    if Datos.confirmar == Confirmar.anular: Seguro {
+        titulo: @tr("¿Anular este recibo?");
+        texto: @tr("El monto deja de contar en el saldo y no se puede deshacer. El recibo se conserva con su número.");
+        no: @tr("No anular");
+        si: @tr("Sí, anular");
+        aceptado => { Acciones.anular-pago(); }
+    }
+    if Datos.confirmar != Confirmar.anular: VerticalLayout {
+        spacing: 16px;
+        alignment: start;
+        Text { text: Textos.pago(Datos.pago); wrap: word-wrap; }
+        if Datos.pago.alerta: Text { text: @tr("Anulado: ya no cuenta en el saldo."); color: Tema.error; font-weight: 700; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            recibo := Boton { texto: @tr("Recibo en PDF"); pulsado => { Acciones.guardar-recibo(); } }
+            if !Datos.pago.alerta: Boton { texto: @tr("Anular"); secundario: true; pulsado => { Datos.confirmar = Confirmar.anular; } }
+            Boton { texto: @tr("Volver a los pagos"); secundario: true; pulsado => { Acciones.ver-pagos(); } }
+        }
+        init => { recibo.focus(); }
+    }
+}

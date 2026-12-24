@@ -33,6 +33,7 @@ pub enum Salida {
     Paciente(String),
     Agenda(VistaAgenda),
     Cita(String),
+    Pago(String),
     Cerrar,
 }
 
@@ -274,6 +275,7 @@ impl App {
             Some(Salida::Paciente(uid)) => self.ver_paciente(&uid),
             Some(Salida::Agenda(vista)) => self.ver_agenda(vista),
             Some(Salida::Cita(uid)) => self.abrir_cita(&uid),
+            Some(Salida::Pago(uid)) => self.ver_pago(&uid),
             Some(Salida::Cerrar) => {
                 // Solo falla si la ventana ya no existe.
                 let _ = self.ventana.upgrade().map(|v| v.hide());

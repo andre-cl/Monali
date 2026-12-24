@@ -1539,6 +1539,208 @@ fn la_agenda_con_puro_teclado() {
     std::fs::remove_dir_all(&c.0).unwrap();
 }
 
+/// Los datos de cada recibo son, uno por uno, los que arma el código de Monali: `frontend/src/pdf/muestras.test.ts`. Se
+/// vuelven a generar con `make lite-muestras`.
+#[test]
+fn los_recibos_dicen_lo_mismo_que_en_monali() {
+    use monali_nucleo::pagos::{Metodo, Pago, Recibo, Tipo};
+    plataforma();
+    let c = Carpetas::nuevas("recibos");
+    let (v, _app) = abrir_ventana(c.de("datos"));
+    let muestra: serde_json::Value =
+        serde_json::from_str(include_str!("../../nucleo/tests/muestras/recibo.json")).unwrap();
+    let segundos =
+        |v: &serde_json::Value| v.as_str().unwrap().parse::<jiff::Timestamp>().unwrap().as_second();
+    let texto = |v: &serde_json::Value| v.as_str().unwrap().to_owned();
+    let casos = muestra["casos"].as_array().unwrap();
+    assert_eq!(casos.len(), 4);
+    for caso in casos {
+        let (e, datos) = (&caso["entrada"], &caso["datos"]);
+        let (r, idioma) = (&e["recibo"], datos["idioma"].as_str().unwrap());
+        slint::select_bundled_translation(if idioma == "en" { "en" } else { "" }).unwrap();
+        let yo = monali_nucleo::perfil::Perfil {
+            nombre: texto(&e["yo"]["nombre"]),
+            cedula: texto(&e["yo"]["cedula"]),
+            consultorio: texto(&e["organizacion"]),
+            zona: "America/Mexico_City".into(),
+        };
+        let pago = Pago {
+            uid: String::new(),
+            numero: r["numero"].as_i64().unwrap(),
+            cita: String::new(),
+            monto: monali_nucleo::dinero::centavos(r["monto"].as_str().unwrap()).unwrap(),
+            tipo: Tipo::TODOS.into_iter().find(|t| r["tipo"] == t.codigo()).unwrap(),
+            metodo: Metodo::TODOS.into_iter().find(|m| r["metodo"] == m.codigo()).unwrap(),
+            pagado: segundos(&r["fecha"]),
+            anulado: r["anulado"].as_bool().unwrap().then_some(1),
+        };
+        let recibo = Recibo {
+            pago,
+            paciente: texto(&r["paciente"]),
+            concepto: texto(&r["concepto"]),
+            inicio: segundos(&r["cita"]),
+        };
+        let nuestros =
+            crate::dinero::datos_recibo(&v.global::<Textos>(), &yo, &recibo, segundos(&e["ahora"]));
+        assert_eq!(&nuestros, datos, "{}", caso["nombre"]);
+    }
+    // Los doce meses y las horas de todo el día, en los dos idiomas.
+    let zona = jiff::tz::TimeZone::get("America/Mexico_City").unwrap();
+    let fechas = muestra["fechas"].as_array().unwrap();
+    assert_eq!(fechas.len(), 24);
+    for f in fechas {
+        slint::select_bundled_translation(if f["idioma"] == "en" { "en" } else { "" }).unwrap();
+        let nuestra = crate::dinero::fecha_y_hora(&v.global::<Textos>(), segundos(&f["instante"]), &zona);
+        assert_eq!(f["texto"], nuestra);
+    }
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
+/// Cobrar una cita, ver su recibo y anularlo.
+#[test]
+fn los_pagos_con_puro_teclado() {
+    use monali_nucleo::citas::{Estado, Pedido};
+    use monali_nucleo::servicios::{Consultorio, Modalidad, Sala, Tipo};
+    plataforma();
+    let c = Carpetas::nuevas("pagos");
+    let (v, app) = abrir_ventana(c.de("datos"));
+    let (d, acciones) = (v.global::<Datos>(), v.global::<Acciones>());
+    let dice = |error: &str, aviso: &str| {
+        assert_eq!((d.get_error().as_str(), d.get_aviso().as_str()), (error, aviso));
+    };
+    let vista = |cual: VistaAgenda| assert_eq!(d.get_vista_agenda(), cual);
+    let cuenta = || {
+        let c = d.get_cuenta();
+        [c.precio, c.pagado, c.saldo].map(|t| t.to_string())
+    };
+    app.alta("Ada Inventada", CLAVE, CLAVE);
+    terminar_kit(&v, &app, &c.de("kit").join("kit.pdf"));
+    con_expediente(&app);
+    let mut cita = String::new();
+    assert!(app.con(|_, s| {
+        let b = &s.boveda;
+        let en = b.guardar_consultorio(&Consultorio { nombre: "Casa".into(), ..Default::default() })?;
+        let sala = b.guardar_sala(&en, &Sala { nombre: "Uno".into(), ..Default::default() })?;
+        let tipo = b.guardar_tipo(&Tipo {
+            uid: String::new(),
+            nombre: "Terapia Girasol".into(),
+            duracion: 50,
+            precio: 125_050,
+            color: "#6A3FB0".into(),
+            modalidad: Modalidad::Presencial,
+            prueba: String::new(),
+            activo: true,
+        })?;
+        let dia = jiff::civil::date(2031, 1, 6);
+        b.agregar_excepcion(dia.at(9, 0, 0, 0), dia.at(18, 0, 0, 0), true)?;
+        let paciente = &s.pacientes[0].uid;
+        let (inicio, estado) = (dia.at(10, 0, 0, 0), Estado::Confirmada);
+        cita = b.agendar(&Pedido { paciente, tipo: &tipo, sala: Some(&sala), inicio, estado })?;
+        Ok(())
+    }));
+    oprimir(&v, "Agenda");
+    acciones.invoke_abrir_cita(cita.as_str().into());
+    assert_eq!(cuenta(), ["$1,250.50", "$0.00", "$1,250.50"]);
+    recorrer(&v, "pagos-cita");
+    oprimir(&v, "Pagos");
+    vista(VistaAgenda::Pagos);
+    assert_eq!(enfocado(&v).as_deref(), Some("Monto en pesos"));
+    recorrer(&v, "pagos-vacios");
+
+    // Lo que no es un monto no se cobra ni se borra.
+    ir(&v, "Monto en pesos");
+    for malo in ["", "0", "12,5", "mil"] {
+        reemplazar(&v, "Monto en pesos", malo);
+        pulsar(&v, Key::Return);
+        dice("monto", "");
+        assert_eq!((d.get_pagos().row_count(), d.get_forma_pago().monto.as_str()), (0, malo));
+    }
+    reemplazar(&v, "Monto en pesos", "300.10");
+    ir(&v, "Método");
+    pulsar(&v, Key::DownArrow);
+    oprimir(&v, "Registrar pago");
+    dice("", "pago");
+    assert_eq!(cuenta(), ["$1,250.50", "$300.10", "$950.40"]);
+    assert_eq!((d.get_forma_pago(), d.get_agenda_tocada()), (FormaPago::default(), false));
+    // Se puede cobrar de más.
+    teclear_en(&v, "Monto en pesos", "$1,000");
+    ir(&v, "Tipo");
+    pulsar(&v, Key::DownArrow);
+    oprimir(&v, "Registrar pago");
+    assert_eq!(cuenta(), ["$1,250.50", "$1,300.10", "-$49.60"]);
+    let pagos = || {
+        let textos = v.global::<Textos>();
+        let uno = |f: Fila| (f.numero, textos.invoke_pago(f.clone()).to_string(), f.alerta);
+        d.get_pagos().iter().map(uno).collect::<Vec<_>>()
+    };
+    let mut hoy = String::new();
+    assert!(app.con(|_, s| {
+        hoy = crate::citas::escribir_fecha(monali_nucleo::agenda::hoy(&s.boveda.perfil()?.zona()));
+        Ok(())
+    }));
+    let anticipo = format!("Anticipo · Transferencia · $300.10 · {hoy}");
+    let pago = format!("Pago · Efectivo · $1,000.00 · {hoy}");
+    assert_eq!(pagos(), [(1, anticipo.clone(), false), (2, pago.clone(), false)]);
+    recorrer(&v, "pagos");
+
+    // Con uno a medias, abrir un recibo pregunta.
+    let abrir = |tecla: Key| {
+        ir(&v, "Recibos");
+        [tecla, Key::Return].into_iter().for_each(|t| pulsar(&v, t));
+    };
+    teclear_en(&v, "Monto en pesos", "7");
+    abrir(Key::End);
+    assert!(d.get_descartar());
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(d.get_forma_pago().monto, "7");
+    abrir(Key::End);
+    oprimir(&v, "Descartar cambios");
+    vista(VistaAgenda::Pago);
+    assert_eq!(enfocado(&v).as_deref(), Some("Recibo en PDF"));
+    recorrer(&v, "pagos-recibo");
+    let (bytes, nombre) = app.pdf_del_recibo().unwrap();
+    assert!(bytes.starts_with(b"%PDF"));
+    assert_eq!(nombre, "recibo-2.pdf");
+
+    // Anular pregunta con el foco en lo que no hace nada, y solo se puede una vez.
+    pregunta_en_la_agenda(&v, "Anular", Confirmar::Anular, "No anular", "pagos-anular");
+    oprimir(&v, "Sí, anular");
+    dice("", "anulado");
+    assert_eq!(cuenta(), ["$1,250.50", "$300.10", "$950.40"]);
+    assert!(ElementHandle::find_by_accessible_label(&v, "Anular").next().is_none());
+    recorrer(&v, "pagos-recibo-anulado");
+    acciones.invoke_anular_pago();
+    dice("anulado", "");
+    assert!(app.pdf_del_recibo().is_some(), "el recibo de uno anulado también sale");
+    oprimir(&v, "Volver a los pagos");
+    assert_eq!(pagos(), [(1, anticipo, false), (2, pago, true)]);
+    teclear_en(&v, "Monto en pesos", "950.40");
+    pulsar(&v, Key::Return);
+    assert_eq!((d.get_cuenta().saldo.as_str(), pagos()[2].0), ("$0.00", 3));
+    recorrer(&v, "pagos-anulado");
+
+    // Una cancelada ya no se cobra, y conserva lo pagado.
+    oprimir(&v, "Volver a la cita");
+    oprimir(&v, "Cancelar cita");
+    oprimir(&v, "Sí, cancelar la cita");
+    oprimir(&v, "Pagos");
+    assert!(ElementHandle::find_by_accessible_label(&v, "Registrar pago").next().is_none());
+    assert_eq!((pagos().len(), d.get_cuenta().pagado.as_str()), (3, "$1,250.50"));
+    recorrer(&v, "pagos-cancelada");
+    acciones.invoke_cobrar();
+    dice("monto", "");
+
+    // Bloquearse con uno a medias lo dice, y no deja nada en la ventana.
+    d.set_agenda_tocada(true);
+    acciones.invoke_suspender();
+    dice("", "agenda_perdida");
+    assert_eq!((d.get_pagos().row_count(), d.get_cuenta()), (0, CuentaAbierta::default()));
+    assert_eq!((d.get_pago(), d.get_forma_pago()), (Fila::default(), FormaPago::default()));
+    nada_legible(&[c.de("datos")], &["Zoraida", "Farol", "Girasol", "Ada Inventada", "recibo-2"]);
+    app.sesion.take(); // Windows no borra archivos abiertos
+    std::fs::remove_dir_all(&c.0).unwrap();
+}
+
 /// La carpeta de datos, copiada con el programa abierto y a medio escribir, es lo que queda si se cae.
 #[test]
 fn si_el_programa_se_cae_se_recupera_lo_escrito() {
@@ -2066,6 +2268,7 @@ fn no_falta_ninguna_traduccion() {
         include_str!("../ui/ajustes.slint"),
         include_str!("../ui/bitacora.slint"),
         include_str!("../ui/datos.slint"),
+        include_str!("../ui/dinero.slint"),
         include_str!("../ui/editor.slint"),
         include_str!("../ui/expediente.slint"),
         include_str!("../ui/notas.slint"),

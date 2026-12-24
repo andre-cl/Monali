@@ -4,6 +4,7 @@
 mod adjuntos;
 mod citas;
 mod cuenta;
+mod dinero;
 mod expedientes;
 mod lienzo;
 mod llavero;
@@ -381,6 +382,7 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
     adjuntos::conectar(&acciones, &app);
     plantillas::conectar(&acciones, &app);
     citas::conectar(&acciones, &app);
+    dinero::conectar(&acciones, &app);
     al!(on_ejemplo, |app| {
         app.con(|_, s| {
             ejemplo::cargar(&s.boveda, 60)?;

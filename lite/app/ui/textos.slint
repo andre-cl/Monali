@@ -53,6 +53,33 @@ export global Textos {
     out property <[string]> dias-cortos: [@tr("Lun"), @tr("Mar"), @tr("Mié"), @tr("Jue"), @tr("Vie"), @tr("Sáb"), @tr("Dom")];
     out property <[string]> meses: [@tr("enero"), @tr("febrero"), @tr("marzo"), @tr("abril"), @tr("mayo"), @tr("junio"), @tr("julio"), @tr("agosto"), @tr("septiembre"), @tr("octubre"), @tr("noviembre"), @tr("diciembre")];
 
+    // Los de los recibos: con los mismos textos que Monali, para que salgan iguales.
+    out property <string> recibo-titulo: @tr("Recibo de pago");
+    out property <string> recibo-numero: @tr("Número de recibo");
+    out property <string> recibo-concepto: @tr("Concepto");
+    out property <string> recibo-cita: @tr("Cita");
+    out property <string> recibo-tipo: @tr("Tipo");
+    out property <string> recibo-metodo: @tr("Método");
+    out property <string> recibo-pagado: @tr("Pagado el");
+    out property <string> recibo-monto: @tr("Monto");
+    out property <string> recibo-cedula: @tr("Cédula profesional");
+    out property <string> recibo-fiscal: @tr("Comprobante de pago. No es un comprobante fiscal.");
+    out property <string> recibo-anulado: @tr("ANULADO");
+    out property <[string]> meses-cortos: [@tr("ene"), @tr("feb"), @tr("mar"), @tr("abr"), @tr("may"), @tr("jun"), @tr("jul"), @tr("ago"), @tr("sep"), @tr("oct"), @tr("nov"), @tr("dic")];
+    // En el orden de `Tipo` y `Metodo` en Rust.
+    out property <[string]> tipos-pago: [@tr("Anticipo"), @tr("Pago")];
+    out property <[string]> metodos: [@tr("Efectivo"), @tr("Transferencia"), @tr("Tarjeta"), @tr("Otro")];
+    public pure function recibo-archivo(numero: int) -> string { return @tr("recibo-{}.pdf", numero); }
+    public pure function generado(cuando: string) -> string { return @tr("Generado el {}", cuando); }
+    // `hora`, de 0 a 23; `minuto`, con sus dos cifras.
+    public pure function instante(dia: int, mes: int, anio: int, hora: int, minuto: string) -> string {
+        return @tr("{0} {1} {2}, {3}:{4} {5}", dia, self.meses-cortos[mes - 1], anio, mod(hora + 11, 12) + 1, minuto, hora < 12 ? @tr("a.m.") : @tr("p.m."));
+    }
+    // Un renglón de `Datos.pagos`.
+    public pure function pago(f: Fila) -> string {
+        return self.tipos-pago[floor(f.nombre.to-float() / 4)] + " · " + self.metodos[mod(f.nombre.to-float(), 4)] + " · " + f.detalle;
+    }
+
     // En el orden de `Estado` en Rust.
     public pure function estado(estado: int) -> string {
         if estado == 0 { return @tr("Solicitada"); }
@@ -196,6 +223,8 @@ export global Textos {
         if codigo == "no_asistio" { return @tr("Se anotó que no asistió."); }
         if codigo == "cancelada" { return @tr("Cita cancelada. Su hora quedó libre."); }
         if codigo == "serie_cancelada" { return @tr("Se canceló {n} cita de la serie." | "Se cancelaron {n} citas de la serie." % Datos.numero); }
+        if codigo == "pago" { return @tr("Pago registrado."); }
+        if codigo == "anulado" { return @tr("Recibo anulado."); }
         if codigo == "horario" { return @tr("Horario guardado."); }
         if codigo == "excepcion" { return @tr("Agregado a la agenda."); }
         if codigo == "excepcion_quitada" { return @tr("Quitado de la agenda."); }
