@@ -24,7 +24,8 @@ avisos, IA opcional y respaldos cifrados.
     escribirse, se conservan los últimos y se restauran en una computadora sin datos. Cada respaldo se abre
     con la contraseña o la llave que había al hacerlo.
   - Bitácora encadenada, sin nombres ni texto clínico, que se consulta, se filtra y se verifica.
-  - Se bloquea sola por inactividad y al suspender la computadora, y antes guarda lo escrito.
+  - Se bloquea sola por inactividad y al suspender la computadora, y antes guarda lo escrito. En Linux
+    bloquea antes de suspender; en Windows y macOS, al volver.
   - Perfil con nombre, cédula, consultorio y zona horaria, que salen en los PDF y la agenda.
   - La base de datos cambia de versión sin perder nada: primero se copia. Los datos del primer prototipo no
     se convierten ni se borran.

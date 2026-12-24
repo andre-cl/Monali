@@ -5,6 +5,7 @@ mod cuenta;
 mod lienzo;
 #[cfg(test)]
 mod pruebas;
+mod suspension;
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -396,6 +397,7 @@ fn dibujar(datos: &Datos, e: &Editor, l: &mut Lienzo) {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dir = base::carpeta().ok_or("no se encontró la carpeta de datos")?;
     let (ventana, app) = montar(dir)?;
+    suspension::vigilar(ventana.as_weak());
     ventana.run()?;
     app.despedirse(); // con la ventana ya cerrada: un disco lento no la deja trabada
     Ok(())

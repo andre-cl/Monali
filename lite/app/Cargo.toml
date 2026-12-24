@@ -15,6 +15,10 @@ rfd = "0.17"
 parley = "0.12" # la misma que usa Slint: así mide igual que como dibuja
 zeroize = "1"
 
+# La misma que ya usan los diálogos y la accesibilidad. Solo habla con el sistema, por D-Bus local.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = "5"
+
 [build-dependencies]
 slint-build = "1.19"
 
