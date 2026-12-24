@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
-    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/fraunces": "^5.3.2",
     "@internationalized/date": "^3.12.4",
     "@myriaddreamin/typst-ts-web-compiler": "0.7.0",
     "@myriaddreamin/typst.ts": "0.7.0",
