@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 
 use base64::prelude::*;
 use jiff::ToSpan;
-use jiff::civil::{DateTime, date, time};
+use jiff::civil::{Date, DateTime, date, time};
 use serde_json::{Value, json};
 
 use crate::Resultado;
@@ -17,10 +17,12 @@ use crate::bitacora::Accion;
 use crate::cie::Catalogo;
 use crate::citas::{self, Cada, Pedido};
 use crate::esquema::MIGRACIONES;
+use crate::finanzas::{Categoria, Gasto};
 use crate::horario::{Horario, Regla};
 use crate::llaves::{self, Costo};
 use crate::notas::{Borrador, Firma};
 use crate::pacientes::Paciente;
+use crate::pagos::{self, Metodo};
 use crate::pais::mx;
 use crate::perfil::Perfil;
 use crate::plantilla::Plantilla;
@@ -188,6 +190,12 @@ impl Agenda {
         codigo(self.b.agendar(&self.pedido(inicio)))
     }
 
+    /// Un candado de la base rechaza este SQL.
+    pub fn negado(&self, sql: &str) {
+        let error = self.b.con.execute(sql, []).err().and_then(|e| e.sqlite_extended_error_code());
+        assert_eq!(error, Some(rusqlite::ffi::SQLITE_CONSTRAINT_TRIGGER), "{sql}");
+    }
+
     pub fn cambiar_tipo(&self, cambio: fn(&mut Tipo)) {
         let mut tipo = self.b.tipos().unwrap().into_iter().find(|t| t.uid == self.presencial).unwrap();
         cambio(&mut tipo);
@@ -307,6 +315,7 @@ pub fn con_todo(b: &Boveda, p: &Paciente) -> String {
 }
 
 /// Lo de la agenda: un consultorio con su sala, un tipo, el horario, un día libre, una cita en cada estado y una serie.
+/// Y lo del dinero: tres pagos, el segundo anulado, y dos gastos.
 pub fn agenda_completa(b: &Boveda, paciente: &str) -> Resultado<()> {
     let (nombre, direccion) = ("Torre Bugambilia".into(), "Privada Colibrí 12".into());
     let consultorio = b.guardar_consultorio(&Consultorio { nombre, direccion, ..Default::default() })?;
@@ -320,10 +329,34 @@ pub fn agenda_completa(b: &Boveda, paciente: &str) -> Resultado<()> {
     let pedido =
         |inicio| Pedido { paciente, tipo: &de, sala: Some(&sala), inicio, estado: Default::default() };
     for (hora, estado) in (9..).step_by(2).zip(citas::Estado::TODOS) {
-        b.agendar(&Pedido { estado, ..pedido(lunes(0, hora, 0)) })?;
+        let cita = b.agendar(&Pedido { estado, ..pedido(lunes(0, hora, 0)) })?;
+        if estado == citas::Estado::Completada {
+            b.cobrar(&cita, 45_600, pagos::Tipo::Anticipo, Metodo::Transferencia)?;
+            let equivocado = b.cobrar(&cita, 77_700, pagos::Tipo::Pago, Metodo::Tarjeta)?;
+            b.anular_pago(&equivocado)?;
+            b.cobrar(&cita, 77_800, pagos::Tipo::Pago, Metodo::Efectivo)?;
+        }
     }
     b.agendar_serie(&pedido(lunes(1, 10, 0)), Cada::Quincena, 3)?;
-    Ok(())
+    GASTOS.into_iter().try_for_each(|g| b.guardar_gasto(&gasto(g)).map(drop))
+}
+
+/// Concepto, categoría, monto, fecha, y hasta cuándo se repite.
+type UnGasto = (&'static str, Categoria, i64, Date, Option<Date>);
+const GASTOS: [UnGasto; 2] = [
+    (
+        "Asesoría contable de Policarpo",
+        Categoria::Honorarios,
+        234_500,
+        date(2026, 10, 31),
+        Some(date(2027, 3, 31)),
+    ),
+    ("Fumigación del jardín", Categoria::Servicios, 98_700, date(2026, 11, 4), None),
+];
+
+fn gasto((concepto, categoria, monto, fecha, hasta): UnGasto) -> Gasto {
+    let (uid, concepto, mensual) = (String::new(), concepto.into(), hasta.is_some());
+    Gasto { uid, concepto, categoria, monto, fecha, mensual, hasta }
 }
 
 /// Lo que dejó `agenda_completa`.
@@ -342,6 +375,16 @@ pub fn revisar_agenda(b: &Boveda) {
     let esperados = citas::Estado::TODOS.map(|e| (e, (e == citas::Estado::Completada).then_some(123_456)));
     assert_eq!(estados, esperados);
     assert!(citas.len() == 8 && citas[5].serie.is_some() && citas[5].serie == citas[7].serie);
+    let cuenta = b.cuenta(&citas[4].uid).unwrap();
+    let pagos: Vec<_> = cuenta.pagos.iter().map(|p| (p.numero, p.monto, p.anulado.is_some())).collect();
+    assert_eq!(pagos, [(1, 45_600, false), (2, 77_700, true), (3, 77_800, false)]);
+    assert_eq!(cuenta.saldo(), 56);
+    let (desde, hasta) = (date(2026, 11, 1), date(2026, 12, 1));
+    let gastos: Vec<_> = b.gastos(desde, hasta).unwrap();
+    let gastos: Vec<_> = gastos.into_iter().map(|g| Gasto { uid: String::new(), ..g }).collect();
+    assert_eq!(gastos, GASTOS.map(gasto));
+    let resumen = b.finanzas(desde, hasta).unwrap();
+    assert_eq!((resumen.pendiente, resumen.gastos), (56, 234_500 + 98_700));
 }
 
 /// Escribe el borrador de un expediente, en la plantilla narrativa. Si ya había una nota, la reescribe.
@@ -630,6 +673,12 @@ pub fn nada_legible(dir: &Path) {
         "#3366AA",
         "08:07",
         "\"descanso\"",
+        "contable",
+        "Policarpo",
+        "Fumigaci",
+        "honorarios",
+        "concepto",
+        "categoria",
     ] {
         secretos.push(texto.as_bytes());
     }

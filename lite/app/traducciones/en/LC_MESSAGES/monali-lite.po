@@ -2039,3 +2039,57 @@ msgstr "Sun"
 
 msgid "Nombre"
 msgstr "Name"
+
+msgid "Escribe el monto como 1,200.50, mayor que cero."
+msgstr "Enter the amount like 1,200.50, greater than zero."
+
+msgid "Esa cita está cancelada: ya no se cobra."
+msgstr "That appointment is canceled: it can no longer be charged."
+
+msgid "Ese recibo ya estaba anulado."
+msgstr "That receipt was already voided."
+
+msgid "Escribe el concepto, de hasta 200 letras."
+msgstr "Enter the description, up to 200 characters."
+
+msgid "Debe dejar de repetirse después de la fecha del gasto."
+msgstr "It must stop repeating after the date of the expense."
+
+msgid "El último día no puede ser antes del primero."
+msgstr "The last day cannot be before the first."
+
+msgid "Consulta de los pagos de una cita"
+msgstr "Payments of an appointment viewed"
+
+msgid "Pago registrado"
+msgstr "Payment recorded"
+
+msgid "Recibo anulado"
+msgstr "Receipt voided"
+
+msgid "PDF de un recibo"
+msgstr "PDF of a receipt"
+
+msgid "Consulta de los gastos"
+msgstr "Expenses viewed"
+
+msgid "Gasto nuevo"
+msgstr "New expense"
+
+msgid "Cambio en un gasto"
+msgstr "Expense changed"
+
+msgid "Gasto borrado"
+msgstr "Expense deleted"
+
+msgid "Consulta de las finanzas"
+msgstr "Finances viewed"
+
+msgid "Pagos"
+msgstr "Payments"
+
+msgid "Gastos"
+msgstr "Expenses"
+
+msgid "Finanzas"
+msgstr "Finances"

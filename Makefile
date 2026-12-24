@@ -144,6 +144,7 @@ lite-muestras: ## Vuelve a escribir lo sintético con lo que Monali y Lite prueb
 	cd lite && cargo run --locked -p monali-nucleo --example muestra
 	cd lite && MONALI_MUESTRA_BASE=1 cargo test --locked -p monali-nucleo --lib muestra_de_
 	MONALI_MUESTRA_LITE=1 $(NPM) test -- src/export/lite.test.ts
+	cd backend && MONALI_MUESTRA_LITE=1 uv run pytest tests/finance/test_lite.py --no-cov -q
 
 lite-paquete: ## AppImage de Monali Lite (Windows y macOS: .github/workflows/lite.yml)
 	lite/app/appimage.sh

@@ -21,7 +21,7 @@ type Llave = Zeroizing<[u8; 32]>;
 const BLOQUEOS: [u32; 6] = [5, 10, 15, 30, 60, 0];
 const CONSERVAR: [u32; 4] = [5, 14, 30, 60];
 /// Lo que va antes del punto en cada acción de la bitácora.
-pub const GRUPOS: [&str; 13] = [
+pub const GRUPOS: [&str; 16] = [
     "",
     "auth",
     "cuenta",
@@ -33,6 +33,9 @@ pub const GRUPOS: [&str; 13] = [
     "agenda",
     "consultorios",
     "salas",
+    "pago",
+    "gasto",
+    "finanzas",
     "respaldo",
     "bitacora",
 ];

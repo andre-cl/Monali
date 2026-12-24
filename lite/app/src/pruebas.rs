@@ -2109,7 +2109,7 @@ fn cada_codigo_tiene_su_texto() {
             })
         })
         .collect();
-    assert!(acciones.len() >= 63, "{acciones:?}");
+    assert!(acciones.len() >= 72, "{acciones:?}");
     let errores = include_str!("../../nucleo/src/lib.rs").split("=> \"").skip(1);
     let errores: Vec<&str> = errores.map(|t| t.split_once('"').unwrap().0).collect();
     assert!(errores.len() >= 19, "{errores:?}");
@@ -2134,7 +2134,7 @@ fn cada_codigo_tiene_su_texto() {
         de_dato.extend(codigo.split("choca(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
         de_dato.extend(codigo.split("Dato(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
     }
-    assert!(de_dato.len() >= 40, "{de_dato:?}");
+    assert!(de_dato.len() >= 44, "{de_dato:?}");
     for codigo in &de_dato {
         assert!(textos.contains(&format!("codigo == \"{codigo}\"")), "falta el texto de {codigo}");
     }

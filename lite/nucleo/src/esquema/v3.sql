@@ -45,3 +45,36 @@ CREATE TRIGGER cita_fija BEFORE UPDATE OF uid, paciente, tipo, serie ON cita
 BEGIN SELECT RAISE(ABORT, 'una cita no cambia de paciente'); END;
 CREATE TRIGGER cita_no_replace BEFORE INSERT ON cita WHEN EXISTS (SELECT 1 FROM cita WHERE uid = NEW.uid)
 BEGIN SELECT RAISE(ABORT, 'una cita no se reemplaza'); END;
+-- Lo que se cobró por una completada ya no cambia. Ninguna se borra: se cancela.
+CREATE TRIGGER cita_completada BEFORE UPDATE ON cita WHEN OLD.estado = 'completada'
+BEGIN SELECT RAISE(ABORT, 'una cita completada no cambia'); END;
+CREATE TRIGGER cita_no_delete BEFORE DELETE ON cita BEGIN SELECT RAISE(ABORT, 'una cita no se borra'); END;
+
+-- Anticipos y pagos. `monto`, en centavos; `pagado` y `anulado`, en segundos UTC. Uno equivocado se anula, y su número
+-- de recibo no vuelve a usarse: el siguiente siempre es mayor que todos.
+CREATE TABLE pago (
+  uid TEXT PRIMARY KEY, numero INTEGER NOT NULL UNIQUE CHECK (numero BETWEEN 1 AND 2147483647),
+  cita TEXT NOT NULL REFERENCES cita (uid), monto INTEGER NOT NULL CHECK (monto BETWEEN 1 AND 9999999999),
+  tipo TEXT NOT NULL CHECK (tipo IN ('anticipo', 'pago')),
+  metodo TEXT NOT NULL CHECK (metodo IN ('efectivo', 'transferencia', 'tarjeta', 'otro')),
+  pagado INTEGER NOT NULL, anulado INTEGER
+) STRICT, WITHOUT ROWID;
+CREATE INDEX pago_cita ON pago (cita);
+CREATE INDEX pago_pagado ON pago (pagado);
+CREATE TRIGGER pago_no_replace BEFORE INSERT ON pago
+WHEN NEW.numero <= (SELECT max(numero) FROM pago) OR EXISTS (SELECT 1 FROM pago WHERE uid = NEW.uid)
+BEGIN SELECT RAISE(ABORT, 'un número de recibo no se repite'); END;
+CREATE TRIGGER pago_fijo BEFORE UPDATE ON pago
+WHEN OLD.anulado IS NOT NULL OR NEW.anulado IS NULL
+  OR (NEW.uid, NEW.numero, NEW.cita, NEW.monto, NEW.tipo, NEW.metodo, NEW.pagado)
+    IS NOT (OLD.uid, OLD.numero, OLD.cita, OLD.monto, OLD.tipo, OLD.metodo, OLD.pagado)
+BEGIN SELECT RAISE(ABORT, 'un pago solo se anula, y una vez'); END;
+CREATE TRIGGER pago_no_delete BEFORE DELETE ON pago BEGIN SELECT RAISE(ABORT, 'un pago no se borra'); END;
+
+-- Gastos: el concepto y la categoría van en el sobre. Uno mensual se repite el mismo día de cada mes, hasta `hasta`
+-- incluido.
+CREATE TABLE gasto (
+  uid TEXT PRIMARY KEY, fecha TEXT NOT NULL, monto INTEGER NOT NULL CHECK (monto BETWEEN 1 AND 9999999999),
+  mensual INTEGER NOT NULL CHECK (mensual IN (0, 1)), hasta TEXT, sobre BLOB NOT NULL,
+  CHECK (hasta IS NULL OR (mensual = 1 AND hasta >= fecha))
+) STRICT, WITHOUT ROWID;

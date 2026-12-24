@@ -256,7 +256,7 @@ impl Boveda {
         })
     }
 
-    fn tipo(&self, uid: &str) -> Resultado<Tipo> {
+    pub(crate) fn tipo(&self, uid: &str) -> Resultado<Tipo> {
         let mut consulta = self.con.prepare_cached("SELECT sobre FROM tipo WHERE uid = ?")?;
         let sobre: Option<Vec<u8>> = consulta.query_row([uid], |f| f.get(0)).optional()?;
         let tipo: Tipo = self.abrir_json(&sobre.ok_or(Error::NoEsta)?, &contexto("tipo", uid))?;
@@ -558,6 +558,54 @@ mod tests {
         assert_eq!(mover.sqlite_extended_error_code(), Some(rusqlite::ffi::SQLITE_CONSTRAINT_TRIGGER));
         // Lo que sí se puede con ella: cancelarla o moverla a una hora libre.
         a.b.reagendar("vieja", lunes(3, 10, 0), Some(una)).unwrap();
+    }
+
+    /// Su precio es lo que se debe: ni la hora, ni la sala, ni el estado, ni el precio cambian ya. Y ninguna se borra.
+    #[test]
+    fn una_completada_no_cambia_ni_se_borra_ni_con_sql_directo() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = agenda(dir.path());
+        let hecha = a.b.agendar(&Pedido { estado: Estado::Completada, ..a.pedido(lunes(0, 10, 0)) }).unwrap();
+        let otra = a.b.agendar(&a.pedido(lunes(0, 12, 0))).unwrap();
+        let antes = todas(&a);
+        let sala = &a.salas[1];
+        for relaciones in ["ON", "OFF"] {
+            a.b.con.execute_batch(&format!("PRAGMA foreign_keys={relaciones}")).unwrap();
+            for cambio in [
+                "uid = 'x'",
+                &format!("uid = '{otra}'"),
+                "paciente = 'x'",
+                "tipo = 'x'",
+                &format!("sala = '{sala}'"),
+                "sala = NULL",
+                "serie = 'x'",
+                "inicio = inicio - 60",
+                "fin = fin + 60",
+                "estado = 'cancelada', precio = NULL",
+                "estado = 'confirmada', precio = NULL",
+                "precio = 1",
+                "precio = precio",
+            ] {
+                for o in ["", "OR REPLACE", "OR IGNORE"] {
+                    a.negado(&format!("UPDATE {o} cita SET {cambio} WHERE uid = '{hecha}'"));
+                }
+            }
+            for sql in [
+                format!(
+                    "REPLACE INTO cita SELECT uid, paciente, tipo, sala, serie, inicio, fin, estado, 1 FROM cita WHERE uid = '{hecha}'"
+                ),
+                format!(
+                    "INSERT INTO cita SELECT * FROM cita WHERE uid = '{hecha}' ON CONFLICT DO UPDATE SET precio = 1"
+                ),
+                format!("UPDATE OR REPLACE cita SET uid = '{hecha}' WHERE uid = '{otra}'"),
+                format!("DELETE FROM cita WHERE uid = '{hecha}'"),
+                format!("DELETE FROM cita WHERE uid = '{otra}'"),
+                "DELETE FROM cita".to_owned(),
+            ] {
+                a.negado(&sql);
+            }
+            assert_eq!(todas(&a), antes);
+        }
     }
 
     /// Con reservas al azar nunca quedan dos a la misma hora, y ninguna que cabía se rechaza.

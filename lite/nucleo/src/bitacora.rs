@@ -88,10 +88,19 @@ pub enum Accion {
     SalaAlta,
     SalaEditar,
     SalaBaja,
+    PagoListar,
+    PagoAlta,
+    PagoAnular,
+    PagoRecibo,
+    GastoListar,
+    GastoAlta,
+    GastoEditar,
+    GastoBorrar,
+    Finanzas,
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 63] = [
+const ACCIONES: [(Accion, &str, bool); 72] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -155,6 +164,15 @@ const ACCIONES: [(Accion, &str, bool); 63] = [
     (Accion::SalaAlta, "salas.alta", true),
     (Accion::SalaEditar, "salas.editar", true),
     (Accion::SalaBaja, "salas.baja", true),
+    (Accion::PagoListar, "pago.listar", false),
+    (Accion::PagoAlta, "pago.alta", true),
+    (Accion::PagoAnular, "pago.anular", true),
+    (Accion::PagoRecibo, "pago.recibo", false),
+    (Accion::GastoListar, "gasto.listar", false),
+    (Accion::GastoAlta, "gasto.alta", true),
+    (Accion::GastoEditar, "gasto.editar", true),
+    (Accion::GastoBorrar, "gasto.borrar", true),
+    (Accion::Finanzas, "finanzas.resumen", false),
 ];
 
 impl Accion {

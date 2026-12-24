@@ -41,7 +41,7 @@ export global Textos {
     out property <string> elige-copia: @tr("Elige dónde guardar la copia sin cifrar");
     out property <string> elige-cie: @tr("Elige el CSV de la CIE-10");
     // El orden es el de `GRUPOS` en Rust.
-    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Tareas"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Consultorios"), @tr("Salas"), @tr("Respaldos"), @tr("Bitácora")];
+    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Tareas"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Consultorios"), @tr("Salas"), @tr("Pagos"), @tr("Gastos"), @tr("Finanzas"), @tr("Respaldos"), @tr("Bitácora")];
 
     // Los de la agenda. El orden es el de `MODALIDADES`, `COLORES`, `PRUEBAS` y `Cada` en Rust.
     out property <[string]> modalidades: [@tr("Presencial"), @tr("En línea"), @tr("Presencial o en línea")];
@@ -171,6 +171,12 @@ export global Textos {
         if codigo == "hora_inexistente" { return @tr("Esa hora no existe ese día: el reloj se adelanta."); }
         if codigo == "hora" { return @tr("Escribe la hora como 16:30."); }
         if codigo == "serie" { return @tr("No se agendó ninguna: en estas fechas no se puede."); }
+        if codigo == "monto" { return @tr("Escribe el monto como 1,200.50, mayor que cero."); }
+        if codigo == "cancelada" { return @tr("Esa cita está cancelada: ya no se cobra."); }
+        if codigo == "anulado" { return @tr("Ese recibo ya estaba anulado."); }
+        if codigo == "concepto" { return @tr("Escribe el concepto, de hasta 200 letras."); }
+        if codigo == "hasta" { return @tr("Debe dejar de repetirse después de la fecha del gasto."); }
+        if codigo == "rango" { return @tr("El último día no puede ser antes del primero."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
     }
@@ -302,6 +308,15 @@ export global Textos {
         if codigo == "salas.alta" { return @tr("Sala nueva"); }
         if codigo == "salas.editar" { return @tr("Cambio en una sala"); }
         if codigo == "salas.baja" { return @tr("Sala borrada"); }
+        if codigo == "pago.listar" { return @tr("Consulta de los pagos de una cita"); }
+        if codigo == "pago.alta" { return @tr("Pago registrado"); }
+        if codigo == "pago.anular" { return @tr("Recibo anulado"); }
+        if codigo == "pago.recibo" { return @tr("PDF de un recibo"); }
+        if codigo == "gasto.listar" { return @tr("Consulta de los gastos"); }
+        if codigo == "gasto.alta" { return @tr("Gasto nuevo"); }
+        if codigo == "gasto.editar" { return @tr("Cambio en un gasto"); }
+        if codigo == "gasto.borrar" { return @tr("Gasto borrado"); }
+        if codigo == "finanzas.resumen" { return @tr("Consulta de las finanzas"); }
         return codigo;
     }
 

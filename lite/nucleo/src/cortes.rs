@@ -7,6 +7,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use jiff::civil::date;
+
 use crate::adjuntos::Destino;
 use crate::base::{Boveda, Entrada, existe};
 use crate::bitacora::{Accion, Estado};
@@ -143,6 +145,24 @@ const CASOS: [Caso; 11] = [
             // Una serie está completa o no está.
             let citas = b.citas(0, i64::MAX).unwrap();
             assert!([0, 3].contains(&citas.iter().filter(|c| c.serie.is_some()).count()));
+            // Un pago está completo, con su número y su evento, o no está.
+            let mut pagos: Vec<_> = citas.iter().flat_map(|c| b.cuenta(&c.uid).unwrap().pagos).collect();
+            pagos.sort_by_key(|p| p.numero);
+            assert!(pagos.iter().map(|p| p.numero).eq(1..=pagos.len() as i64));
+            let eventos = b.eventos(&Default::default(), 10_000).unwrap();
+            let con = |accion, objeto: &str| {
+                eventos
+                    .iter()
+                    .filter(|e| e.accion == accion && (objeto.is_empty() || e.objeto == objeto))
+                    .count()
+            };
+            for p in &pagos {
+                assert_eq!(con("pago.alta", &p.uid), 1);
+                assert_eq!(con("pago.anular", &p.uid), usize::from(p.anulado.is_some()));
+            }
+            assert_eq!(con("pago.alta", ""), pagos.len());
+            let gastos = b.gastos(date(2026, 1, 1), date(2027, 1, 1)).unwrap();
+            assert_eq!(con("gasto.alta", ""), gastos.len());
             b.tipos().unwrap();
             b.consultorios().unwrap();
             b.horario().unwrap();
