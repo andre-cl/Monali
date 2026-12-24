@@ -125,7 +125,7 @@ function reunido(): Reunido {
   const link = remoteKeypair(v2, uid(60)).publicKey
   const idRemoto = remoteKeyId(id2, uid(60))
 
-  const base = { responsable: 1, rotacion_pendiente: false, creado: FECHA, acceso: [1], llaves: [] }
+  const base = { responsable: 1, responsable_nombre: 'Mariana Sintética', rotacion_pendiente: false, creado: FECHA, acceso: [1], llaves: [] }
   const seccion = (llave: Uint8Array, id: string, version: number) => ({
     ...encryptSection(llave, id, EXP, 'historia', version, { motivo: `Versión ${version}` }), autor: 1, fecha: FECHA,
   })
