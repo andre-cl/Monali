@@ -1,0 +1,141 @@
+import { ScrollView } from "std-widgets.slint";
+import { Tema } from "piezas.slint";
+import { Datos, Acciones } from "datos.slint";
+
+// Editor con formato. `entrada` es un campo normal pero invisible: recibe teclado, acentos, portapapeles
+// y lector de pantalla. Lo que se ve lo acomoda Rust (`lienzo.rs`) y se dibuja encima.
+export component Editor inherits Rectangle {
+    in property <string> etiqueta;
+    property <bool> parpadeo: true;
+
+    // Rust ya acomodó el texto: el campo invisible toma el mismo cursor.
+    function sincronizar() {
+        // Mover el cursor hace que Slint mida otra vez toda la nota: solo si hace falta.
+        if entrada.anchor-position-byte-offset != Datos.ancla || entrada.cursor-position-byte-offset != Datos.foco {
+            entrada.set-selection-offsets(Datos.ancla, Datos.foco);
+        }
+        root.parpadeo = true;
+        reloj.restart();
+        if Datos.cursor.y * 1px + vista.content-y < 0px {
+            vista.content-y = -Datos.cursor.y * 1px;
+        } else if (Datos.cursor.y + Datos.cursor.alto) * 1px + 32px + vista.content-y > vista.visible-height {
+            vista.content-y = vista.visible-height - 32px - (Datos.cursor.y + Datos.cursor.alto) * 1px;
+        }
+    }
+    public function formato(comando: string) {
+        Acciones.movido(entrada.text, entrada.anchor-position-byte-offset, entrada.cursor-position-byte-offset);
+        Acciones.formato(comando);
+        entrada.focus();
+        root.sincronizar();
+    }
+
+    background: Tema.cal;
+    border-width: entrada.has-focus ? 2px : 1px;
+    border-color: entrada.has-focus ? Tema.morado : Tema.tinta-3;
+    forward-focus: entrada;
+
+    vista := ScrollView {
+        x: 2px; y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        content-width: self.visible-width;
+        content-height: max(self.visible-height, Datos.alto * 1px + 32px);
+        changed content-y => { Datos.arriba = -self.content-y / 1px; Acciones.redibujar(); }
+
+        hoja := Rectangle {
+            x: 16px; y: 16px;
+            width: parent.width - 32px;
+            height: parent.height - 32px;
+            changed width => { Datos.ancho = self.width / 1px; Acciones.redibujar(); }
+
+            // Donde está el cursor, para que el sistema abra ahí la ventana de acentos o emojis.
+            Rectangle {
+                x: Datos.cursor.x * 1px; y: Datos.cursor.y * 1px;
+                width: 1px; height: Datos.cursor.alto * 1px;
+                clip: true;
+                opacity: 0;
+                entrada := TextInput {
+                    // Con altura 0 iría más rápido, pero Slint dejaría de dar el texto al lector de pantalla.
+                    width: hoja.width; height: 1px;
+                    x: 0px; y: 0px;
+                    text <=> Datos.escrito;
+                    single-line: false;
+                    font-size: Tema.texto;
+                    accessible-label: root.etiqueta;
+                    edited => { Acciones.escrito(self.text, self.cursor-position-byte-offset); root.sincronizar(); }
+                    changed cursor-position-byte-offset => { root.mover(); }
+                    changed anchor-position-byte-offset => { root.mover(); }
+                    key-pressed(e) => {
+                        Acciones.movido(self.text, self.anchor-position-byte-offset, self.cursor-position-byte-offset);
+                        if Acciones.tecla(e.text, e.modifiers.shift, e.modifiers.control && !e.modifiers.alt) {
+                            root.sincronizar();
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+            }
+            for c in Datos.seleccion: Rectangle {
+                x: c.x * 1px; y: c.y * 1px; width: c.ancho * 1px; height: c.alto * 1px;
+                background: Tema.lavanda-fuerte;
+            }
+            for t in Datos.tramos: Text {
+                x: t.sitio.x * 1px; y: t.sitio.y * 1px; height: t.sitio.alto * 1px;
+                vertical-alignment: center;
+                text: t.texto;
+                font-family: t.titulo ? Tema.titulos : "Atkinson Hyperlegible Next";
+                font-size: t.tamano * 1px;
+                font-weight: t.titulo ? 600 : t.negrita ? 700 : 400;
+                font-italic: t.cursiva && !t.titulo;
+                color: t.titulo ? Tema.morado-fuerte : Tema.tinta;
+                accessible-role: none; // ya lo lee `entrada`
+            }
+            if entrada.has-focus && root.parpadeo && entrada.preedit-text == "": Rectangle {
+                x: Datos.cursor.x * 1px; y: Datos.cursor.y * 1px;
+                width: Datos.cursor.ancho * 1px; height: Datos.cursor.alto * 1px;
+                background: Tema.tinta;
+            }
+            // La tecla muerta que espera su letra.
+            if entrada.preedit-text != "": Rectangle {
+                x: Datos.cursor.x * 1px; y: Datos.cursor.y * 1px;
+                width: componiendo.preferred-width; height: Datos.cursor.alto * 1px;
+                background: Tema.lavanda;
+                componiendo := Text { text: entrada.preedit-text; color: Tema.tinta; accessible-role: none; }
+                Rectangle { y: parent.height - 1px; height: 1px; background: Tema.tinta; }
+            }
+            if Datos.escrito == "" && Datos.tramos.length == 0: Text {
+                x: 0px; y: 0px;
+                text: @tr("Escribe aquí la nota…");
+                color: Tema.tinta-3;
+                accessible-role: none;
+            }
+        }
+        zona := TouchArea {
+            mouse-cursor: text;
+            function punto(nuevo: bool, extender: bool) {
+                Acciones.punto((self.mouse-x - hoja.x) / 1px, (self.mouse-y - hoja.y) / 1px, nuevo, extender);
+                entrada.focus();
+                root.sincronizar();
+            }
+            pointer-event(e) => {
+                if e.button == PointerEventButton.left && e.kind == PointerEventKind.down {
+                    self.punto(true, e.modifiers.shift);
+                }
+            }
+            moved => { self.punto(false, true); }
+        }
+    }
+    function mover() {
+        Acciones.movido(entrada.text, entrada.anchor-position-byte-offset, entrada.cursor-position-byte-offset);
+        root.sincronizar();
+    }
+    reloj := Timer { interval: 530ms; running: entrada.has-focus; triggered => { root.parpadeo = !root.parpadeo; } }
+    changed height => { Datos.visible = self.height / 1px; Acciones.redibujar(); }
+    init => {
+        Datos.ancho = hoja.width / 1px;
+        Datos.visible = self.height / 1px;
+        Datos.arriba = 0;
+        Acciones.redibujar();
+        entrada.focus();
+    }
+}

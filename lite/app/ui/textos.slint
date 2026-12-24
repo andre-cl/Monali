@@ -1,0 +1,34 @@
+// Los textos que necesita Rust. Todo lo visible vive en .slint para que se traduzca.
+export global Textos {
+    out property <string> organizacion: @tr("Consultorio de ejemplo");
+    out property <string> pdf-titulo: @tr("Nota de sesión");
+    out property <string> pdf-aviso: @tr("Borrador sin firmar");
+    out property <string> pdf-leyenda: @tr("Basado en Monali");
+    out property <string> pdf-pagina: @tr("Página");
+    out property <string> pdf-de: @tr("de");
+    out property <string> pdf-cedula: @tr("Cédula");
+    out property <string> pdf-telefono: @tr("Teléfono");
+    out property <string> pdf-nota: @tr("Nota");
+    out property <string> pdf-archivo: @tr("nota.pdf");
+
+    public pure function error(codigo: string) -> string {
+        if codigo == "" { return ""; }
+        if codigo == "autenticacion" { return @tr("La contraseña no es correcta."); }
+        if codigo == "clave_corta" { return @tr("La contraseña necesita al menos 12 caracteres."); }
+        if codigo == "no_coincide" { return @tr("Las dos contraseñas no son iguales."); }
+        if codigo == "en_uso" { return @tr("Monali Lite ya está abierto en otra ventana."); }
+        if codigo == "pdf" { return @tr("No se pudo crear el PDF."); }
+        if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
+        return @tr("Algo falló ({}).", codigo);
+    }
+
+    public pure function dia(i: int) -> string {
+        if i == 0 { return @tr("Lunes"); }
+        if i == 1 { return @tr("Martes"); }
+        if i == 2 { return @tr("Miércoles"); }
+        if i == 3 { return @tr("Jueves"); }
+        if i == 4 { return @tr("Viernes"); }
+        if i == 5 { return @tr("Sábado"); }
+        return @tr("Domingo");
+    }
+}

@@ -27,6 +27,13 @@ updates:
       # typescript-eslint aún no soporta TypeScript 7.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
+  - package-ecosystem: cargo
+    directory: /lite
+    schedule: { interval: weekly }
+    groups:
+      # Cada familia se publica junta y exige la misma versión.
+      slint: { patterns: ["slint*"] }
+      typst: { patterns: ["typst*"] }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }

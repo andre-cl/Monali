@@ -1,5 +1,5 @@
 # Atajos del proyecto. `make help` lista los comandos.
-# Requisitos: uv, node 24+ (npm) y Docker.
+# Requisitos: uv, node 24+ (npm) y Docker. Para Monali Lite: Rust (rustup) y cargo-deny.
 
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
@@ -22,7 +22,7 @@ CARGA_EMAIL ?= carga@ejemplo.invalid
 CARGA_PASSWORD ?= caballo-bateria-grapa-correcta-sintetica
 CARGA_TIEMPO ?= 5m
 
-.PHONY: help install dev seed test test-pg e2e lint typecheck audit scan semgrep zap carga upgrade-test docs docs-serve check up down pdf-referencias
+.PHONY: help install dev seed test test-pg e2e lint typecheck audit scan semgrep zap carga upgrade-test docs docs-serve lite lite-check lite-paquete check up down pdf-referencias
 
 help: ## Muestra esta ayuda
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -130,7 +130,19 @@ docs: ## Construye el manual (MkDocs, docs/user) y falla con enlaces rotos o pá
 docs-serve: ## Muestra el manual en http://127.0.0.1:8000 mientras lo editas
 	cd backend && NO_MKDOCS_2_WARNING=1 uv run --group docs mkdocs serve -f ../mkdocs.yml
 
-check: lint typecheck test test-pg e2e audit scan docs ## Puerta de calidad completa antes de cada PR
+lite: ## Abre Monali Lite (escritorio, Rust) con datos en lite/target/datos
+	cd lite && MONALI_LITE_DIR=$(CURDIR)/lite/target/datos cargo run -p monali-lite
+
+lite-check: ## Monali Lite: formato, clippy, pruebas, licencias y avisos de seguridad
+	cd lite && cargo fmt --check
+	cd lite && cargo clippy --locked --workspace --all-targets -- -D warnings
+	cd lite && cargo test --locked --workspace
+	cd lite && cargo deny check
+
+lite-paquete: ## AppImage de Monali Lite (Windows y macOS: .github/workflows/lite.yml)
+	lite/app/appimage.sh
+
+check: lint typecheck test test-pg e2e audit scan docs lite-check ## Puerta de calidad completa antes de cada PR
 
 up: ## Construye y levanta Monali con Docker (SQLite)
 	docker compose up -d --build
