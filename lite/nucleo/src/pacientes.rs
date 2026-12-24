@@ -372,14 +372,32 @@ mod tests {
             b.bloquear_paciente(&igual.uid, "").unwrap();
         };
         revisar(&b);
+        // Tampoco con SQL directo: ni a la persona, ni sacándola de sus expedientes.
+        b.con.execute_batch("PRAGMA foreign_keys=OFF").unwrap();
+        let (el, otra) = (&p.uid, &otro.uid);
         for sql in [
             "UPDATE paciente SET bloqueado = NULL",
             "DELETE FROM paciente WHERE bloqueado IS NOT NULL",
             "INSERT OR REPLACE INTO paciente SELECT uid, sobre, alta, NULL, NULL, NULL FROM paciente",
+            &format!("UPDATE OR REPLACE paciente SET uid = '{el}' WHERE uid = '{otra}'"),
+            &format!("DELETE FROM integrante WHERE paciente = '{el}'"),
+            &format!("UPDATE integrante SET expediente = 'x' WHERE paciente = '{el}'"),
+            &format!("UPDATE OR REPLACE integrante SET paciente = '{otra}' WHERE paciente = '{el}'"),
+            "INSERT OR REPLACE INTO integrante SELECT expediente, paciente FROM integrante",
+            &format!("REPLACE INTO integrante VALUES ('{familia}', '{otra}')"),
+            &format!("INSERT INTO integrante VALUES ('{solo_del_otro}', 'nadie')"),
+            "UPDATE expediente SET uid = 'x' || uid",
+            &format!("UPDATE OR REPLACE expediente SET uid = '{familia}' WHERE uid = '{solo_del_otro}'"),
+            "DELETE FROM expediente",
+            "INSERT OR REPLACE INTO expediente SELECT uid, 0 FROM expediente",
         ] {
-            b.con.execute_batch("PRAGMA foreign_keys=OFF").unwrap();
-            let error = b.con.execute(sql, []).unwrap_err().to_string();
-            assert!(error.contains("paciente bloqueado"), "{sql}: {error}");
+            let error = b.con.execute(sql, []).err().and_then(|e| e.sqlite_extended_error_code());
+            assert_eq!(error, Some(rusqlite::ffi::SQLITE_CONSTRAINT_TRIGGER), "{sql}");
+            assert_eq!(codigo(b.ver_expediente(&familia)), "no_esta", "{sql}");
+        }
+        for tabla in ["paciente", "integrante", "expediente"] {
+            let rowid = b.con.prepare(&format!("SELECT rowid FROM {tabla}"));
+            assert!(rowid.is_err(), "{tabla}: sin otra forma de reemplazar una fila");
         }
         drop(b);
         revisar(&abre(dir.path(), crate::pruebas::CLAVE).unwrap());

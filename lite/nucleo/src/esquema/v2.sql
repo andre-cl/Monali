@@ -16,7 +16,7 @@ CREATE TABLE integrante (
 ) STRICT, WITHOUT ROWID;
 INSERT INTO integrante SELECT uid, paciente FROM expediente;
 CREATE INDEX integrante_paciente ON integrante (paciente);
-CREATE TABLE expediente2 (uid TEXT PRIMARY KEY, creado INTEGER NOT NULL) STRICT;
+CREATE TABLE expediente2 (uid TEXT PRIMARY KEY, creado INTEGER NOT NULL) STRICT, WITHOUT ROWID;
 INSERT INTO expediente2 SELECT x.uid, COALESCE(e.momento, 0) FROM expediente x
   LEFT JOIN (SELECT objeto, MIN(momento) AS momento FROM evento WHERE accion = 'expedientes.alta' GROUP BY objeto) e
   ON e.objeto = x.uid;
@@ -59,6 +59,26 @@ BEGIN SELECT RAISE(ABORT, 'paciente bloqueado'); END;
 CREATE TRIGGER bloqueado_no_replace BEFORE INSERT ON paciente
 WHEN EXISTS (SELECT 1 FROM paciente WHERE uid = NEW.uid AND bloqueado IS NOT NULL)
 BEGIN SELECT RAISE(ABORT, 'paciente bloqueado'); END;
+-- Otro paciente no puede tomar su lugar.
+CREATE TRIGGER paciente_uid_fijo BEFORE UPDATE OF uid ON paciente
+BEGIN SELECT RAISE(ABORT, 'el uid de un paciente no cambia'); END;
+
+-- Un expediente nace con sus integrantes y nunca cambian: sacar a un bloqueado lo volvería a mostrar.
+CREATE TRIGGER expediente_no_update BEFORE UPDATE ON expediente
+BEGIN SELECT RAISE(ABORT, 'expediente es de solo insercion'); END;
+CREATE TRIGGER expediente_no_delete BEFORE DELETE ON expediente
+BEGIN SELECT RAISE(ABORT, 'expediente es de solo insercion'); END;
+CREATE TRIGGER expediente_no_replace BEFORE INSERT ON expediente
+WHEN EXISTS (SELECT 1 FROM expediente WHERE uid = NEW.uid)
+BEGIN SELECT RAISE(ABORT, 'expediente es de solo insercion'); END;
+CREATE TRIGGER integrante_no_update BEFORE UPDATE ON integrante
+BEGIN SELECT RAISE(ABORT, 'integrante es de solo insercion'); END;
+CREATE TRIGGER integrante_no_delete BEFORE DELETE ON integrante
+BEGIN SELECT RAISE(ABORT, 'integrante es de solo insercion'); END;
+-- La llave se guarda al final: con ella, el expediente ya está completo.
+CREATE TRIGGER integrante_completo BEFORE INSERT ON integrante
+WHEN EXISTS (SELECT 1 FROM llave_expediente WHERE expediente = NEW.expediente)
+BEGIN SELECT RAISE(ABORT, 'integrante es de solo insercion'); END;
 
 -- Lo que se puede ver. Con un solo paciente bloqueado, el expediente completo se oculta.
 CREATE VIEW paciente_visible AS SELECT uid, sobre, alta, archivado FROM paciente WHERE bloqueado IS NULL;
