@@ -234,6 +234,64 @@ mod tests {
         }
     }
 
+    /// Todas las filas de todas las tablas.
+    fn contenido(con: &Connection) -> Vec<(String, Vec<Vec<rusqlite::types::Value>>)> {
+        let mut consulta =
+            con.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").unwrap();
+        let tablas =
+            consulta.query_map([], |f| f.get(0)).unwrap().collect::<Result<Vec<String>, _>>().unwrap();
+        let filas = |tabla: &str| {
+            let mut consulta = con.prepare(&format!("SELECT * FROM {tabla}")).unwrap();
+            let n = consulta.column_count();
+            let filas = consulta.query_map([], |f| (0..n).map(|i| f.get(i)).collect()).unwrap();
+            filas.collect::<Result<_, _>>().unwrap()
+        };
+        tablas.into_iter().map(|t| (t.clone(), filas(&t))).collect()
+    }
+
+    /// Si una nota de la versión 1 no puede pasar a la 2, la base se queda en la 1, idéntica.
+    #[test]
+    fn una_nota_que_no_se_puede_migrar_deja_la_base_como_estaba() {
+        // Un candado que no deja escribir la nota nueva: la migración falla a la mitad.
+        let sin_escribir: Migracion = |tx, llave| {
+            tx.execute_batch(include_str!("esquema/v2.sql"))?;
+            plantillas::sembrar(tx, llave)?;
+            tx.execute_batch(
+                "CREATE TRIGGER no_cabe BEFORE INSERT ON nota BEGIN SELECT RAISE(ABORT, 'no'); END",
+            )?;
+            notas::con_plantilla(tx, llave)
+        };
+        let casos: [(&str, Migracion, &str); 2] =
+            [("DELETE FROM llave_expediente", MIGRACIONES[1], "alterada"), ("", sin_escribir, "base")];
+        for (dano, segunda, codigo) in casos {
+            let dir = tempfile::tempdir().unwrap();
+            let ruta = dir.path().join("expedientes.sqlite3");
+            fs::copy(muestra(1), &ruta).unwrap();
+            let con = Connection::open(&ruta).unwrap();
+            con.execute_batch(dano).unwrap();
+            let antes = (esquema(&con), contenido(&con));
+            drop(con);
+            for _ in 0..2 {
+                let candado = File::create(dir.path().join("candado")).unwrap();
+                let migraciones = [MIGRACIONES[0], segunda];
+                let error =
+                    Boveda::abrir_con(dir.path(), Entrada::Clave(CLAVE), candado, &migraciones).unwrap_err();
+                assert_eq!(error.codigo(), codigo);
+                // Lo que mira el programa anterior: la versión en la cabecera, el esquema y las filas.
+                assert_eq!(version(&ruta, 1).unwrap(), 1);
+                let con = Connection::open(&ruta).unwrap();
+                assert!((esquema(&con), contenido(&con)) == antes, "{codigo}: la base cambió");
+                let sana: String = con.query_row("PRAGMA integrity_check", [], |f| f.get(0)).unwrap();
+                assert_eq!(sana, "ok");
+            }
+            // Si lo que falló fue el programa y no la base, uno corregido la migra completa.
+            if dano.is_empty() {
+                let b = abre(dir.path(), CLAVE).unwrap();
+                assert_eq!(nota_de(&b, &b.pacientes().unwrap()[0].uid), NOTA);
+            }
+        }
+    }
+
     #[test]
     fn la_cabecera_dice_la_version_aunque_el_wal_siga_ahi() {
         let dir = tempfile::tempdir().unwrap();

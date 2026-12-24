@@ -405,6 +405,17 @@ mod tests {
             (campos.clone(), vec!["riesgo_suicida".into()])
         );
         assert!(b.ver_paciente(&p.uid).unwrap()[0].alerta);
+        // Un borrador tampoco se guarda desde otro expediente.
+        let otro = b.guardar_paciente(&crate::pruebas::paciente()).unwrap();
+        let otro = b.nuevo_expediente(&[&otro.uid]).unwrap();
+        let ajeno = b.guardar_nota(&nueva).unwrap();
+        let (antes, eventos) = (b.notas(&e).unwrap(), b.eventos(&Default::default(), 99).unwrap().len());
+        let desde_otro = Borrador { uid: Some(&ajeno), expediente: &otro, ..lista };
+        assert_eq!(codigo(b.guardar_nota(&desde_otro)), "no_esta");
+        assert_eq!(codigo(b.firmar_nota(&desde_otro)), "no_esta");
+        assert_eq!(b.eventos(&Default::default(), 99).unwrap().len(), eventos);
+        assert_eq!((b.notas(&otro).unwrap(), b.notas(&e).unwrap()), (vec![], antes));
+        b.descartar_nota(&ajeno).unwrap();
         // Ya no cambia.
         for codigo in
             [codigo(b.guardar_nota(&lista)), codigo(b.firmar_nota(&lista)), codigo(b.descartar_nota(&uid))]
