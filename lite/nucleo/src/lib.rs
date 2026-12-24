@@ -4,9 +4,13 @@ pub mod agenda;
 pub mod base;
 pub mod editor;
 pub mod ejemplo;
+pub mod identidad;
 pub mod llaves;
 pub mod markdown;
 pub mod pdf;
+#[cfg(test)]
+mod pruebas;
+pub mod recuperacion;
 pub mod sobre;
 mod sodio;
 

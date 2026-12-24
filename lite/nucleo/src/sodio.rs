@@ -6,12 +6,14 @@ use std::ptr::{null, null_mut};
 use std::sync::Once;
 
 use libsodium_sys as c;
+use zeroize::Zeroizing;
 
 pub const LLAVE: usize = 32;
 pub const NONCE: usize = 24;
 pub const ETIQUETA: usize = 16;
 pub const SELLO: usize = 48;
 pub const SAL: usize = 16;
+pub const FIRMA: usize = 64;
 
 pub type Llave = [u8; LLAVE];
 
@@ -49,23 +51,88 @@ pub fn argon2id(clave: &[u8], sal: &[u8; SAL], ops: u64, mem: usize) -> Option<L
     (ok == 0).then_some(out)
 }
 
-/// BLAKE2b-256 con llave.
-pub fn blake2b(mensaje: &[u8], llave: &Llave) -> Llave {
+/// BLAKE2b de N bytes (de 16 a 64), con llave o con `&[]` si no lleva.
+pub fn blake2b<const N: usize>(mensaje: &[u8], llave: &[u8]) -> [u8; N] {
     iniciar();
-    let mut out = [0u8; LLAVE];
-    // SAFETY: punteros y largos salen de los mismos slices; 32 está entre los mínimos y máximos.
+    let mut out = [0u8; N];
+    // SAFETY: punteros y largos salen de los mismos slices; libsodium rechaza un N o una llave fuera de rango.
     let ok = unsafe {
         c::crypto_generichash(
             out.as_mut_ptr(),
-            LLAVE,
+            N,
             mensaje.as_ptr(),
             mensaje.len() as u64,
             llave.as_ptr(),
-            LLAVE,
+            llave.len(),
         )
     };
     assert_eq!(ok, 0, "crypto_generichash con largos fijos no falla");
     out
+}
+
+pub fn sha256(datos: &[u8]) -> [u8; 32] {
+    iniciar();
+    let mut out = [0u8; 32];
+    // SAFETY: out mide crypto_hash_sha256_BYTES; puntero y largo salen del mismo slice.
+    unsafe { c::crypto_hash_sha256(out.as_mut_ptr(), datos.as_ptr(), datos.len() as u64) };
+    out
+}
+
+/// La pública X25519 de una privada.
+pub fn publica(privada: &Llave) -> Llave {
+    iniciar();
+    let mut out = [0u8; LLAVE];
+    // SAFETY: las dos llaves miden 32 bytes.
+    let ok = unsafe { c::crypto_scalarmult_base(out.as_mut_ptr(), privada.as_ptr()) };
+    assert_eq!(ok, 0, "multiplicar por la base no falla");
+    out
+}
+
+/// Par Ed25519 (pública, secreta) de una semilla.
+fn par_de_firma(semilla: &Llave) -> (Llave, Zeroizing<[u8; 64]>) {
+    iniciar();
+    let (mut publica, mut secreta) = ([0u8; LLAVE], Zeroizing::new([0u8; 64]));
+    // SAFETY: miden crypto_sign_PUBLICKEYBYTES, SECRETKEYBYTES y SEEDBYTES.
+    let ok =
+        unsafe { c::crypto_sign_seed_keypair(publica.as_mut_ptr(), secreta.as_mut_ptr(), semilla.as_ptr()) };
+    assert_eq!(ok, 0, "derivar el par de una semilla no falla");
+    (publica, secreta)
+}
+
+pub fn publica_de_firma(semilla: &Llave) -> Llave {
+    par_de_firma(semilla).0
+}
+
+/// Firma Ed25519 separada del mensaje.
+pub fn firmar(semilla: &Llave, mensaje: &[u8]) -> [u8; FIRMA] {
+    let secreta = par_de_firma(semilla).1;
+    let mut out = [0u8; FIRMA];
+    // SAFETY: out mide crypto_sign_BYTES y la secreta 64; puntero y largo salen del mismo slice.
+    let ok = unsafe {
+        c::crypto_sign_detached(
+            out.as_mut_ptr(),
+            null_mut(),
+            mensaje.as_ptr(),
+            mensaje.len() as u64,
+            secreta.as_ptr(),
+        )
+    };
+    assert_eq!(ok, 0, "firmar en memoria no falla");
+    out
+}
+
+pub fn verificar(publica: &Llave, mensaje: &[u8], firma: &[u8; FIRMA]) -> bool {
+    iniciar();
+    // SAFETY: la firma mide 64 bytes y la pública 32; puntero y largo salen del mismo slice.
+    let ok = unsafe {
+        c::crypto_sign_verify_detached(
+            firma.as_ptr(),
+            mensaje.as_ptr(),
+            mensaje.len() as u64,
+            publica.as_ptr(),
+        )
+    };
+    ok == 0
 }
 
 /// XChaCha20-Poly1305-IETF.
@@ -134,4 +201,30 @@ pub fn abrir_sello(publica: &Llave, privada: &Llave, cifrado: &[u8]) -> Option<V
         )
     };
     (ok == 0).then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn la_firma_solo_vale_para_su_mensaje_y_su_publica() {
+        let semilla = azar();
+        let (firma, publica) = (firmar(&semilla, b"hola"), publica_de_firma(&semilla));
+        assert!(verificar(&publica, b"hola", &firma));
+        assert!(!verificar(&publica, b"adios", &firma));
+        assert!(!verificar(&publica_de_firma(&azar()), b"hola", &firma));
+        assert!(!verificar(&[0; LLAVE], b"hola", &firma));
+    }
+
+    #[test]
+    fn sha256_da_el_resumen_conocido_de_la_cadena_vacia() {
+        assert!(sha256(b"").starts_with(&[0xe3, 0xb0, 0xc4, 0x42, 0x98, 0xfc, 0x1c, 0x14]));
+    }
+
+    #[test]
+    fn lo_mas_corto_que_su_etiqueta_no_abre() {
+        assert!(aead_abrir(&azar(), &azar(), &[0; ETIQUETA - 1], b"").is_none());
+        assert!(abrir_sello(&azar(), &azar(), &[0; SELLO - 1]).is_none());
+    }
 }

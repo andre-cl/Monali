@@ -90,39 +90,14 @@ pub fn abrir_sello(publica: &Llave, privada: &Llave, datos: &[u8]) -> Resultado<
 
 #[cfg(test)]
 mod tests {
-    use base64::prelude::*;
-    use serde_json::Value;
-
     use super::*;
-
-    fn vectores() -> Value {
-        serde_json::from_str(include_str!("../../../spec/crypto-vectors.json")).unwrap()
-    }
-
-    fn hex(v: &Value) -> Vec<u8> {
-        let s = v.as_str().unwrap();
-        (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
-    }
-
-    fn b64(v: &Value) -> Vec<u8> {
-        BASE64_URL_SAFE_NO_PAD.decode(v.as_str().unwrap()).unwrap()
-    }
-
-    fn fija<const N: usize>(v: &Value) -> [u8; N] {
-        hex(v).try_into().unwrap()
-    }
-
-    fn lista(v: &Value, clave: &str) -> Vec<Value> {
-        let l = v[clave].as_array().unwrap().clone();
-        assert!(!l.is_empty());
-        l
-    }
+    use crate::pruebas::{b64, cripto, fija, hex, lista, texto};
 
     #[test]
     fn aead_da_los_mismos_bytes_que_python_y_typescript() {
-        for v in lista(&vectores(), "aead") {
-            let (llave, ctx) = (fija(&v["key"]), v["context"].as_str().unwrap());
-            let (id, claro) = (v["key_id"].as_str().unwrap(), hex(&v["plaintext"]));
+        for v in lista(&cripto()["aead"]) {
+            let (llave, ctx) = (fija(&v["key"]), texto(&v["context"]));
+            let (id, claro) = (texto(&v["key_id"]), hex(&v["plaintext"]));
             let sobre = b64(&v["envelope"]);
             assert_eq!(cifrar_con(&llave, id, &claro, ctx, &fija(&v["nonce"])), sobre);
             assert_eq!(abrir(&llave, &sobre, ctx).unwrap(), claro);
@@ -132,25 +107,31 @@ mod tests {
 
     #[test]
     fn abre_los_sellos_de_los_vectores_y_los_propios() {
-        for v in lista(&vectores(), "sealed") {
+        for v in lista(&cripto()["sealed"]) {
             let (publica, privada) = (fija(&v["public_key"]), fija(&v["secret_key"]));
             let claro = hex(&v["plaintext"]);
             assert_eq!(abrir_sello(&publica, &privada, &b64(&v["envelope"])).unwrap(), claro);
-            let mio = sellar(&publica, v["key_id"].as_str().unwrap(), &claro);
+            let mio = sellar(&publica, texto(&v["key_id"]), &claro);
             assert_eq!(abrir_sello(&publica, &privada, &mio).unwrap(), claro);
         }
     }
 
     #[test]
     fn los_errores_llevan_el_mismo_codigo() {
-        for v in lista(&vectores(), "errors") {
-            let (sobre, codigo) = (b64(&v["envelope"]), v["code"].as_str().unwrap());
-            let error = match v["op"].as_str().unwrap() {
-                "decrypt" => abrir(&fija(&v["key"]), &sobre, v["context"].as_str().unwrap_or("")),
+        for v in lista(&cripto()["errors"]) {
+            let (sobre, codigo) = (b64(&v["envelope"]), texto(&v["code"]));
+            let error = match texto(&v["op"]) {
+                "decrypt" => abrir(&fija(&v["key"]), &sobre, texto(&v["context"])),
                 "open_sealed" => abrir_sello(&fija(&v["public_key"]), &fija(&v["secret_key"]), &sobre),
                 otra => panic!("operación sin cubrir: {otra}"),
             };
             assert_eq!(error.unwrap_err().codigo(), codigo);
         }
+    }
+
+    #[test]
+    fn un_cifrado_no_se_abre_como_sello() {
+        let (llave, sobre) = ([1; 32], cifrar(&[1; 32], "k1", b"hola", ""));
+        assert_eq!(abrir_sello(&llave, &llave, &sobre).unwrap_err().codigo(), "algoritmo_incorrecto");
     }
 }
