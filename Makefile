@@ -22,7 +22,7 @@ CARGA_EMAIL ?= carga@ejemplo.invalid
 CARGA_PASSWORD ?= caballo-bateria-grapa-correcta-sintetica
 CARGA_TIEMPO ?= 5m
 
-.PHONY: help install dev seed test test-pg e2e lint typecheck audit scan semgrep zap carga upgrade-test docs docs-serve lite lite-check lite-muestras lite-paquete check up down pdf-referencias
+.PHONY: help install dev seed test test-pg e2e lint typecheck audit scan semgrep zap carga upgrade-test docs docs-serve lite lite-check lite-muestras lite-pdf lite-paquete check up down pdf-referencias
 
 help: ## Muestra esta ayuda
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-10s %s\n", $$1, $$2}'
@@ -143,8 +143,13 @@ lite-muestras: ## Vuelve a escribir lo sintético con lo que Monali y Lite prueb
 	node scripts/lite-claves.mjs
 	cd lite && cargo run --locked -p monali-nucleo --example muestra
 	cd lite && MONALI_MUESTRA_BASE=1 cargo test --locked -p monali-nucleo --lib muestra_de_
-	MONALI_MUESTRA_LITE=1 $(NPM) test -- src/export/lite.test.ts
+	MONALI_MUESTRA_LITE=1 $(NPM) test -- src/export/lite.test.ts src/pdf/muestras.test.ts
 	cd backend && MONALI_MUESTRA_LITE=1 uv run pytest tests/finance/test_lite.py --no-cov -q
+
+lite-pdf: ## Compara los PDF que arma Monali Lite con las imágenes de los de Monali
+	rm -rf lite/target/pdf && mkdir -p lite/target/pdf
+	cd lite && MONALI_PDF_SALIDA=$(CURDIR)/lite/target/pdf cargo test --locked -p monali-nucleo --test compatible
+	cd backend && MONALI_PDF_MUESTRAS=$(CURDIR)/lite/target/pdf uv run pytest tests/pdf --no-cov -q -k "reference and not resumen"
 
 lite-paquete: ## AppImage de Monali Lite (Windows y macOS: .github/workflows/lite.yml)
 	lite/app/appimage.sh

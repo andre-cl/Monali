@@ -1,5 +1,5 @@
 //! El PDF y el Markdown salen igual que en Monali. `muestras/` lo escribió el frontend
-//! (`construir(muestra(…))` y `arbol(…)`) con datos sintéticos.
+//! (`construir(muestra(…))`, `construirRecibo(…)` y `arbol(…)`) con datos sintéticos.
 
 use monali_nucleo::{markdown, pdf};
 use serde_json::Value;
@@ -20,10 +20,19 @@ fn el_markdown_da_el_mismo_arbol() {
 
 #[test]
 fn las_plantillas_de_monali_compilan() {
-    // Con MONALI_PDF_SALIDA los deja ahí, para compararlos con backend/tests/pdf/referencias.
+    // Con MONALI_PDF_SALIDA los deja ahí. `make lite-pdf` los compara con backend/tests/pdf/referencias.
     let salida = std::env::var("MONALI_PDF_SALIDA");
-    for (nombre, plantilla) in [("nota", pdf::Plantilla::Nota), ("expediente", pdf::Plantilla::Expediente)] {
-        let bytes = pdf::crear(plantilla, &muestra(nombre)).unwrap();
+    let mut casos = vec![
+        ("nota".to_owned(), pdf::Plantilla::Nota, muestra("nota")),
+        ("expediente".to_owned(), pdf::Plantilla::Expediente, muestra("expediente")),
+    ];
+    for caso in muestra("recibo")["casos"].as_array().unwrap() {
+        let nombre = caso["nombre"].as_str().unwrap().to_owned();
+        casos.push((nombre, pdf::Plantilla::Recibo, caso["datos"].clone()));
+    }
+    assert_eq!(casos.len(), 6);
+    for (nombre, plantilla, datos) in casos {
+        let bytes = pdf::crear(plantilla, &datos).unwrap();
         assert!(bytes.starts_with(b"%PDF"));
         if let Ok(dir) = &salida {
             std::fs::write(format!("{dir}/{nombre}.pdf"), bytes).unwrap();

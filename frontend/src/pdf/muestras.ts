@@ -5,7 +5,7 @@
  */
 import type { Patient } from '../patients/types'
 import type { NoteOut, TemplateDefinition } from '../records/client'
-import type { Entrada, NotaAbierta, Tipo } from './datos'
+import type { Entrada, NotaAbierta, ReciboEntrada, Tipo } from './datos'
 
 // Generador con semilla: las muestras salen idénticas en cada corrida (regresión visual).
 function azar(semilla: number) {
@@ -128,3 +128,25 @@ export function muestra(tipo: Tipo): Entrada {
     ahora: '2026-06-02T18:30:00Z',
   }
 }
+
+const recibo = (r: Partial<ReciboEntrada['recibo']>): ReciboEntrada => ({
+  organizacion: 'Consultorio Sintético',
+  yo: { nombre: 'Mariana Sintética López', cedula: '1234567' },
+  recibo: {
+    numero: 1, monto: '300.00', moneda: 'MXN', tipo: 'anticipo', metodo: 'transferencia', fecha: '2026-11-26T18:00:00Z', anulado: false,
+    paciente: 'Ana Prueba López', concepto: 'Sesión', cita: '2026-11-27T16:00:00Z', ...r,
+  },
+  ahora: '2026-11-26T18:00:00Z',
+})
+
+/** Recibos que también arma Monali Lite: los dos tipos, los cuatro métodos, uno anulado, y horas de madrugada, mediodía y noche. */
+export const RECIBOS: { nombre: string; idioma: 'es-MX' | 'en'; entrada: ReciboEntrada }[] = [
+  { nombre: 'recibo', idioma: 'es-MX', entrada: recibo({}) },
+  {
+    nombre: 'recibo-anulado',
+    idioma: 'es-MX',
+    entrada: recibo({ numero: 1204, monto: '99999999.99', tipo: 'pago', metodo: 'efectivo', anulado: true, fecha: '2026-03-01T06:05:00Z', cita: '2026-03-02T05:59:00Z' }),
+  },
+  { nombre: 'recibo-tarjeta', idioma: 'es-MX', entrada: recibo({ numero: 2, monto: '0.05', tipo: 'pago', metodo: 'tarjeta', cita: '2026-05-05T22:30:00Z' }) },
+  { nombre: 'recibo-en', idioma: 'en', entrada: recibo({ numero: 3, monto: '1250.50', metodo: 'otro', anulado: true, cita: '2026-08-09T01:07:00Z' }) },
+]

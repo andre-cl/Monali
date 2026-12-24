@@ -19,9 +19,13 @@ import pdfplumber
 import pytest
 from PIL import Image, ImageChops
 
-MUESTRAS = Path(__file__).resolve().parents[3] / "frontend" / "pdf-muestras"
+# Monali Lite arma los mismos PDF con las mismas plantillas: `make lite-pdf` revisa aquí los suyos.
+MUESTRAS = Path(
+    os.environ.get("MONALI_PDF_MUESTRAS") or Path(__file__).resolve().parents[3] / "frontend" / "pdf-muestras"
+)
 REFERENCIAS = Path(__file__).resolve().parent / "referencias"
-TIPOS = ["nota", "expediente", "resumen"]
+RECIBOS = ["recibo", "recibo-anulado", "recibo-tarjeta", "recibo-en"]
+TIPOS = ["nota", "expediente", "resumen", *RECIBOS]
 PAGINAS_VISUALES = 3  # suficientes para ver encabezado, ficha, secciones y notas
 RESOLUCION = 50
 # pdfium rasteriza igual en cada corrida; el margen cubre diferencias de antialiasing entre equipos.
@@ -72,12 +76,13 @@ def test_samples_span_many_pages() -> None:
         assert len(pdf.pages) >= 10
 
 
-@pytest.mark.parametrize("tipo", [*TIPOS, "recibo", "marca"])
+@pytest.mark.parametrize("tipo", [*TIPOS, "marca"])
 def test_every_page_carries_the_attribution(tipo: str) -> None:
     with pdfplumber.open(_pdf(tipo)) as pdf:
         for number, page in enumerate(pdf.pages, start=1):
             pie = page.crop((0, page.height - ABAJO, page.width, page.height)).extract_text()
-            assert "Basado en Monali" in pie, f"{tipo}: la página {number} no trae la leyenda"
+            leyenda = "Based on Monali" if tipo == "recibo-en" else "Basado en Monali"
+            assert leyenda in pie, f"{tipo}: la página {number} no trae la leyenda"
 
 
 def test_logo_goes_in_the_header() -> None:
@@ -95,11 +100,11 @@ def test_pages_match_reference_images(tipo: str) -> None:
     paginas = _paginas(tipo)
     if os.environ.get("MONALI_PDF_REFERENCIAS"):
         REFERENCIAS.mkdir(exist_ok=True)
-        for old in REFERENCIAS.glob(f"{tipo}-*.png"):
+        for old in REFERENCIAS.glob(f"{tipo}-[0-9].png"):
             old.unlink()
         for number, image in enumerate(paginas, start=1):
             image.save(REFERENCIAS / f"{tipo}-{number}.png", optimize=True)
-    referencias = sorted(REFERENCIAS.glob(f"{tipo}-*.png"))
+    referencias = sorted(REFERENCIAS.glob(f"{tipo}-[0-9].png"))
     assert len(referencias) == len(paginas), f"{tipo}: faltan referencias; corre `make pdf-referencias`"
     for number, (image, path) in enumerate(zip(paginas, referencias, strict=True), start=1):
         reference = Image.open(path).convert("L")
