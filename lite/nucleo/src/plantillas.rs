@@ -51,8 +51,14 @@ fn ultima(con: &Connection, llave: &Llave, uid: &str) -> Resultado<(u32, Zeroizi
 
 /// Pone las incluidas que falten y agrega una versión a las que cambiaron con el programa. Dice cuántas.
 pub(crate) fn sembrar(con: &Connection, llave: &Llave) -> Resultado<i64> {
+    sembrar_estas(con, llave, INCLUIDAS)
+}
+
+fn sembrar_estas(con: &Connection, llave: &Llave, fuentes: [&str; 5]) -> Resultado<i64> {
     let mut nuevas = 0;
-    for fuente in INCLUIDAS {
+    for fuente in fuentes {
+        // Se guardan y comparan bytes, y Git puede haberlos bajado con finales de línea de Windows.
+        let fuente = &fuente.replace("\r\n", "\n");
         let clave = Plantilla::de_fuente(fuente)?.clave;
         let consulta = "SELECT uid FROM plantilla WHERE incluida = ?";
         let uid: Option<String> = con.query_row(consulta, [&clave], |f| f.get(0)).optional()?;
@@ -212,6 +218,38 @@ mod tests {
         let b = abre(dir.path(), CLAVE).unwrap();
         assert_eq!(b.plantillas().unwrap().len(), 5, "no se repiten");
         assert_eq!(b.eventos(&Default::default(), 1).unwrap()[0].accion, "auth.login");
+    }
+
+    /// Git puede bajar `content/` con finales de línea de Windows. Una base que va y viene entre sistemas no debe
+    /// ganar versiones por eso.
+    #[test]
+    fn los_finales_de_linea_no_dan_una_version_nueva() {
+        let dir = tempfile::tempdir().unwrap();
+        let (b, _) = llena(dir.path());
+        let con_crlf = INCLUIDAS.map(|f| f.replace("\r\n", "\n").replace('\n', "\r\n"));
+        let con_lf = INCLUIDAS.map(|f| f.replace("\r\n", "\n"));
+        let sembrar = |fuentes: &[String; 5]| {
+            sembrar_estas(&b.con, &b.llave, fuentes.each_ref().map(String::as_str)).unwrap()
+        };
+        let guardadas = || {
+            b.plantillas()
+                .unwrap()
+                .iter()
+                .map(|v| ultima(&b.con, &b.llave, &v.uid).unwrap())
+                .collect::<Vec<_>>()
+        };
+        let antes = guardadas();
+        assert_eq!((sembrar(&con_crlf), sembrar(&con_lf)), (0, 0));
+        assert_eq!(guardadas(), antes);
+        // Una base que nace en Windows guarda lo mismo.
+        b.con
+            .execute_batch(
+                "DROP TRIGGER version_plantilla_no_delete; DROP TRIGGER plantilla_no_delete;
+                 PRAGMA foreign_keys=OFF; DELETE FROM version_plantilla; DELETE FROM plantilla",
+            )
+            .unwrap();
+        assert_eq!((sembrar(&con_crlf), sembrar(&con_lf)), (5, 0));
+        assert_eq!(guardadas(), antes);
     }
 
     #[test]
