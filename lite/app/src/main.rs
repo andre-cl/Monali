@@ -92,8 +92,10 @@ impl App {
         let mut sesion = self.sesion.borrow_mut();
         let Some(s) = sesion.as_mut() else { return false };
         let resultado = f(&datos, s);
-        if let Err(Error::Cie(linea)) = &resultado {
-            datos.set_numero(*linea as i32);
+        match &resultado {
+            Err(Error::Cie(linea)) => datos.set_numero(*linea as i32),
+            Err(Error::Plantilla(_, campo)) => datos.set_numero(*campo as i32),
+            _ => {}
         }
         datos.set_error(resultado.as_ref().err().map_or("", Error::codigo).into());
         resultado.is_ok()

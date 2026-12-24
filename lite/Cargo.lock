@@ -3461,6 +3461,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "serde_yaml",
  "tempfile",
  "typst",
  "typst-layout",

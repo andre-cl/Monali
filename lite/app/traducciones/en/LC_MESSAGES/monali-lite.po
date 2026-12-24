@@ -909,3 +909,24 @@ msgstr "Keep editing"
 
 msgid "Descartar cambios"
 msgstr "Discard changes"
+
+msgid "Falta el nombre de la plantilla."
+msgstr "The template needs a name."
+
+msgid "Falta el nombre del campo {}."
+msgstr "Field {} needs a name."
+
+msgid "Al campo {} le faltan sus opciones."
+msgstr "Field {} needs its options."
+
+msgid "El campo {} tiene dos opciones iguales."
+msgstr "Field {} has two identical options."
+
+msgid "En el campo {}, el mínimo debe ser menor que el máximo."
+msgstr "In field {}, the minimum must be less than the maximum."
+
+msgid "La alerta del campo {} no es una de sus opciones."
+msgstr "The alert in field {} is not one of its options."
+
+msgid "Esa plantilla no es válida."
+msgstr "That template is not valid."

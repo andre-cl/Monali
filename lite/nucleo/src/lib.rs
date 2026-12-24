@@ -70,6 +70,8 @@ pub enum Error {
     Respaldo(&'static str),
     /// El CSV de la CIE-10 trae un error en esta línea, o no tiene las columnas (0).
     Cie(u64),
+    /// Una plantilla que no es válida: por qué, y en cuál de sus campos (desde 1; 0, en ninguno en especial).
+    Plantilla(&'static str, u32),
 }
 
 impl Error {
@@ -87,6 +89,7 @@ impl Error {
             Self::ClaveDebil => "clave_debil",
             Self::NoCoincide => "no_coincide",
             Self::Dato(campo) => campo,
+            Self::Plantilla(codigo, _) => codigo,
             Self::NoEsta => "no_esta",
             Self::MasNueva => "mas_nueva",
             Self::BaseAjena => "base_ajena",

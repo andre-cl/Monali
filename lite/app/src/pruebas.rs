@@ -1072,6 +1072,14 @@ fn cada_codigo_tiene_su_texto() {
     {
         let codigo = std::fs::read_to_string(archivo).unwrap_or_default();
         let codigo = codigo.split("#[cfg(test)]").next().unwrap();
+        // Los de una plantilla se escriben con el campo que falla.
+        let de_plantilla = codigo.split('"').filter(|t| {
+            let letras = |c: char| c.is_ascii_lowercase() || c == '_';
+            ["_texto", "_vacia", "_repetida", "_rango", "_alerta", "_invalida"].iter().any(|f| t.ends_with(f))
+                && t.starts_with("plantilla_")
+                && t.chars().all(letras)
+        });
+        de_dato.extend(de_plantilla.map(str::to_owned));
         de_dato.extend(codigo.split("Dato(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
     }
     assert!(de_dato.len() >= 10, "{de_dato:?}");

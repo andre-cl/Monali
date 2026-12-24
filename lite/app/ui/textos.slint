@@ -61,6 +61,12 @@ export global Textos {
         if codigo == "respaldo_danado" { return @tr("Ese respaldo está incompleto o dañado. Prueba con otro; aquí no se cambió nada."); }
         if codigo == "cie_columnas" { return @tr("Ese archivo no es un CSV en UTF-8 con las columnas clave y descripcion, o está vacío. No se importó nada."); }
         if codigo == "cie_linea" { return @tr("La línea {} de ese archivo tiene un dato que falta, es demasiado largo o está repetido. No se importó nada.", Datos.numero); }
+        if codigo == "plantilla_texto" { return Datos.numero == 0 ? @tr("Falta el nombre de la plantilla.") : @tr("Falta el nombre del campo {}.", Datos.numero); }
+        if codigo == "plantilla_vacia" { return @tr("Al campo {} le faltan sus opciones.", Datos.numero); }
+        if codigo == "plantilla_repetida" { return @tr("El campo {} tiene dos opciones iguales.", Datos.numero); }
+        if codigo == "plantilla_rango" { return @tr("En el campo {}, el mínimo debe ser menor que el máximo.", Datos.numero); }
+        if codigo == "plantilla_alerta" { return @tr("La alerta del campo {} no es una de sus opciones.", Datos.numero); }
+        if codigo == "plantilla_invalida" { return @tr("Esa plantilla no es válida."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
     }
