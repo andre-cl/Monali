@@ -1439,3 +1439,111 @@ msgstr "Tasks viewed"
 
 msgid "Adjuntos, del más viejo al más nuevo"
 msgstr "Attachments, oldest first"
+
+msgid "Falta el nombre del tipo de cita."
+msgstr "The appointment type needs a name."
+
+msgid "La duración va de 5 a 480 minutos."
+msgstr "The length goes from 5 to 480 minutes."
+
+msgid "Escribe el precio como 1,200.50."
+msgstr "Type the price like 1,200.50."
+
+msgid "Elige un color de la lista."
+msgstr "Choose a color from the list."
+
+msgid "Elige una prueba de la lista."
+msgstr "Choose a test from the list."
+
+msgid "Falta el nombre del consultorio."
+msgstr "The office needs a name."
+
+msgid "Falta el nombre de la sala."
+msgstr "The room needs a name."
+
+msgid "Ya tuvo citas: no se puede borrar."
+msgstr "It already had appointments: it can't be deleted."
+
+msgid "El horario debe terminar después de empezar."
+msgstr "The hours must end after they start."
+
+msgid "El descanso va de 0 a 120 minutos."
+msgstr "The break goes from 0 to 120 minutes."
+
+msgid "Debe terminar después de empezar."
+msgstr "It must end after it starts."
+
+msgid "Una serie va de 2 a 52 citas."
+msgstr "A series goes from 2 to 52 appointments."
+
+msgid "Esa cita ya se atendió: no se puede mover ni cancelar."
+msgstr "That appointment was already attended: it can't be moved or cancelled."
+
+msgid "Elige una sala: una cita presencial la necesita, y una en línea no lleva."
+msgstr "Choose a room: an in-person appointment needs one, and an online one has none."
+
+msgid "Queda fuera de tu horario, en un día libre o en un festivo."
+msgstr "It's outside your hours, on a day off or on a public holiday."
+
+msgid "La sala ya está ocupada a esa hora."
+msgstr "The room is already taken at that time."
+
+msgid "Ya tienes otra cita a esa hora."
+msgstr "You already have another appointment at that time."
+
+msgid "No deja el descanso entre citas."
+msgstr "It doesn't leave the break between appointments."
+
+msgid "Esa hora no existe ese día: el reloj se adelanta."
+msgstr "That time doesn't exist that day: the clock jumps ahead."
+
+msgid "No se agendó ninguna: en estas fechas no se puede."
+msgstr "None were booked: these dates aren't possible."
+
+msgid "Cita reagendada o con otro estado"
+msgstr "Appointment moved or with another status"
+
+msgid "Serie de citas nueva"
+msgstr "New series of appointments"
+
+msgid "Serie de citas cancelada"
+msgstr "Series of appointments cancelled"
+
+msgid "Cambio en el horario"
+msgstr "Change to the hours"
+
+msgid "Día libre u horario extra nuevo"
+msgstr "New day off or extra hours"
+
+msgid "Día libre u horario extra quitado"
+msgstr "Day off or extra hours removed"
+
+msgid "Tipo de cita nuevo"
+msgstr "New appointment type"
+
+msgid "Cambio en un tipo de cita"
+msgstr "Change to an appointment type"
+
+msgid "Consultorio nuevo"
+msgstr "New office"
+
+msgid "Cambio en un consultorio"
+msgstr "Change to an office"
+
+msgid "Consultorio borrado"
+msgstr "Office deleted"
+
+msgid "Sala nueva"
+msgstr "New room"
+
+msgid "Cambio en una sala"
+msgstr "Change to a room"
+
+msgid "Sala borrada"
+msgstr "Room deleted"
+
+msgid "Consultorios"
+msgstr "Offices"
+
+msgid "Salas"
+msgstr "Rooms"

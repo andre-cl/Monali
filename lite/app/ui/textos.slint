@@ -41,7 +41,7 @@ export global Textos {
     out property <string> elige-copia: @tr("Elige dónde guardar la copia sin cifrar");
     out property <string> elige-cie: @tr("Elige el CSV de la CIE-10");
     // El orden es el de `GRUPOS` en Rust.
-    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Tareas"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Respaldos"), @tr("Bitácora")];
+    out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Tareas"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Consultorios"), @tr("Salas"), @tr("Respaldos"), @tr("Bitácora")];
 
     // Cómo está la firma de una nota.
     public pure function firma(estado: int) -> string {
@@ -125,6 +125,26 @@ export global Textos {
         if codigo == "adjunto_archivado" { return @tr("Ese adjunto ya está archivado."); }
         if codigo == "adjunto_firma" { return @tr("Este adjunto no corresponde a su firma: alguien lo cambió. No se guardó la copia; búscalo en un respaldo."); }
         if codigo == "tarea_vacia" { return @tr("Escribe qué hay que hacer."); }
+        if codigo == "tipo_nombre" { return @tr("Falta el nombre del tipo de cita."); }
+        if codigo == "tipo_duracion" { return @tr("La duración va de 5 a 480 minutos."); }
+        if codigo == "precio" { return @tr("Escribe el precio como 1,200.50."); }
+        if codigo == "tipo_color" { return @tr("Elige un color de la lista."); }
+        if codigo == "tipo_prueba" { return @tr("Elige una prueba de la lista."); }
+        if codigo == "consultorio_nombre" { return @tr("Falta el nombre del consultorio."); }
+        if codigo == "sala_nombre" { return @tr("Falta el nombre de la sala."); }
+        if codigo == "conflicto" { return @tr("Ya tuvo citas: no se puede borrar."); }
+        if codigo == "horario" { return @tr("El horario debe terminar después de empezar."); }
+        if codigo == "descanso_minutos" { return @tr("El descanso va de 0 a 120 minutos."); }
+        if codigo == "excepcion" { return @tr("Debe terminar después de empezar."); }
+        if codigo == "regla" { return @tr("Una serie va de 2 a 52 citas."); }
+        if codigo == "completada" { return @tr("Esa cita ya se atendió: no se puede mover ni cancelar."); }
+        if codigo == "sala" { return @tr("Elige una sala: una cita presencial la necesita, y una en línea no lleva."); }
+        if codigo == "fuera_de_horario" { return @tr("Queda fuera de tu horario, en un día libre o en un festivo."); }
+        if codigo == "consultorio" { return @tr("La sala ya está ocupada a esa hora."); }
+        if codigo == "terapeuta" { return @tr("Ya tienes otra cita a esa hora."); }
+        if codigo == "descanso" { return @tr("No deja el descanso entre citas."); }
+        if codigo == "hora_inexistente" { return @tr("Esa hora no existe ese día: el reloj se adelanta."); }
+        if codigo == "serie" { return @tr("No se agendó ninguna: en estas fechas no se puede."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
     }
@@ -226,6 +246,20 @@ export global Textos {
         if codigo == "notas.listar" { return @tr("Consulta de las notas"); }
         if codigo == "agenda.alta" { return @tr("Cita nueva"); }
         if codigo == "agenda.listar" { return @tr("Consulta de la agenda"); }
+        if codigo == "agenda.editar" { return @tr("Cita reagendada o con otro estado"); }
+        if codigo == "agenda.serie" { return @tr("Serie de citas nueva"); }
+        if codigo == "agenda.serie_cancelar" { return @tr("Serie de citas cancelada"); }
+        if codigo == "agenda.disponibilidad" { return @tr("Cambio en el horario"); }
+        if codigo == "agenda.excepcion" { return @tr("Día libre u horario extra nuevo"); }
+        if codigo == "agenda.excepcion_baja" { return @tr("Día libre u horario extra quitado"); }
+        if codigo == "agenda.tipo_alta" { return @tr("Tipo de cita nuevo"); }
+        if codigo == "agenda.tipo_editar" { return @tr("Cambio en un tipo de cita"); }
+        if codigo == "consultorios.alta" { return @tr("Consultorio nuevo"); }
+        if codigo == "consultorios.editar" { return @tr("Cambio en un consultorio"); }
+        if codigo == "consultorios.baja" { return @tr("Consultorio borrado"); }
+        if codigo == "salas.alta" { return @tr("Sala nueva"); }
+        if codigo == "salas.editar" { return @tr("Cambio en una sala"); }
+        if codigo == "salas.baja" { return @tr("Sala borrada"); }
         return codigo;
     }
 

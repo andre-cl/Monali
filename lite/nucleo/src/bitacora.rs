@@ -71,11 +71,27 @@ pub enum Accion {
     /// Las incluidas cambiaron con el programa.
     PlantillaIncluida,
     CitaAlta,
+    /// Reagendar o cambiar de estado.
+    CitaEditar,
     AgendaVer,
+    Serie,
+    SerieCancelar,
+    /// El horario semanal, el descanso y los festivos.
+    Disponibilidad,
+    Excepcion,
+    ExcepcionBaja,
+    TipoAlta,
+    TipoEditar,
+    ConsultorioAlta,
+    ConsultorioEditar,
+    ConsultorioBaja,
+    SalaAlta,
+    SalaEditar,
+    SalaBaja,
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 49] = [
+const ACCIONES: [(Accion, &str, bool); 63] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -124,7 +140,21 @@ const ACCIONES: [(Accion, &str, bool); 49] = [
     (Accion::PlantillaPredeterminada, "plantillas.predeterminada", true),
     (Accion::PlantillaIncluida, "plantillas.incluida", true),
     (Accion::CitaAlta, "agenda.alta", true),
+    (Accion::CitaEditar, "agenda.editar", true),
     (Accion::AgendaVer, "agenda.listar", false),
+    (Accion::Serie, "agenda.serie", true),
+    (Accion::SerieCancelar, "agenda.serie_cancelar", true),
+    (Accion::Disponibilidad, "agenda.disponibilidad", true),
+    (Accion::Excepcion, "agenda.excepcion", true),
+    (Accion::ExcepcionBaja, "agenda.excepcion_baja", true),
+    (Accion::TipoAlta, "agenda.tipo_alta", true),
+    (Accion::TipoEditar, "agenda.tipo_editar", true),
+    (Accion::ConsultorioAlta, "consultorios.alta", true),
+    (Accion::ConsultorioEditar, "consultorios.editar", true),
+    (Accion::ConsultorioBaja, "consultorios.baja", true),
+    (Accion::SalaAlta, "salas.alta", true),
+    (Accion::SalaEditar, "salas.editar", true),
+    (Accion::SalaBaja, "salas.baja", true),
 ];
 
 impl Accion {

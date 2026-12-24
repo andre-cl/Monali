@@ -122,7 +122,8 @@ const CASOS: [Caso; 11] = [
             b.anexar(&firmada, "crepúsculo")?;
             let (descripcion, expediente) = (Some("Caminata vespertina".into()), e.clone());
             b.guardar_tarea(&Tarea { descripcion, expediente, ..Default::default() })?;
-            b.guardar_plantilla(None, propia()).map(drop)
+            b.guardar_plantilla(None, propia())?;
+            agenda_completa(&b, &p.uid)
         },
         // Cada cosa quedó completa o no quedó: ni una nota sin firma, ni una sección sin guardar ni apartada.
         comprobar: |dir| {
@@ -139,6 +140,12 @@ const CASOS: [Caso; 11] = [
             let adjuntos = b.adjuntos(&e).unwrap();
             assert!(adjuntos.iter().all(|a| dice(&b, &a.uid).is_ok()));
             assert!(b.tareas(&e).unwrap().iter().all(|t| t.descripcion.is_some()));
+            // Una serie está completa o no está.
+            let citas = b.citas(0, i64::MAX).unwrap();
+            assert!([0, 3].contains(&citas.iter().filter(|c| c.serie.is_some()).count()));
+            b.tipos().unwrap();
+            b.consultorios().unwrap();
+            b.horario().unwrap();
         },
     },
     Caso {
@@ -207,7 +214,7 @@ const CASOS: [Caso; 11] = [
         accion: |dir| migrar(dir).map(drop),
         comprobar: |dir| {
             // Si no alcanzó a migrar, el programa anterior todavía la abre.
-            if esquema::version(&datos(dir).join("expedientes.sqlite3"), 3).unwrap() == 2 {
+            if esquema::version(&datos(dir).join("expedientes.sqlite3"), 4).unwrap() == 3 {
                 sana(&abre(&datos(dir), CLAVE).unwrap());
             }
             sana(&migrar(dir).unwrap());
@@ -273,10 +280,10 @@ const CASOS: [Caso; 11] = [
 ];
 
 fn migrar(dir: &Path) -> Resultado<Boveda> {
-    let tercera: esquema::Migracion =
+    let cuarta: esquema::Migracion =
         |tx, _| Ok(tx.execute_batch("CREATE TABLE otra (uid TEXT PRIMARY KEY) STRICT")?);
     let candado = fs::File::create(datos(dir).join("candado"))?;
-    Boveda::abrir_con(&datos(dir), Entrada::Clave(CLAVE), candado, &[MIGRACIONES, &[tercera]].concat())
+    Boveda::abrir_con(&datos(dir), Entrada::Clave(CLAVE), candado, &[MIGRACIONES, &[cuarta]].concat())
 }
 
 fn respaldar(dir: &Path) -> Resultado<()> {

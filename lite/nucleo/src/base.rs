@@ -36,13 +36,6 @@ pub(crate) const LLAVE: &str = "lite:boveda";
 const PERFIL: &str = "perfil";
 pub(crate) const AJUSTES: &str = "ajustes";
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct Cita {
-    pub paciente: String,
-    pub inicio: i64,
-    pub fin: i64,
-}
-
 /// Con qué se abre la bóveda. Sin `Debug`: lleva la contraseña o la llave.
 #[derive(Clone, Copy)]
 pub enum Entrada<'a> {
@@ -432,35 +425,6 @@ impl Boveda {
     pub(crate) fn abrir_json<T: DeserializeOwned>(&self, sobre: &[u8], contexto: &str) -> Resultado<T> {
         let claro = Zeroizing::new(sobre::abrir(&self.llave, sobre, contexto)?);
         serde_json::from_slice(&claro).map_err(|_| Error::Cripto("formato"))
-    }
-
-    pub fn agendar(&self, c: &Cita) -> Resultado<()> {
-        self.juntos(|| {
-            let uid = llaves::uid();
-            let puestas = self.con.execute(
-                "INSERT INTO cita SELECT ?1, uid, ?3, ?4 FROM paciente_visible WHERE uid = ?2",
-                params![uid, c.paciente, c.inicio, c.fin],
-            )?;
-            if puestas == 0 {
-                return Err(Error::NoEsta);
-            }
-            self.registrar(Accion::CitaAlta, &uid, &[])
-        })
-    }
-
-    /// Citas que empiezan en `[desde, hasta)`, sin las de pacientes bloqueados. Queda en la bitácora.
-    pub fn citas(&self, desde: i64, hasta: i64) -> Resultado<Vec<Cita>> {
-        self.juntos(|| {
-            self.registrar(Accion::AgendaVer, "", &[])?;
-            let mut consulta = self.con.prepare(
-                "SELECT c.paciente, c.inicio, c.fin FROM cita c JOIN paciente_visible p ON p.uid = c.paciente
-                 WHERE c.inicio >= ? AND c.inicio < ? ORDER BY c.inicio",
-            )?;
-            let filas = consulta.query_map([desde, hasta], |f| {
-                Ok(Cita { paciente: f.get(0)?, inicio: f.get(1)?, fin: f.get(2)? })
-            })?;
-            Ok(filas.collect::<Result<_, _>>()?)
-        })
     }
 
     /// Agrega un evento a la bitácora. `datos` solo admite números: nada que identifique a nadie.

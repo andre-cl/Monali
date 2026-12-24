@@ -10,6 +10,7 @@ use std::time::{Duration, Instant, SystemTime};
 use i_slint_backend_testing::{
     AccessibleRole, ElementHandle, ElementRoot, TestingBackend, TestingBackendOptions,
 };
+use monali_nucleo::citas::Pedido;
 use monali_nucleo::testigo::Apunte;
 use slint::platform::{Key, PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model, SharedString};
@@ -1502,9 +1503,10 @@ fn pacientes_y_expediente_con_puro_teclado() {
     let con_cita = {
         let mut sesion = app.sesion.borrow_mut();
         let s = sesion.as_mut().unwrap();
-        let inicio = agenda::instante(s.lunes, 9, 0, &s.boveda.perfil().unwrap().zona());
-        let cita = base::Cita { paciente: zoraida.to_string(), inicio, fin: inicio + 3000 };
-        s.boveda.agendar(&cita).unwrap();
+        let tipo = s.boveda.tipos().unwrap().into_iter().find(|t| t.nombre == "Sesión en línea").unwrap();
+        let (inicio, estado) = (s.lunes.at(18, 0, 0, 0), Default::default());
+        let pedido = Pedido { paciente: &zoraida, tipo: &tipo.uid, sala: None, inicio, estado };
+        s.boveda.agendar(&pedido).unwrap();
         move || d.get_citas().iter().any(|c| c.nombre == "Zoraida Ñúñez Farol")
     };
     let d = v.global::<Datos>();
@@ -1715,7 +1717,7 @@ fn cada_codigo_tiene_su_texto() {
             })
         })
         .collect();
-    assert!(acciones.len() >= 49, "{acciones:?}");
+    assert!(acciones.len() >= 63, "{acciones:?}");
     let errores = include_str!("../../nucleo/src/lib.rs").split("=> \"").skip(1);
     let errores: Vec<&str> = errores.map(|t| t.split_once('"').unwrap().0).collect();
     assert!(errores.len() >= 19, "{errores:?}");
@@ -1736,9 +1738,11 @@ fn cada_codigo_tiene_su_texto() {
                 && t.chars().all(letras)
         });
         de_dato.extend(de_plantilla.map(str::to_owned));
+        // Los choques de la agenda pasan por `choca`.
+        de_dato.extend(codigo.split("choca(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
         de_dato.extend(codigo.split("Dato(\"").skip(1).map(|t| t.split_once('"').unwrap().0.to_owned()));
     }
-    assert!(de_dato.len() >= 20, "{de_dato:?}");
+    assert!(de_dato.len() >= 40, "{de_dato:?}");
     for codigo in &de_dato {
         assert!(textos.contains(&format!("codigo == \"{codigo}\"")), "falta el texto de {codigo}");
     }
