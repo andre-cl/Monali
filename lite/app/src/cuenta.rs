@@ -77,7 +77,7 @@ impl App {
         self.actividad();
     }
 
-    fn datos(&self, f: impl FnOnce(&Ventana, &Datos)) {
+    pub fn datos(&self, f: impl FnOnce(&Ventana, &Datos)) {
         if let Some(v) = self.ventana.upgrade() {
             f(&v, &v.global::<Datos>());
         }
@@ -548,6 +548,8 @@ impl App {
                 perdido = "plantilla_perdida";
             } else if crate::adjuntos::tarea_a_medias(d) {
                 perdido = "tarea_perdida";
+            } else if crate::citas::agenda_a_medias(d) {
+                perdido = "agenda_perdida";
             }
         });
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado

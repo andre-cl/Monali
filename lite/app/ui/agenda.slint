@@ -1,0 +1,569 @@
+import { ScrollView, CheckBox } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Campo, Avisos, Parrafo, Lista, Renglones, Descartar, Seguro } from "piezas.slint";
+import { Dato } from "pacientes.slint";
+import { Datos, Acciones, Bloque, Confirmar, Dia, VistaAgenda } from "datos.slint";
+import { Textos } from "textos.slint";
+
+component Pestana inherits Boton {
+    in property <VistaAgenda> vista;
+    secundario: true;
+    conmutador: true;
+    orilla: 12px;
+    activo: Datos.vista-agenda == root.vista;
+    pulsado => { Acciones.ver-agenda(root.vista); }
+}
+
+// Todo lo que se escribe aquí cuenta como un cambio sin guardar.
+component Medio inherits Campo {
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    cambio => { Datos.agenda-tocada = true; }
+}
+
+component MediaLista inherits Lista {
+    horizontal-stretch: 1;
+    min-width: 0px;
+    preferred-width: 0px;
+    cambio => { Datos.agenda-tocada = true; }
+}
+
+// Las citas de un día o de una semana, sobre sus horas. Es una sola parada del tabulador: adentro se recorren con
+// las flechas, por hora, e Intro abre la marcada.
+component Rejilla inherits FocusScope {
+    property <length> alto-hora: 72px; // una de 50 minutos dice hora, nombre y estado
+    property <length> margen: 56px;
+    property <int> actual: clamp(Datos.cita-marcada, 0, max(0, Datos.citas.length - 1));
+    pure function arriba(c: Bloque) -> length { return (c.minuto - Datos.primera-hora * 60) / 60 * root.alto-hora; }
+    pure function dice(c: Bloque) -> string { return Textos.dia(Datos.dias[c.dia].semana) + ", " + c.hora + ", " + c.nombre; }
+    function a-la-vista() {
+        if Datos.citas.length == 0 { return; }
+        if root.arriba(Datos.citas[root.actual]) + vista.content-y < 0px {
+            vista.content-y = -root.arriba(Datos.citas[root.actual]);
+        } else if root.arriba(Datos.citas[root.actual]) + root.alto-hora + vista.content-y > vista.visible-height {
+            vista.content-y = min(0px, vista.visible-height - root.arriba(Datos.citas[root.actual]) - root.alto-hora);
+        }
+    }
+    function ir(i: int) {
+        Datos.cita-marcada = clamp(i, 0, max(0, Datos.citas.length - 1));
+        root.a-la-vista();
+    }
+
+    vertical-stretch: 1;
+    min-height: 120px;
+    focus-on-click: false; // si no, se queda con el primer clic
+    accessible-role: list;
+    accessible-label: @tr("Citas, por hora");
+    key-pressed(e) => {
+        if e.text == Key.DownArrow || e.text == Key.RightArrow { root.ir(root.actual + 1); return accept; }
+        if e.text == Key.UpArrow || e.text == Key.LeftArrow { root.ir(root.actual - 1); return accept; }
+        if e.text == Key.Home { root.ir(0); return accept; }
+        if e.text == Key.End { root.ir(Datos.citas.length - 1); return accept; }
+        if (e.text == Key.Return || e.text == Key.Space) && Datos.citas.length > 0 {
+            Acciones.abrir-cita(Datos.citas[root.actual].uid);
+            return accept;
+        }
+        reject
+    }
+    // El lector de pantalla no sabe en qué cita van las flechas: se lo dice este texto.
+    Text {
+        opacity: 0;
+        text: root.has-focus && Datos.citas.length > 0 ? root.dice(Datos.citas[root.actual]) + ", " + Textos.estado(Datos.citas[root.actual].estado) : "";
+        accessible-live-region: polite;
+    }
+    vista := ScrollView {
+        content-width: self.visible-width;
+        content-height: (Datos.ultima-hora - Datos.primera-hora) * root.alto-hora;
+        for h in Datos.ultima-hora - Datos.primera-hora: Rectangle {
+            y: h * root.alto-hora;
+            height: root.alto-hora;
+            Rectangle { y: 0; height: 1px; background: Tema.linea; }
+            Text { x: 0; y: 4px; text: (Datos.primera-hora + h) + ":00"; font-size: Tema.chico; color: Tema.tinta-2; accessible-role: none; }
+        }
+        for c[i] in Datos.citas: bloque := Rectangle {
+            property <length> dia: (parent.width - root.margen) / Datos.dias.length;
+            property <length> ancho: (self.dia - 4px) / c.carriles;
+            property <bool> marcado: root.has-focus && root.actual == i;
+            property <bool> cancelada: c.estado == 2;
+            property <bool> alto: self.height >= 56px;
+            x: root.margen + c.dia * self.dia + 2px + c.carril * self.ancho;
+            y: root.arriba(c) + 2px;
+            width: self.ancho - (c.carriles > 1 ? 2px : 0px);
+            height: max(20px, c.duracion / 60 * root.alto-hora - 4px);
+            clip: true;
+            background: self.cancelada ? Tema.cal : zona.has-hover || self.marcado ? Tema.lavanda-fuerte : Tema.lavanda;
+            accessible-role: list-item;
+            accessible-label: root.dice(c);
+            accessible-description: Textos.estado(c.estado);
+            accessible-item-index: i;
+            accessible-action-default => { Acciones.abrir-cita(c.uid); }
+            Rectangle { x: 0px; width: 4px; background: bloque.cancelada ? Tema.tinta-3 : c.color; }
+            Text { x: 10px; y: 1px; width: parent.width - 12px; text: c.hora + (c.estado == 1 || bloque.alto ? "" : " · " + Textos.estado(c.estado)); font-size: Tema.chico; color: Tema.tinta-2; overflow: elide; accessible-role: none; }
+            Text { x: 10px; y: 18px; width: parent.width - 12px; text: c.nombre; font-size: Tema.chico; font-weight: 700; color: bloque.cancelada ? Tema.tinta-2 : Tema.tinta; overflow: elide; accessible-role: none; }
+            if bloque.alto && c.estado != 1: Text { x: 10px; y: 35px; width: parent.width - 12px; text: Textos.estado(c.estado); font-size: Tema.chico; color: Tema.tinta-2; overflow: elide; accessible-role: none; }
+            zona := TouchArea { mouse-cursor: pointer; clicked => { Acciones.abrir-cita(c.uid); } }
+            if bloque.marcado: Rectangle { border-width: 2px; border-color: Tema.morado; }
+        }
+    }
+    init => { root.a-la-vista(); }
+    changed actual => { root.a-la-vista(); }
+}
+
+// El mes completo: cuántas citas hay en cada día. También es una sola parada del tabulador.
+component Mes inherits FocusScope {
+    property <int> actual: clamp(Datos.dia-marcado, 0, Datos.dias.length - 1);
+    property <length> ancho: self.width / 7;
+    property <length> alto: (self.height - 28px) / max(1, Datos.dias.length / 7);
+    function ir(i: int) { Datos.dia-marcado = clamp(i, 0, Datos.dias.length - 1); }
+    pure function dice(d: Dia) -> string {
+        return Textos.fecha(d.semana, d.numero, d.mes, d.anio) + (d.festivo ? ", " + @tr("Festivo") : "") + ", " + Textos.citas(d.citas);
+    }
+    vertical-stretch: 1;
+    min-height: 260px;
+    focus-on-click: false; // si no, se queda con el primer clic
+    accessible-role: list;
+    accessible-label: @tr("Días del mes");
+    key-pressed(e) => {
+        if e.text == Key.RightArrow { root.ir(root.actual + 1); return accept; }
+        if e.text == Key.LeftArrow { root.ir(root.actual - 1); return accept; }
+        if e.text == Key.DownArrow { root.ir(root.actual + 7); return accept; }
+        if e.text == Key.UpArrow { root.ir(root.actual - 7); return accept; }
+        if e.text == Key.Home { root.ir(0); return accept; }
+        if e.text == Key.End { root.ir(Datos.dias.length - 1); return accept; }
+        if e.text == Key.Return || e.text == Key.Space { Acciones.ver-dia(root.actual); return accept; }
+        reject
+    }
+    Text {
+        opacity: 0;
+        text: root.has-focus ? root.dice(Datos.dias[root.actual]) : "";
+        accessible-live-region: polite;
+    }
+    for i in 7: Text { x: i * root.ancho + 8px; y: 0px; width: root.ancho - 10px; text: Textos.dias-cortos[i]; font-weight: 700; font-size: Tema.chico; overflow: elide; accessible-role: none; }
+    for d[i] in Datos.dias: celda := Rectangle {
+        property <bool> marcado: root.has-focus && root.actual == i;
+        x: mod(i, 7) * root.ancho;
+        y: 28px + floor(i / 7) * root.alto;
+        width: root.ancho;
+        height: root.alto;
+        clip: true;
+        background: zona.has-hover || self.marcado ? Tema.lavanda : d.fuera ? Tema.cal : Tema.patio;
+        accessible-role: list-item;
+        accessible-label: root.dice(d);
+        accessible-item-index: i;
+        accessible-action-default => { Acciones.ver-dia(i); }
+        Rectangle { y: 0px; height: 1px; background: Tema.linea; }
+        Rectangle { x: 0px; width: 1px; background: Tema.linea; }
+        Text { x: 8px; y: 4px; width: parent.width - 10px; text: d.numero + (d.hoy ? " · " + @tr("Hoy") : ""); font-size: Tema.chico; font-weight: d.hoy ? 700 : 400; color: d.hoy ? Tema.morado-fuerte : Tema.tinta-2; overflow: elide; accessible-role: none; }
+        if d.citas > 0: Text { x: 8px; y: 23px; width: parent.width - 10px; text: Textos.citas(d.citas); font-size: Tema.chico; font-weight: 700; overflow: elide; accessible-role: none; }
+        if d.festivo && root.alto >= 60px: Text { x: 8px; y: 42px; width: parent.width - 10px; text: @tr("Festivo"); font-size: Tema.chico; color: Tema.tinta-2; overflow: elide; accessible-role: none; }
+        zona := TouchArea { mouse-cursor: pointer; clicked => { Acciones.ver-dia(i); } }
+        if celda.marcado: Rectangle { border-width: 2px; border-color: Tema.morado; }
+    }
+}
+
+component Calendario inherits VerticalLayout {
+    property <Dia> primero: Datos.dias[0];
+    property <bool> semana: Datos.vista-agenda == VistaAgenda.semana;
+    property <bool> mes: Datos.vista-agenda == VistaAgenda.mes;
+    spacing: 14px;
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        Titulo { text: @tr("Agenda"); horizontal-stretch: 1; }
+        if Datos.agenda-falta == 0: Boton { texto: @tr("Nueva cita"); pulsado => { Acciones.nueva-cita(); } }
+        Boton { texto: @tr("Configurar"); secundario: true; pulsado => { Acciones.ver-agenda(VistaAgenda.horario); } }
+    }
+    if Datos.error != "" || Datos.aviso != "": Avisos { }
+    if Datos.agenda-falta != 0: Parrafo {
+        text: Datos.agenda-falta == 1 ? @tr("Para agendar, primero escribe tu horario en Configurar.") : @tr("Para agendar, primero da de alta un tipo de cita en Configurar.");
+        color: Tema.tinta;
+        font-weight: 700;
+    }
+    HorizontalLayout {
+        spacing: 2px;
+        vertical-stretch: 0;
+        Pestana { texto: @tr("Día"); vista: VistaAgenda.dia; }
+        Pestana { texto: @tr("Semana"); vista: VistaAgenda.semana; }
+        Pestana { texto: @tr("Mes"); vista: VistaAgenda.mes; }
+        Rectangle { horizontal-stretch: 1; }
+        Boton { texto: @tr("Anterior"); orilla: 12px; secundario: true; pulsado => { Acciones.periodo(-1); } }
+        Boton { texto: @tr("Hoy"); orilla: 12px; secundario: true; pulsado => { Acciones.periodo(0); } }
+        Boton { texto: @tr("Siguiente"); orilla: 12px; secundario: true; pulsado => { Acciones.periodo(1); } }
+    }
+    Text {
+        text: root.mes ? Textos.mes-de(Datos.agenda-dia.mes, Datos.agenda-dia.anio)
+            : root.semana ? @tr("Semana del {}", Textos.fecha-corta(root.primero.numero, root.primero.mes, root.primero.anio))
+            : Textos.fecha(root.primero.semana, root.primero.numero, root.primero.mes, root.primero.anio) + (root.primero.festivo ? " · " + @tr("Festivo") : "");
+        font-weight: 700;
+        font-size: 20px;
+        vertical-stretch: 0;
+        wrap: word-wrap;
+        accessible-live-region: polite;
+    }
+    if root.semana: HorizontalLayout {
+        padding-left: 56px;
+        vertical-stretch: 0;
+        for d in Datos.dias: Text {
+            text: Textos.dias-cortos[d.semana] + "\n" + d.numero + (d.festivo ? "\n" + @tr("Festivo") : "");
+            font-weight: 700;
+            font-size: Tema.chico;
+            color: d.hoy ? Tema.morado-fuerte : Tema.tinta;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
+            overflow: elide;
+        }
+    }
+    if !root.mes && !root.semana && Datos.citas.length == 0: Parrafo { text: @tr("No hay citas este día."); }
+    if root.mes: Mes { init => { self.focus(); } }
+    if !root.mes: Rejilla { init => { self.focus(); } }
+}
+
+component UnaCita inherits VerticalLayout {
+    property <int> estado: Datos.cita.estado;
+    // Cancelada o atendida ya no se mueve ni se cancela.
+    property <bool> abierta: self.estado != 2 && self.estado != 4;
+    spacing: 16px;
+    if Datos.confirmar == Confirmar.atendida: Seguro {
+        titulo: @tr("¿Marcarla como atendida?");
+        texto: @tr("Ya no se podrá mover ni cancelar, y su precio se queda como está hoy.");
+        no: @tr("Volver a la cita");
+        si: @tr("Sí, se atendió");
+        peligro: false;
+        aceptado => { Acciones.marcar-cita(4); }
+    }
+    if Datos.confirmar == Confirmar.cancelar-cita: Seguro {
+        titulo: @tr("¿Cancelar esta cita?");
+        texto: @tr("Su hora queda libre. Si después sí viene, hay que agendar otra.");
+        no: @tr("Volver a la cita");
+        si: @tr("Sí, cancelar la cita");
+        aceptado => { Acciones.marcar-cita(2); }
+    }
+    if Datos.confirmar == Confirmar.cancelar-serie: Seguro {
+        titulo: @tr("¿Cancelar las que faltan de la serie?");
+        texto: @tr("Se cancelan todas las que todavía no empiezan. Las que ya se atendieron se quedan.");
+        no: @tr("Volver a la cita");
+        si: @tr("Sí, cancelar las que faltan");
+        aceptado => { Acciones.cancelar-serie(); }
+    }
+    if Datos.confirmar == Confirmar.nada: VerticalLayout {
+        spacing: 16px;
+        VerticalLayout {
+            spacing: 8px;
+            vertical-stretch: 0;
+            Dato { etiqueta: @tr("Cuándo"); valor: Textos.fecha(Datos.cita.semana, Datos.cita.numero, Datos.cita.mes, Datos.cita.anio) + ", " + Datos.cita.horas; }
+            Dato { etiqueta: @tr("Tipo de cita"); valor: Datos.cita.tipo; }
+            Dato { etiqueta: @tr("Sala"); valor: Datos.cita.sala == "" ? @tr("En línea") : Datos.cita.sala; }
+            if Datos.cita.liga != "": Dato { etiqueta: @tr("Enlace fijo"); valor: Datos.cita.liga; }
+            Dato { etiqueta: @tr("Precio"); valor: "$" + Datos.cita.precio; }
+            Dato { etiqueta: @tr("Estado"); valor: Textos.estado(root.estado); }
+        }
+        if root.abierta: HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            vertical-stretch: 0;
+            if root.estado == 0: Boton { texto: @tr("Confirmar"); pulsado => { Acciones.marcar-cita(1); } }
+            if root.estado == 1: Boton { texto: @tr("Atendida"); pulsado => { Datos.confirmar = Confirmar.atendida; } }
+            if root.estado == 1: Boton { texto: @tr("No asistió"); secundario: true; pulsado => { Acciones.marcar-cita(3); } }
+            Boton { texto: @tr("Reagendar"); secundario: true; pulsado => { Acciones.mover-cita(); } }
+        }
+        if root.abierta: HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            vertical-stretch: 0;
+            Boton { texto: @tr("Cancelar cita"); secundario: true; pulsado => { Datos.confirmar = Confirmar.cancelar-cita; } }
+            if Datos.cita.serie: Boton { texto: @tr("Cancelar las que faltan"); secundario: true; pulsado => { Datos.confirmar = Confirmar.cancelar-serie; } }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            vertical-stretch: 0;
+            volver := Boton { texto: @tr("Volver a la agenda"); secundario: true; pulsado => { Acciones.volver-a-agenda(); } }
+            Boton { texto: @tr("Ver la ficha"); secundario: true; pulsado => { Acciones.paciente(Datos.cita.paciente); } }
+        }
+        Rectangle { vertical-stretch: 1; }
+        init => { volver.focus(); }
+    }
+}
+
+component ElegirPaciente inherits VerticalLayout {
+    spacing: 14px;
+    buscado := Campo { etiqueta: @tr("Buscar por nombre, teléfono o CURP"); cambio(t) => { Acciones.buscar-para-cita(t); } }
+    if Datos.candidatos.length > 0: Renglones { etiqueta: @tr("¿De quién es la cita?"); accion: @tr("Elegir"); filas: Datos.candidatos; elegido(uid) => { Acciones.elegir-para-cita(uid); } }
+    if Datos.candidatos.length == 0: Parrafo { text: @tr("Nadie coincide."); vertical-stretch: 1; accessible-live-region: polite; }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.volver-a-agenda(); } }
+    }
+    init => { buscado.focus(); }
+}
+
+component FechaYHora inherits HorizontalLayout {
+    callback aceptado();
+    spacing: 16px;
+    vertical-stretch: 0;
+    forward-focus: fecha;
+    fecha := Medio { etiqueta: @tr("Fecha (día/mes/año)"); texto <=> Datos.forma-cita.fecha; aceptado => { root.aceptado(); } }
+    Medio { etiqueta: @tr("Hora (de 0:00 a 23:59)"); texto <=> Datos.forma-cita.hora; aceptado => { root.aceptado(); } }
+}
+
+component QueSala inherits VerticalLayout {
+    vertical-stretch: 0;
+    if Datos.salas.length > 0: MediaLista { etiqueta: @tr("Sala"); opciones: Datos.salas; elegida <=> Datos.forma-cita.sala; }
+    if Datos.salas.length == 0: Parrafo { text: Datos.sin-sala ? @tr("Es en línea: no lleva sala.") : @tr("Todavía no hay salas. Agrégalas en Configurar, en Consultorios."); }
+}
+
+component NuevaCita inherits VerticalLayout {
+    spacing: 14px;
+    if Datos.choques.length > 0: VerticalLayout {
+        spacing: 14px;
+        vertical-stretch: 1;
+        Renglones { etiqueta: @tr("Fechas que no se pueden"); filas: Datos.choques; apilada: true; detalle(f) => { return Textos.error(f.detalle); } }
+        HorizontalLayout {
+            alignment: start;
+            vertical-stretch: 0;
+            corregir := Boton { texto: @tr("Corregir la serie"); pulsado => { Acciones.corregir-serie(); } }
+        }
+        init => { corregir.focus(); }
+    }
+    if Datos.choques.length == 0: VerticalLayout {
+        spacing: 14px;
+        alignment: start;
+        cuando := FechaYHora { aceptado => { Acciones.agendar(); } }
+        MediaLista { etiqueta: @tr("Tipo de cita"); opciones: Datos.tipos-cita; elegida <=> Datos.forma-cita.tipo; cambio => { Datos.agenda-tocada = true; Acciones.elegir-tipo(); } }
+        QueSala { }
+        HorizontalLayout {
+            spacing: 16px;
+            MediaLista { etiqueta: @tr("Repetir"); opciones: Textos.repeticiones; elegida <=> Datos.forma-cita.repetir; }
+            if Datos.forma-cita.repetir > 0: Medio { etiqueta: @tr("Cuántas citas (2 a 52)"); texto <=> Datos.forma-cita.veces; aceptado => { Acciones.agendar(); } }
+            if Datos.forma-cita.repetir == 0: Rectangle { horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+        }
+        CheckBox { height: 36px; text: @tr("Ya está confirmada con el paciente"); checked <=> Datos.forma-cita.confirmada; toggled => { Datos.agenda-tocada = true; } }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Boton { texto: Datos.forma-cita.repetir > 0 ? @tr("Agendar la serie") : @tr("Agendar"); pulsado => { Acciones.agendar(); } }
+            Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.volver-a-agenda(); } }
+        }
+        init => { cuando.focus(); }
+    }
+}
+
+component MoverCita inherits VerticalLayout {
+    spacing: 14px;
+    alignment: start;
+    cuando := FechaYHora { aceptado => { Acciones.guardar-movida(); } }
+    QueSala { }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        Boton { texto: @tr("Guardar el cambio"); pulsado => { Acciones.guardar-movida(); } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.abrir-cita(Datos.cita.uid); } }
+    }
+    init => { cuando.focus(); }
+}
+
+component MiHorario inherits VerticalLayout {
+    spacing: 12px;
+    Parrafo { text: @tr("Solo se agenda dentro de este horario. Cambiarlo no mueve las citas que ya hay."); }
+    if Datos.reglas.length == 0: Parrafo { text: @tr("Sin horario todavía: no se puede agendar."); vertical-stretch: 1; }
+    if Datos.reglas.length > 0: Renglones {
+        etiqueta: @tr("Horario de la semana");
+        accion: @tr("Quitar");
+        filas: Datos.reglas;
+        nombre(f) => { return Textos.dia(f.numero); }
+        elegido(i) => { Acciones.quitar-regla(i.to-float()); }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        MediaLista { etiqueta: @tr("Días"); opciones: Textos.dias-regla; elegida <=> Datos.forma-regla.dia; }
+        Medio { etiqueta: @tr("Desde"); texto <=> Datos.forma-regla.desde; aceptado => { Acciones.agregar-regla(); } }
+        Medio { etiqueta: @tr("Hasta"); texto <=> Datos.forma-regla.hasta; aceptado => { Acciones.agregar-regla(); } }
+    }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Agregar horario"); pulsado => { Acciones.agregar-regla(); } }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        Medio { etiqueta: @tr("Descanso entre citas (minutos)"); texto <=> Datos.descanso; aceptado => { Acciones.guardar-descanso(); } }
+        VerticalLayout {
+            alignment: end;
+            Boton { texto: @tr("Guardar descanso"); secundario: true; pulsado => { Acciones.guardar-descanso(); } }
+        }
+    }
+    CheckBox { height: 36px; vertical-stretch: 0; text: @tr("Trabajo los días festivos oficiales"); checked <=> Datos.festivos; toggled => { Acciones.trabajar-festivos(self.checked); } }
+}
+
+component DiasLibres inherits VerticalLayout {
+    spacing: 12px;
+    Parrafo { text: @tr("Un día libre cierra la agenda, y un horario extra la abre fuera de lo normal. Las citas que ya haya ahí no se cancelan solas."); }
+    if Datos.excepciones.length == 0: Parrafo { text: @tr("No hay ninguno pendiente."); vertical-stretch: 1; }
+    if Datos.excepciones.length > 0: Renglones {
+        etiqueta: @tr("Días libres y horario extra");
+        accion: @tr("Quitar");
+        filas: Datos.excepciones;
+        apilada: true;
+        nombre(f) => { return Textos.clases[f.numero]; }
+        elegido(uid) => { Acciones.quitar-excepcion(uid); }
+    }
+    MediaLista { etiqueta: @tr("Qué es"); opciones: Textos.clases; elegida <=> Datos.forma-libre.clase; }
+    HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        Medio { etiqueta: @tr("Primer día"); texto <=> Datos.forma-libre.desde-fecha; aceptado => { Acciones.agregar-excepcion(); } }
+        Medio { etiqueta: @tr("Desde las"); texto <=> Datos.forma-libre.desde-hora; aceptado => { Acciones.agregar-excepcion(); } }
+        Medio { etiqueta: @tr("Último día"); texto <=> Datos.forma-libre.hasta-fecha; aceptado => { Acciones.agregar-excepcion(); } }
+        Medio { etiqueta: @tr("Hasta las"); texto <=> Datos.forma-libre.hasta-hora; aceptado => { Acciones.agregar-excepcion(); } }
+    }
+    Parrafo { text: @tr("Fecha como 24/12/2026 y hora como 16:30. Sin último día, es uno solo; un día libre sin horas es el día completo."); font-size: Tema.chico; }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Agregar"); pulsado => { Acciones.agregar-excepcion(); } }
+    }
+}
+
+component Tipos inherits VerticalLayout {
+    spacing: 12px;
+    if Datos.tipos.length == 0: Parrafo { text: @tr("Todavía no hay tipos de cita. Cada uno dice cuánto dura y cuánto cuesta."); vertical-stretch: 1; }
+    if Datos.tipos.length > 0: Renglones {
+        etiqueta: @tr("Tipos de cita");
+        accion: @tr("Editar");
+        filas: Datos.tipos;
+        apilada: true;
+        detalle(f) => { return f.detalle + " · " + Textos.modalidades[mod(f.numero, 4)] + (f.numero > 3 ? " · " + @tr("No se ofrece") : ""); }
+        elegido(uid) => { Acciones.abrir-tipo(uid); }
+    }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Nuevo tipo de cita"); pulsado => { Acciones.abrir-tipo(""); } }
+    }
+}
+
+component UnTipo inherits VerticalLayout {
+    spacing: 12px;
+    alignment: start;
+    nombre := Medio { etiqueta: @tr("Nombre del tipo"); texto <=> Datos.forma-tipo.nombre; aceptado => { Acciones.guardar-tipo(); } }
+    HorizontalLayout {
+        spacing: 12px;
+        Medio { etiqueta: @tr("Duración en minutos"); texto <=> Datos.forma-tipo.duracion; aceptado => { Acciones.guardar-tipo(); } }
+        Medio { etiqueta: @tr("Precio en pesos"); texto <=> Datos.forma-tipo.precio; aceptado => { Acciones.guardar-tipo(); } }
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        MediaLista { etiqueta: @tr("Modalidad"); opciones: Textos.modalidades; elegida <=> Datos.forma-tipo.modalidad; }
+        MediaLista { etiqueta: @tr("Color en la agenda"); opciones: Textos.colores; elegida <=> Datos.forma-tipo.color; }
+    }
+    MediaLista { etiqueta: @tr("Prueba que se aplica"); opciones: Textos.pruebas; elegida <=> Datos.forma-tipo.prueba; }
+    CheckBox { height: 36px; text: @tr("Se ofrece al agendar"); checked <=> Datos.forma-tipo.activo; toggled => { Datos.agenda-tocada = true; } }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        Boton { texto: @tr("Guardar"); pulsado => { Acciones.guardar-tipo(); } }
+        Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.ver-agenda(VistaAgenda.tipos); } }
+    }
+    init => { nombre.focus(); }
+}
+
+component Lugares inherits VerticalLayout {
+    spacing: 12px;
+    if Datos.lugares.length == 0: Parrafo { text: @tr("Todavía no hay consultorios. Una cita presencial necesita una sala."); vertical-stretch: 1; }
+    if Datos.lugares.length > 0: Renglones {
+        etiqueta: @tr("Consultorios y salas");
+        accion: @tr("Editar");
+        filas: Datos.lugares;
+        detalle(f) => { return f.numero == 1 ? @tr("Sala") : f.detalle; }
+        elegido(uid) => { Acciones.abrir-lugar(uid); }
+    }
+    HorizontalLayout {
+        alignment: start;
+        vertical-stretch: 0;
+        Boton { texto: @tr("Nuevo consultorio"); pulsado => { Acciones.abrir-lugar(""); } }
+    }
+}
+
+component UnLugar inherits VerticalLayout {
+    property <bool> sala: Datos.forma-lugar.de != "";
+    property <bool> guardado: Datos.forma-lugar.uid != "";
+    spacing: 14px;
+    if Datos.confirmar == Confirmar.borrar: Seguro {
+        titulo: root.sala ? @tr("¿Borrar esta sala?") : @tr("¿Borrar este consultorio con sus salas?");
+        texto: @tr("No se puede deshacer. Si ya tuvo citas no se borra.");
+        no: @tr("No borrar");
+        si: @tr("Sí, borrar");
+        aceptado => { Acciones.borrar-lugar(); }
+    }
+    if Datos.confirmar != Confirmar.borrar: VerticalLayout {
+        spacing: 14px;
+        alignment: start;
+        property <string> de: Datos.forma-lugar.de;
+        changed de => { nombre.focus(); }
+        nombre := Medio { etiqueta: root.sala ? @tr("Nombre de la sala") : @tr("Nombre"); texto <=> Datos.forma-lugar.nombre; aceptado => { Acciones.guardar-lugar(); } }
+        if !root.sala: Medio { etiqueta: @tr("Dirección (opcional)"); texto <=> Datos.forma-lugar.direccion; aceptado => { Acciones.guardar-lugar(); } }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Boton { texto: @tr("Guardar"); pulsado => { Acciones.guardar-lugar(); } }
+            if !root.sala && root.guardado: Boton { texto: @tr("Agregar una sala"); secundario: true; pulsado => { Acciones.nueva-sala(); } }
+            if root.guardado: Boton { texto: @tr("Borrar"); secundario: true; pulsado => { Datos.confirmar = Confirmar.borrar; } }
+            Boton { texto: @tr("Cancelar"); secundario: true; pulsado => { Acciones.ver-agenda(VistaAgenda.lugares); } }
+        }
+        init => { nombre.focus(); }
+    }
+}
+
+export component Agenda inherits VerticalLayout {
+    property <VistaAgenda> vista: Datos.vista-agenda;
+    property <bool> calendario: vista == VistaAgenda.dia || vista == VistaAgenda.semana || vista == VistaAgenda.mes;
+    property <bool> ajustes: vista == VistaAgenda.horario || vista == VistaAgenda.libres || vista == VistaAgenda.tipos || vista == VistaAgenda.lugares;
+    padding: 40px;
+    padding-top: 28px;
+    padding-bottom: 28px;
+    spacing: 14px;
+    if root.calendario: Calendario { vertical-stretch: 1; }
+    if !root.calendario: HorizontalLayout {
+        spacing: 12px;
+        vertical-stretch: 0;
+        Titulo {
+            text: root.vista == VistaAgenda.cita ? Datos.cita.nombre
+                : root.vista == VistaAgenda.mover ? @tr("Reagendar a {}", Datos.cita.nombre)
+                : root.vista == VistaAgenda.paciente ? @tr("Nueva cita")
+                : root.vista == VistaAgenda.nueva ? @tr("Cita de {}", Datos.forma-cita.nombre)
+                : root.vista == VistaAgenda.tipo ? (Datos.forma-tipo.uid == "" ? @tr("Nuevo tipo de cita") : @tr("Tipo de cita"))
+                : root.vista == VistaAgenda.lugar ? (Datos.forma-lugar.de != "" ? @tr("Sala") : @tr("Consultorio"))
+                : @tr("Configurar la agenda");
+            horizontal-stretch: 1;
+            wrap: no-wrap;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        if root.ajustes: Boton { texto: @tr("Volver a la agenda"); secundario: true; pulsado => { Acciones.volver-a-agenda(); } }
+    }
+    if root.ajustes: HorizontalLayout {
+        spacing: 2px;
+        alignment: start;
+        vertical-stretch: 0;
+        Pestana { texto: @tr("Horario"); vista: VistaAgenda.horario; }
+        Pestana { texto: @tr("Días libres"); vista: VistaAgenda.libres; }
+        Pestana { texto: @tr("Tipos de cita"); vista: VistaAgenda.tipos; }
+        Pestana { texto: @tr("Consultorios"); vista: VistaAgenda.lugares; }
+    }
+    if !root.calendario && (Datos.error != "" || Datos.aviso != ""): Avisos { }
+    if Datos.descartar: Descartar { }
+    if !Datos.descartar && root.vista == VistaAgenda.cita: UnaCita { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.paciente: ElegirPaciente { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.nueva: NuevaCita { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.mover: MoverCita { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.horario: MiHorario { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.libres: DiasLibres { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.tipos: Tipos { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.tipo: UnTipo { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.lugares: Lugares { vertical-stretch: 1; }
+    if !Datos.descartar && root.vista == VistaAgenda.lugar: UnLugar { vertical-stretch: 1; }
+}

@@ -63,6 +63,19 @@ avisos, IA opcional y respaldos cifrados.
     la nota cubre los suyos, igual que en Monali. Los del expediente se archivan, y eso no se deshace.
   - Guardar una copia avisa que queda sin cifrar. Si el adjunto no corresponde a su firma, no se entrega.
   - Tareas con fecha límite, que se marcan como hechas o canceladas. Las vencidas se distinguen en la lista.
+- Monali Lite: agenda con las reglas de Monali.
+  - Vistas de día, semana y mes. Las citas se crean, se abren, se reagendan y se cancelan, también con puro
+    teclado, y pasan por los mismos estados que en Monali. Al marcar una como atendida, su precio ya no cambia.
+  - Tipos de cita con duración, precio, color, modalidad y la prueba que se aplica; consultorios con salas.
+    Sus nombres se guardan cifrados.
+  - Horario de la semana, descanso entre citas, días libres y horario extra. Los festivos oficiales de México
+    no se agendan, salvo que se diga que se trabajan.
+  - Series de 2 a 52 citas, cada semana, cada dos semanas o cada mes, que conservan la hora local aunque
+    cambie el reloj. Si una fecha no se puede, no se agenda ninguna y dice cuáles fallan. Se pueden cancelar
+    juntas las que faltan.
+  - Si la sala está ocupada, hay otra cita, queda fuera del horario, no deja el descanso o la hora no existe
+    ese día, dice cuál es el problema y no agenda. La base de datos impide aparte que dos citas se encimen.
+  - Las citas que ya había se conservan todas, aunque dos se encimen, con un tipo «Sesión» sin precio.
 - Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
   sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
   plantilla y paquetes `.monali`. Los paquetes todavía no se usan en la ventana. `make lite-muestras`

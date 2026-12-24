@@ -43,6 +43,31 @@ export global Textos {
     // El orden es el de `GRUPOS` en Rust.
     out property <[string]> grupos: [@tr("Todo"), @tr("Acceso"), @tr("Cuenta y ajustes"), @tr("Pacientes"), @tr("Expedientes"), @tr("Tareas"), @tr("Notas"), @tr("Plantillas"), @tr("Agenda"), @tr("Consultorios"), @tr("Salas"), @tr("Respaldos"), @tr("Bitácora")];
 
+    // Los de la agenda. El orden es el de `MODALIDADES`, `COLORES`, `PRUEBAS` y `Cada` en Rust.
+    out property <[string]> modalidades: [@tr("Presencial"), @tr("En línea"), @tr("Presencial o en línea")];
+    out property <[string]> colores: [@tr("Morado"), @tr("Lila"), @tr("Ocre"), @tr("Verde"), @tr("Azul"), @tr("Terracota"), @tr("Rosa"), @tr("Gris")];
+    out property <[string]> pruebas: [@tr("Ninguna"), @tr("GAD-7 (ansiedad)"), @tr("PCL-5 (estrés postraumático)"), @tr("PHQ-9 (depresión)")];
+    out property <[string]> repeticiones: [@tr("No se repite"), @tr("Cada semana"), @tr("Cada dos semanas"), @tr("Cada mes")];
+    out property <[string]> clases: [@tr("Tiempo libre"), @tr("Horario extra")];
+    out property <[string]> dias-regla: [@tr("Lunes a viernes"), @tr("Lunes"), @tr("Martes"), @tr("Miércoles"), @tr("Jueves"), @tr("Viernes"), @tr("Sábado"), @tr("Domingo")];
+    out property <[string]> dias-cortos: [@tr("Lun"), @tr("Mar"), @tr("Mié"), @tr("Jue"), @tr("Vie"), @tr("Sáb"), @tr("Dom")];
+    out property <[string]> meses: [@tr("enero"), @tr("febrero"), @tr("marzo"), @tr("abril"), @tr("mayo"), @tr("junio"), @tr("julio"), @tr("agosto"), @tr("septiembre"), @tr("octubre"), @tr("noviembre"), @tr("diciembre")];
+
+    // En el orden de `Estado` en Rust.
+    public pure function estado(estado: int) -> string {
+        if estado == 0 { return @tr("Solicitada"); }
+        if estado == 1 { return @tr("Confirmada"); }
+        if estado == 2 { return @tr("Cancelada"); }
+        if estado == 3 { return @tr("No asistió"); }
+        return @tr("Atendida");
+    }
+
+    public pure function citas(cuantas: int) -> string { return cuantas == 0 ? @tr("Sin citas") : @tr("{n} cita" | "{n} citas" % cuantas); }
+    // `mes` empieza en 1.
+    public pure function mes-de(mes: int, anio: int) -> string { return @tr("{} de {}", self.meses[mes - 1], anio); }
+    public pure function fecha-corta(dia: int, mes: int, anio: int) -> string { return @tr("{0} de {1} de {2}", dia, self.meses[mes - 1], anio); }
+    public pure function fecha(semana: int, dia: int, mes: int, anio: int) -> string { return @tr("{0} {1} de {2} de {3}", self.dia(semana), dia, self.meses[mes - 1], anio); }
+
     // Cómo está la firma de una nota.
     public pure function firma(estado: int) -> string {
         if estado == 0 { return @tr("Borrador sin firmar"); }
@@ -144,6 +169,7 @@ export global Textos {
         if codigo == "terapeuta" { return @tr("Ya tienes otra cita a esa hora."); }
         if codigo == "descanso" { return @tr("No deja el descanso entre citas."); }
         if codigo == "hora_inexistente" { return @tr("Esa hora no existe ese día: el reloj se adelanta."); }
+        if codigo == "hora" { return @tr("Escribe la hora como 16:30."); }
         if codigo == "serie" { return @tr("No se agendó ninguna: en estas fechas no se puede."); }
         if codigo == "archivo" { return @tr("No se pudo leer o escribir en el disco."); }
         return @tr("Algo falló ({}).", codigo);
@@ -155,6 +181,22 @@ export global Textos {
         if codigo == "ficha_perdida" { return @tr("Monali Lite se bloqueó con la ficha de un paciente a medias. Lo que no habías guardado en ella se perdió."); }
         if codigo == "campo_perdido" { return @tr("Monali Lite se bloqueó con una fecha o un número a medias en una nota. Ese valor se perdió; lo demás está guardado."); }
         if codigo == "tarea_perdida" { return @tr("Monali Lite se bloqueó con una tarea a medias. Lo que no habías agregado se perdió."); }
+        if codigo == "agenda_perdida" { return @tr("Monali Lite se bloqueó con algo de la agenda a medias. Lo que no habías guardado se perdió."); }
+        if codigo == "cita" { return @tr("Cita agendada."); }
+        if codigo == "serie" { return @tr("Serie agendada: {n} cita." | "Serie agendada: {n} citas." % Datos.numero); }
+        if codigo == "movida" { return @tr("Cita reagendada."); }
+        if codigo == "confirmada" { return @tr("Cita confirmada."); }
+        if codigo == "atendida" { return @tr("Cita marcada como atendida."); }
+        if codigo == "no_asistio" { return @tr("Se anotó que no asistió."); }
+        if codigo == "cancelada" { return @tr("Cita cancelada. Su hora quedó libre."); }
+        if codigo == "serie_cancelada" { return @tr("Se canceló {n} cita de la serie." | "Se cancelaron {n} citas de la serie." % Datos.numero); }
+        if codigo == "horario" { return @tr("Horario guardado."); }
+        if codigo == "excepcion" { return @tr("Agregado a la agenda."); }
+        if codigo == "excepcion_quitada" { return @tr("Quitado de la agenda."); }
+        if codigo == "tipo" { return @tr("Tipo de cita guardado."); }
+        if codigo == "lugar" { return @tr("Consultorio guardado."); }
+        if codigo == "sala" { return @tr("Sala guardada."); }
+        if codigo == "borrado" { return @tr("Borrado."); }
         if codigo == "plantilla_perdida" { return @tr("Monali Lite se bloqueó con una plantilla a medias. Lo que no habías guardado en ella se perdió."); }
         if codigo == "recuperado" { return @tr("Se recuperó lo que estabas escribiendo la última vez. Todavía falta guardarlo."); }
         if codigo == "firmada" { return @tr("Nota firmada. Ya no se puede cambiar ni borrar."); }

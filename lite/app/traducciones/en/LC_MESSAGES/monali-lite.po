@@ -115,14 +115,8 @@ msgstr "Heading"
 msgid "Agenda"
 msgstr "Schedule"
 
-msgid "Semana anterior"
-msgstr "Previous week"
-
 msgid "Hoy"
 msgstr "Today"
-
-msgid "Semana siguiente"
-msgstr "Next week"
 
 msgid "Bloquear"
 msgstr "Lock"
@@ -1547,3 +1541,501 @@ msgstr "Offices"
 
 msgid "Salas"
 msgstr "Rooms"
+
+msgid "Presencial"
+msgstr "In person"
+
+msgid "En línea"
+msgstr "Online"
+
+msgid "Presencial o en línea"
+msgstr "In person or online"
+
+msgid "Morado"
+msgstr "Purple"
+
+msgid "Lila"
+msgstr "Lilac"
+
+msgid "Ocre"
+msgstr "Ochre"
+
+msgid "Verde"
+msgstr "Green"
+
+msgid "Azul"
+msgstr "Blue"
+
+msgid "Terracota"
+msgstr "Terracotta"
+
+msgid "Rosa"
+msgstr "Pink"
+
+msgid "Gris"
+msgstr "Gray"
+
+msgid "Ninguna"
+msgstr "None"
+
+msgid "GAD-7 (ansiedad)"
+msgstr "GAD-7 (anxiety)"
+
+msgid "PCL-5 (estrés postraumático)"
+msgstr "PCL-5 (post-traumatic stress)"
+
+msgid "PHQ-9 (depresión)"
+msgstr "PHQ-9 (depression)"
+
+msgid "No se repite"
+msgstr "Doesn't repeat"
+
+msgid "Cada semana"
+msgstr "Every week"
+
+msgid "Cada dos semanas"
+msgstr "Every two weeks"
+
+msgid "Cada mes"
+msgstr "Every month"
+
+msgid "Tiempo libre"
+msgstr "Time off"
+
+msgid "Horario extra"
+msgstr "Extra hours"
+
+msgid "Lunes a viernes"
+msgstr "Monday to Friday"
+
+msgid "enero"
+msgstr "January"
+
+msgid "febrero"
+msgstr "February"
+
+msgid "marzo"
+msgstr "March"
+
+msgid "abril"
+msgstr "April"
+
+msgid "mayo"
+msgstr "May"
+
+msgid "junio"
+msgstr "June"
+
+msgid "julio"
+msgstr "July"
+
+msgid "agosto"
+msgstr "August"
+
+msgid "septiembre"
+msgstr "September"
+
+msgid "octubre"
+msgstr "October"
+
+msgid "noviembre"
+msgstr "November"
+
+msgid "diciembre"
+msgstr "December"
+
+msgid "Solicitada"
+msgstr "Requested"
+
+msgid "Confirmada"
+msgstr "Confirmed"
+
+msgid "No asistió"
+msgstr "No-show"
+
+msgid "Atendida"
+msgstr "Attended"
+
+msgid "Sin citas"
+msgstr "None booked"
+
+msgid "{n} cita"
+msgid_plural "{n} citas"
+msgstr[0] "{n} booked"
+msgstr[1] "{n} booked"
+
+msgid "{} de {}"
+msgstr "{} {}"
+
+msgid "{0} de {1} de {2}"
+msgstr "{1} {0}, {2}"
+
+msgid "{0} {1} de {2} de {3}"
+msgstr "{0}, {2} {1}, {3}"
+
+msgid "Escribe la hora como 16:30."
+msgstr "Type the time like 16:30."
+
+msgid "Monali Lite se bloqueó con algo de la agenda a medias. Lo que no habías guardado se perdió."
+msgstr "Monali Lite locked with something in the schedule unfinished. What you hadn't saved was lost."
+
+msgid "Cita agendada."
+msgstr "Appointment booked."
+
+msgid "Serie agendada: {n} cita."
+msgid_plural "Serie agendada: {n} citas."
+msgstr[0] "Series booked: {n} appointment."
+msgstr[1] "Series booked: {n} appointments."
+
+msgid "Cita reagendada."
+msgstr "Appointment moved."
+
+msgid "Cita confirmada."
+msgstr "Appointment confirmed."
+
+msgid "Cita marcada como atendida."
+msgstr "Appointment marked as attended."
+
+msgid "Se anotó que no asistió."
+msgstr "Marked as a no-show."
+
+msgid "Cita cancelada. Su hora quedó libre."
+msgstr "Appointment cancelled. Its time is free again."
+
+msgid "Se canceló {n} cita de la serie."
+msgid_plural "Se cancelaron {n} citas de la serie."
+msgstr[0] "{n} appointment in the series was cancelled."
+msgstr[1] "{n} appointments in the series were cancelled."
+
+msgid "Horario guardado."
+msgstr "Hours saved."
+
+msgid "Agregado a la agenda."
+msgstr "Added to the schedule."
+
+msgid "Quitado de la agenda."
+msgstr "Removed from the schedule."
+
+msgid "Tipo de cita guardado."
+msgstr "Appointment type saved."
+
+msgid "Consultorio guardado."
+msgstr "Office saved."
+
+msgid "Sala guardada."
+msgstr "Room saved."
+
+msgid "Borrado."
+msgstr "Deleted."
+
+msgid "Citas, por hora"
+msgstr "Appointments, by time"
+
+msgid "Festivo"
+msgstr "Holiday"
+
+msgid "Días del mes"
+msgstr "Days of the month"
+
+msgid "Nueva cita"
+msgstr "New appointment"
+
+msgid "Configurar"
+msgstr "Set up"
+
+msgid "Para agendar, primero escribe tu horario en Configurar."
+msgstr "To book, first enter your hours in Set up."
+
+msgid "Para agendar, primero da de alta un tipo de cita en Configurar."
+msgstr "To book, first add an appointment type in Set up."
+
+msgid "Día"
+msgstr "Day"
+
+msgid "Semana"
+msgstr "Week"
+
+msgid "Mes"
+msgstr "Month"
+
+msgid "Semana del {}"
+msgstr "Week of {}"
+
+msgid "No hay citas este día."
+msgstr "No appointments on this day."
+
+msgid "¿Marcarla como atendida?"
+msgstr "Mark it as attended?"
+
+msgid "Ya no se podrá mover ni cancelar, y su precio se queda como está hoy."
+msgstr "It can no longer be moved or cancelled, and its price stays as it is today."
+
+msgid "Volver a la cita"
+msgstr "Back to the appointment"
+
+msgid "Sí, se atendió"
+msgstr "Yes, it was attended"
+
+msgid "¿Cancelar esta cita?"
+msgstr "Cancel this appointment?"
+
+msgid "Su hora queda libre. Si después sí viene, hay que agendar otra."
+msgstr "Its time becomes free. If they come after all, book a new one."
+
+msgid "Sí, cancelar la cita"
+msgstr "Yes, cancel the appointment"
+
+msgid "¿Cancelar las que faltan de la serie?"
+msgstr "Cancel the rest of the series?"
+
+msgid "Se cancelan todas las que todavía no empiezan. Las que ya se atendieron se quedan."
+msgstr "Every one that hasn't started yet is cancelled. The ones already attended stay."
+
+msgid "Sí, cancelar las que faltan"
+msgstr "Yes, cancel the rest"
+
+msgid "Cuándo"
+msgstr "When"
+
+msgid "Tipo de cita"
+msgstr "Appointment type"
+
+msgid "Sala"
+msgstr "Room"
+
+msgid "Precio"
+msgstr "Price"
+
+msgid "Estado"
+msgstr "Status"
+
+msgid "Confirmar"
+msgstr "Confirm"
+
+msgid "Reagendar"
+msgstr "Reschedule"
+
+msgid "Cancelar cita"
+msgstr "Cancel appointment"
+
+msgid "Cancelar las que faltan"
+msgstr "Cancel the rest"
+
+msgid "Volver a la agenda"
+msgstr "Back to the schedule"
+
+msgid "Ver la ficha"
+msgstr "View patient"
+
+msgid "¿De quién es la cita?"
+msgstr "Who is the appointment for?"
+
+msgid "Elegir"
+msgstr "Choose"
+
+msgid "Nadie coincide."
+msgstr "No matches."
+
+msgid "Fecha (día/mes/año)"
+msgstr "Date (day/month/year)"
+
+msgid "Hora (de 0:00 a 23:59)"
+msgstr "Time (0:00 to 23:59)"
+
+msgid "Es en línea: no lleva sala."
+msgstr "It's online: no room needed."
+
+msgid "Todavía no hay salas. Agrégalas en Configurar, en Consultorios."
+msgstr "There are no rooms yet. Add them in Set up, under Offices."
+
+msgid "Fechas que no se pueden"
+msgstr "Dates that aren't possible"
+
+msgid "Corregir la serie"
+msgstr "Fix the series"
+
+msgid "Repetir"
+msgstr "Repeat"
+
+msgid "Cuántas citas (2 a 52)"
+msgstr "How many (2 to 52)"
+
+msgid "Ya está confirmada con el paciente"
+msgstr "Already confirmed with the patient"
+
+msgid "Agendar la serie"
+msgstr "Book the series"
+
+msgid "Agendar"
+msgstr "Book"
+
+msgid "Guardar el cambio"
+msgstr "Save change"
+
+msgid "Solo se agenda dentro de este horario. Cambiarlo no mueve las citas que ya hay."
+msgstr "You can only book within these hours. Changing them doesn't move existing appointments."
+
+msgid "Sin horario todavía: no se puede agendar."
+msgstr "No hours yet: nothing can be booked."
+
+msgid "Horario de la semana"
+msgstr "Weekly hours"
+
+msgid "Días"
+msgstr "Days"
+
+msgid "Desde"
+msgstr "From"
+
+msgid "Hasta"
+msgstr "To"
+
+msgid "Agregar horario"
+msgstr "Add hours"
+
+msgid "Descanso entre citas (minutos)"
+msgstr "Break between appointments (minutes)"
+
+msgid "Guardar descanso"
+msgstr "Save break"
+
+msgid "Trabajo los días festivos oficiales"
+msgstr "I work on official public holidays"
+
+msgid "Un día libre cierra la agenda, y un horario extra la abre fuera de lo normal. Las citas que ya haya ahí no se cancelan solas."
+msgstr "A day off closes the schedule, and extra hours open it outside the usual ones. Appointments already there aren't cancelled on their own."
+
+msgid "No hay ninguno pendiente."
+msgstr "None coming up."
+
+msgid "Días libres y horario extra"
+msgstr "Days off and extra hours"
+
+msgid "Qué es"
+msgstr "What it is"
+
+msgid "Primer día"
+msgstr "First day"
+
+msgid "Desde las"
+msgstr "From (time)"
+
+msgid "Último día"
+msgstr "Last day"
+
+msgid "Hasta las"
+msgstr "To (time)"
+
+msgid "Fecha como 24/12/2026 y hora como 16:30. Sin último día, es uno solo; un día libre sin horas es el día completo."
+msgstr "Dates like 24/12/2026 and times like 16:30. Without a last day, it's just one; time off without times is the whole day."
+
+msgid "Todavía no hay tipos de cita. Cada uno dice cuánto dura y cuánto cuesta."
+msgstr "No appointment types yet. Each one says how long it takes and how much it costs."
+
+msgid "Tipos de cita"
+msgstr "Appointment types"
+
+msgid "No se ofrece"
+msgstr "Not offered"
+
+msgid "Nuevo tipo de cita"
+msgstr "New appointment type"
+
+msgid "Nombre del tipo"
+msgstr "Type name"
+
+msgid "Duración en minutos"
+msgstr "Length in minutes"
+
+msgid "Precio en pesos"
+msgstr "Price in pesos"
+
+msgid "Modalidad"
+msgstr "Format"
+
+msgid "Color en la agenda"
+msgstr "Color in the schedule"
+
+msgid "Prueba que se aplica"
+msgstr "Test applied"
+
+msgid "Se ofrece al agendar"
+msgstr "Offered when booking"
+
+msgid "Todavía no hay consultorios. Una cita presencial necesita una sala."
+msgstr "No offices yet. An in-person appointment needs a room."
+
+msgid "Consultorios y salas"
+msgstr "Offices and rooms"
+
+msgid "Nuevo consultorio"
+msgstr "New office"
+
+msgid "¿Borrar esta sala?"
+msgstr "Delete this room?"
+
+msgid "¿Borrar este consultorio con sus salas?"
+msgstr "Delete this office and its rooms?"
+
+msgid "No se puede deshacer. Si ya tuvo citas no se borra."
+msgstr "This can't be undone. If it already had appointments it isn't deleted."
+
+msgid "No borrar"
+msgstr "Don't delete"
+
+msgid "Sí, borrar"
+msgstr "Yes, delete"
+
+msgid "Nombre de la sala"
+msgstr "Room name"
+
+msgid "Dirección (opcional)"
+msgstr "Address (optional)"
+
+msgid "Agregar una sala"
+msgstr "Add a room"
+
+msgid "Borrar"
+msgstr "Delete"
+
+msgid "Reagendar a {}"
+msgstr "Reschedule {}"
+
+msgid "Cita de {}"
+msgstr "Appointment for {}"
+
+msgid "Consultorio"
+msgstr "Office"
+
+msgid "Configurar la agenda"
+msgstr "Set up the schedule"
+
+msgid "Horario"
+msgstr "Hours"
+
+msgid "Días libres"
+msgstr "Days off"
+
+msgid "Lun"
+msgstr "Mon"
+
+msgid "Mar"
+msgstr "Tue"
+
+msgid "Mié"
+msgstr "Wed"
+
+msgid "Jue"
+msgstr "Thu"
+
+msgid "Vie"
+msgstr "Fri"
+
+msgid "Sáb"
+msgstr "Sat"
+
+msgid "Dom"
+msgstr "Sun"
+
+msgid "Nombre"
+msgstr "Name"

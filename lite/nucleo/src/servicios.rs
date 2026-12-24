@@ -9,9 +9,8 @@ use crate::base::{Boveda, simple};
 use crate::bitacora::Accion;
 use crate::{Error, Resultado, dinero, llaves};
 
-/// Las pruebas psicológicas que puede aplicar un tipo de cita: la clave y el nombre de `content/assessments`.
-pub const PRUEBAS: [(&str, &str); 3] =
-    [("gad7", "GAD-7 (ansiedad)"), ("pcl5", "PCL-5 (estrés postraumático)"), ("phq9", "PHQ-9 (depresión)")];
+/// Las pruebas psicológicas que puede aplicar un tipo de cita: sus claves en `content/assessments`.
+pub const PRUEBAS: [&str; 3] = ["gad7", "pcl5", "phq9"];
 
 /// Con los nombres de Monali.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,7 +77,7 @@ impl Tipo {
             ((5..=480).contains(&t.duracion), "tipo_duracion"),
             ((0..=dinero::MAXIMO).contains(&t.precio), "precio"),
             (color.len() == 6 && color.bytes().all(|c| c.is_ascii_hexdigit()), "tipo_color"),
-            (t.prueba.is_empty() || PRUEBAS.iter().any(|(clave, _)| *clave == t.prueba), "tipo_prueba"),
+            (t.prueba.is_empty() || PRUEBAS.contains(&&*t.prueba), "tipo_prueba"),
         ];
         bien.into_iter().find(|(bien, _)| !bien).map_or(Ok(t), |(_, codigo)| Err(Error::Dato(codigo)))
     }
@@ -288,9 +287,9 @@ mod tests {
             include_str!("../../../content/assessments/pcl5.yaml"),
             include_str!("../../../content/assessments/phq9.yaml"),
         ];
-        for (archivo, (clave, nombre)) in archivos.into_iter().zip(PRUEBAS) {
+        for (archivo, clave) in archivos.into_iter().zip(PRUEBAS) {
             let v: serde_yaml::Value = serde_yaml::from_str(archivo).unwrap();
-            assert_eq!((v["clave"].as_str(), v["nombre"]["es"].as_str()), (Some(clave), Some(nombre)));
+            assert_eq!(v["clave"].as_str(), Some(clave));
         }
     }
 

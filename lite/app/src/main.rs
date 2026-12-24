@@ -2,6 +2,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod adjuntos;
+mod citas;
 mod cuenta;
 mod expedientes;
 mod lienzo;
@@ -18,7 +19,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Instant, SystemTime};
 
-use jiff::{ToSpan, civil::Date};
+use jiff::civil::Date;
 use lienzo::Lienzo;
 use monali_nucleo::base::{self, Boveda};
 use monali_nucleo::cie::{Catalogo, Diagnostico};
@@ -26,7 +27,7 @@ use monali_nucleo::editor::{CURSIVA, Editor, NEGRITA, SALTO, Tipo};
 use monali_nucleo::pacientes::Paciente;
 use monali_nucleo::secciones;
 use monali_nucleo::testigo::Testigo;
-use monali_nucleo::{Error, Resultado, agenda, ejemplo};
+use monali_nucleo::{Error, Resultado, ejemplo};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use zeroize::Zeroizing;
 
@@ -63,7 +64,13 @@ struct Sesion {
     tocado: bool,
     /// `None`: el campo trae algo que el editor no sabe mostrar y se edita como Markdown.
     editor: Option<Editor>,
-    lunes: Date,
+    /// El día alrededor del que se ve la agenda, y cuál de sus calendarios.
+    dia: Date,
+    calendario: VistaAgenda,
+    tipos: Vec<monali_nucleo::servicios::Tipo>,
+    consultorios: Vec<monali_nucleo::servicios::Consultorio>,
+    /// Las que se ofrecen en la cita que se está escribiendo; `None`, en línea.
+    salas: Vec<Option<String>>,
     salida: Option<expedientes::Salida>,
 }
 
@@ -164,7 +171,7 @@ impl App {
             Ok(())
         });
         match pantalla {
-            Pantalla::Agenda => self.ver_semana(0),
+            Pantalla::Agenda => self.volver_a_agenda(),
             Pantalla::Ajustes => return self.ver_ajustes(),
             Pantalla::Bitacora => return self.ver_bitacora(),
             Pantalla::Plantillas => return self.ver_plantillas(),
@@ -305,34 +312,6 @@ impl App {
             false
         });
     }
-
-    fn ver_semana(&self, cambio: i32) {
-        self.con(|datos, s| {
-            let zona = s.boveda.perfil()?.zona();
-            s.lunes = if cambio == 0 {
-                agenda::lunes(agenda::hoy(&zona))
-            } else {
-                s.lunes + (7 * i64::from(cambio)).days()
-            };
-            let limite = |dias: i64| agenda::instante(s.lunes + dias.days(), 0, 0, &zona);
-            let citas = s.boveda.citas(limite(0), limite(7))?.into_iter().map(|c| {
-                let (dia, minuto) = agenda::lugar(c.inicio, &zona);
-                let paciente = s.pacientes.iter().find(|p| p.uid == c.paciente);
-                Bloque {
-                    dia,
-                    minuto,
-                    duracion: ((c.fin - c.inicio) / 60) as i32,
-                    hora: format!("{}:{:02}", minuto / 60, minuto % 60).into(),
-                    nombre: paciente.map(Paciente::nombre).unwrap_or_default().into(),
-                    uid: c.paciente.into(),
-                }
-            });
-            datos.set_citas(modelo(citas.collect()));
-            let dias = (0..7i64).map(|i| (s.lunes + i.days()).strftime("%d/%m").to_string().into());
-            datos.set_dias(modelo(dias.collect::<Vec<SharedString>>()));
-            Ok(())
-        });
-    }
 }
 
 fn dibujar(datos: &Datos, e: &Editor, l: &mut Lienzo) {
@@ -401,6 +380,7 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
     notas::conectar(&acciones, &app);
     adjuntos::conectar(&acciones, &app);
     plantillas::conectar(&acciones, &app);
+    citas::conectar(&acciones, &app);
     al!(on_ejemplo, |app| {
         app.con(|_, s| {
             ejemplo::cargar(&s.boveda, 60)?;
@@ -410,7 +390,6 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
         app.listar("");
     });
     al!(on_ir, |app, pantalla| app.ir(pantalla));
-    al!(on_semana, |app, cambio| app.ver_semana(cambio));
     al!(on_editado, |app| {
         app.con(|datos, s| {
             (s.pendiente, s.tocado) = (true, s.nota.is_some());
@@ -580,7 +559,9 @@ mod tests {
         clic(&v, "Agenda");
         let cita = datos.get_citas().iter().find(|c| c.minuto < 13 * 60).unwrap();
         clic(&v, &format!("{}, {}, {}", v.global::<Textos>().invoke_dia(cita.dia), cita.hora, cita.nombre));
-        assert_eq!((datos.get_pantalla(), datos.get_paciente()), (Pantalla::Ficha, cita.uid));
+        assert_eq!((datos.get_vista_agenda(), datos.get_cita().uid), (VistaAgenda::Cita, cita.uid));
+        clic(&v, "Ver la ficha");
+        assert_eq!((datos.get_pantalla(), datos.get_nombre()), (Pantalla::Ficha, cita.nombre));
 
         // Bloquear no deja nada en la ventana, y lo escrito sigue ahí al volver.
         acciones.invoke_bloquear();
