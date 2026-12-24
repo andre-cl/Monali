@@ -44,7 +44,18 @@ avisos, IA opcional y respaldos cifrados.
   - Diagnósticos con la CIE-11 de la OMS incluida y la CIE-10 importada de un CSV.
   - Salir de la ficha de un paciente con cambios sin guardar pide confirmarlo. Si la app se bloquea así, esos
     cambios se pierden, y lo dice.
+- Monali Lite: notas con plantilla, firma y anexos.
+  - Cada expediente guarda las notas que hagan falta, con las plantillas de Monali o con propias: textos con
+    formato, texto corto, escala, sí o no, opciones, fecha y número. Cambiar una plantilla crea una versión, y
+    las notas conservan la suya. Las del prototipo anterior quedan como borradores de la narrativa libre.
+  - Lo que se escribe se guarda cada 3 segundos: una nota, una sección del expediente o un anexo no se pierden
+    si el programa se cierra de golpe. Las secciones a medias no crean versiones por sí solas.
+  - Firmar revisa los campos obligatorios, pide confirmarlo y no se deshace: la nota ya no se puede cambiar ni
+    borrar, y se le agregan anexos con fecha. La lista dice si cada firma verifica, no verifica o no se pudo
+    comprobar. Una nota firmada en Lite verifica en Monali, y al revés.
+  - Las respuestas que la plantilla marca como alerta se ven en la lista de notas, en el expediente y en la
+    ficha.
 - Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
   sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
-  plantilla y paquetes `.monali`. Todavía no se usa en la ventana. `make lite-muestras` regenera los dos
-  paquetes sintéticos con los que cada programa comprueba que abre los del otro.
+  plantilla y paquetes `.monali`. Los paquetes todavía no se usan en la ventana. `make lite-muestras`
+  regenera los sintéticos con los que cada programa comprueba que abre los del otro.
