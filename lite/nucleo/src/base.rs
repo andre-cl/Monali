@@ -630,7 +630,7 @@ mod tests {
         assert!(!existe(dir.path()));
         let con = |clave: &str| Boveda::crear_con(dir.path(), clave, &KIT, &perfil(), BARATO, MIGRACIONES);
         assert_eq!(codigo(con("corta")), "clave_corta");
-        assert_eq!(codigo(con("Mariana Sintética Jacaranda")), "clave_debil", "son datos del perfil");
+        assert_eq!(codigo(con("Mariana Sintética 7654321")), "clave_debil", "son datos del perfil");
         let sin_nombre = Perfil { nombre: " ".into(), ..perfil() };
         assert_eq!(codigo(Boveda::crear(dir.path(), CLAVE, &KIT, &sin_nombre)), "nombre");
         assert!(archivos(dir.path()).is_empty(), "nada escrito");

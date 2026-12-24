@@ -1,5 +1,6 @@
 //! Lógica de Monali Lite, sin interfaz.
 
+mod adivinar;
 pub mod agenda;
 pub mod base;
 pub mod bitacora;

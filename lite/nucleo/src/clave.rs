@@ -1,50 +1,28 @@
-//! Qué tan fácil es adivinar una contraseña, como en `frontend/src/auth/password.ts`.
-//!
-//! La biblioteca de Rust no trae palabras en español, así que se le dan las de zxcvbn-ts
-//! (`scripts/lite-claves.mjs`). Van en una sola lista y su lugar es menos exacto que en Monali: por
-//! eso se piden 10 veces más intentos. Lite rechaza algunas que Monali acepta, y no al revés.
+//! Qué tan fácil es adivinar una contraseña: el mismo veredicto que `frontend/src/auth/password.ts`.
 
-use std::sync::LazyLock;
-
-use zeroize::Zeroizing;
-
-use crate::base::simple;
-use crate::{Error, Resultado};
+use crate::{Error, Resultado, adivinar};
 
 const MINIMO: usize = 12;
 const SUFICIENTE: u8 = 3;
-/// Intentos (en potencias de 10) para llegar a cada punto. Monali: 3, 6, 8 y 10.
-const PUNTOS: [f64; 4] = [3.0, 6.0, 9.0, 11.0];
-
-static PALABRAS: LazyLock<Vec<&str>> =
-    LazyLock::new(|| include_str!("../datos/palabras-es.txt").lines().collect());
-/// Días, meses, números, colores…: juntas se adivinan de corrido.
-static SECUENCIAS: LazyLock<Vec<String>> =
-    LazyLock::new(|| include_str!("../datos/secuencias-es.txt").lines().map(simple).collect());
+/// Intentos que hay que pasar para llegar a cada punto.
+const PUNTOS: [f64; 4] = [1e3, 1e6, 1e8, 1e10];
 /// Lo primero que se le ocurre a cualquiera.
 const PROPIAS: [&str; 3] = ["monali", "expediente", "consultorio"];
 
 /// De 0 a 4. `perfil`: lo que otra persona sabe de quien la escribe (su nombre, su consultorio…).
 pub fn puntos(clave: &str, perfil: &[&str]) -> u8 {
-    let perfil = perfil.iter().flat_map(|dato| dato.split_whitespace());
-    let conocidas: Vec<&str> = PROPIAS.into_iter().chain(perfil).collect();
-    let todas = [&conocidas[..], &PALABRAS].concat();
+    puntos_en(clave, perfil, jiff::Zoned::now().year().into())
+}
 
-    // Una palabra conocida no aporta más que una letra.
-    let mut corta = Zeroizing::new(simple(clave));
-    for palabra in conocidas.iter().map(|p| simple(p)).chain(SECUENCIAS.iter().cloned()) {
-        if palabra.len() > 3 {
-            corta = Zeroizing::new(corta.replace(&palabra, "a"));
-        }
-    }
-    let intentos = |clave: &str| zxcvbn::zxcvbn(clave, &todas).guesses_log10();
-    let intentos = intentos(clave).min(intentos(&corta));
-    PUNTOS.iter().filter(|minimo| intentos >= **minimo).count() as u8
+fn puntos_en(clave: &str, perfil: &[&str], anio: i32) -> u8 {
+    let intentos = adivinar::intentos(clave, &[&PROPIAS, perfil].concat(), anio);
+    PUNTOS.iter().filter(|minimo| intentos >= **minimo + 5.0).count() as u8
 }
 
 /// Lo que se le pide a una contraseña nueva.
 pub fn revisar(clave: &str, perfil: &[&str]) -> Resultado<()> {
-    if clave.chars().count() < MINIMO {
+    // Como cuenta el navegador: casi todo es uno, y un emoji son dos.
+    if clave.encode_utf16().count() < MINIMO {
         Err(Error::ClaveCorta)
     } else if puntos(clave, perfil) < SUFICIENTE {
         Err(Error::ClaveDebil)
@@ -57,33 +35,38 @@ pub fn revisar(clave: &str, perfil: &[&str]) -> Resultado<()> {
 mod tests {
     use super::*;
 
-    const PERFIL: [&str; 1] = ["Mariana Sintética"];
+    /// Como `CONOCIDAS` en `scripts/lite-claves.mjs`.
+    const PERFIL: [&str; 3] = ["Mariana Sintética", "7654321", "Consultorio Jacaranda"];
 
     fn codigo(clave: &str) -> &'static str {
         revisar(clave, &PERFIL).err().map_or("", |e| e.codigo())
     }
 
     #[test]
-    fn nunca_acepta_una_que_monali_rechaza() {
-        let casos: Vec<(String, u8)> =
-            serde_json::from_str(include_str!("../tests/muestras/claves.json")).unwrap();
-        let (mut frases, mut aceptadas) = (0, 0);
-        for (clave, monali) in casos.iter().filter(|(c, _)| c.chars().count() >= MINIMO) {
-            let lite = revisar(clave, &PERFIL).is_ok();
-            assert!(!lite || *monali >= 3, "{clave}: Monali le da {monali}");
-            if clave.split(' ').count() == 4 {
-                frases += 1;
-                aceptadas += i32::from(lite);
-            }
+    fn acepta_y_rechaza_las_mismas_que_monali() {
+        #[derive(serde::Deserialize)]
+        struct Muestra {
+            anio: i32,
+            casos: Vec<(String, u8, f64)>,
         }
-        assert!(frases > 40 && aceptadas * 10 >= frases * 9, "demasiado estricta: {aceptadas} de {frases}");
+        let m: Muestra = serde_json::from_str(include_str!("../tests/muestras/claves.json")).unwrap();
+        assert!(m.casos.len() > 6000);
+        let conocidas = [&PROPIAS[..], &PERFIL].concat();
+        for (clave, monali, potencia) in &m.casos {
+            // Si los intentos son los mismos, no es que hoy coincida el veredicto por casualidad.
+            let intentos = adivinar::intentos(clave, &conocidas, m.anio).log10();
+            assert!((intentos - potencia).abs() < 1e-5, "{clave}: {intentos}, y Monali calcula {potencia}");
+            assert_eq!(puntos_en(clave, &PERFIL, m.anio), *monali, "{clave}");
+        }
+        let aceptadas = m.casos.iter().filter(|(_, monali, _)| *monali >= SUFICIENTE).count();
+        assert!(aceptadas > 1500 && m.casos.len() - aceptadas > 1500, "hacen falta de las dos: {aceptadas}");
     }
 
     #[test]
     fn pide_doce_caracteres_y_una_frase_poco_comun() {
         assert_eq!(codigo("xR7#qL!2vB"), "clave_corta");
         assert_eq!(codigo("ñññññññññññ"), "clave_corta", "cuenta letras, no bytes");
-        assert_eq!(codigo("contraseña sintética"), "clave_debil");
+        assert_eq!(codigo("enerofebreromarzo2024"), "clave_debil");
         assert_eq!(codigo("girasol tranvía cuaderno lluvia 41"), "");
         assert_eq!((puntos("", &[]), puntos("girasol tranvía cuaderno lluvia 41", &[])), (0, 4));
     }

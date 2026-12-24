@@ -18,8 +18,9 @@ avisos, IA opcional y respaldos cifrados.
 - Monali Lite: con una llave de recuperación y un respaldo, perder la contraseña, la computadora o un
   archivo ya no es perder los expedientes.
   - Al crear la cuenta se guarda una llave de recuperación en PDF, y no hay cuenta hasta teclear un grupo de
-    ella. Con esa llave se elige otra contraseña; la llave usada deja de servir. Las contraseñas piden
-    lo mismo que en Monali: al menos 12 caracteres y 3 de 4 puntos.
+    ella. Con esa llave se elige otra contraseña; la llave usada deja de servir. Las contraseñas se
+    miden igual que en Monali, con las mismas palabras y los mismos patrones: al menos 12 caracteres y 3 de
+    4 puntos.
   - Respaldos cifrados en la carpeta que se elija, a mano y solos al cerrar. Se comprueban después de
     escribirse, se conservan los últimos y se restauran en una computadora sin datos. Cada respaldo se abre
     con la contraseña o la llave que había al hacerlo.
