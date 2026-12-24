@@ -121,6 +121,21 @@ fn recorrer(v: &Ventana, pantalla: &str) {
     v.window().set_size(grande);
 }
 
+/// Lo que no se deshace pregunta con el foco en «Seguir escribiendo»: un Intro de más cierra la pregunta y no
+/// hace nada. La captura es de cómo se abre, antes de mover el foco.
+fn pregunta_sin_peligro(v: &Ventana, boton: &str, cual: Confirmar, pantalla: &str) {
+    let d = v.global::<Datos>();
+    let antes = || (d.get_vista_notas(), d.get_nota_estado(), d.get_notas().row_count(), d.get_escrito());
+    let como_estaba = antes();
+    oprimir(v, boton);
+    assert_eq!((d.get_confirmar(), enfocado(v).as_deref()), (cual, Some("Seguir escribiendo")));
+    captura(v, pantalla);
+    pulsar(v, Key::Return);
+    assert_eq!(d.get_confirmar(), Confirmar::Nada, "{pantalla}");
+    assert_eq!(antes(), como_estaba, "{pantalla}");
+    assert!(d.get_error().is_empty() && d.get_aviso().is_empty(), "{pantalla}");
+}
+
 fn captura(v: &Ventana, nombre: &str) {
     let Ok(carpeta) = std::env::var("MONALI_CAPTURAS") else { return };
     let imagen = v.window().take_snapshot().unwrap();
@@ -748,6 +763,7 @@ fn una_nota_del_borrador_a_los_anexos_con_puro_teclado() {
     assert_eq!(d.get_nota(), "Voló sobre un archipi**élago**");
 
     // Cambiar la plantilla avisa antes de borrar, y se puede cancelar en los dos pasos.
+    pregunta_sin_peligro(&v, "Cambiar plantilla", Confirmar::Cambiar, "nota-cambiar-plantilla-al-abrir");
     oprimir(&v, "Cambiar plantilla");
     assert_eq!(enfocado(&v).as_deref(), Some("Seguir escribiendo"));
     recorrer(&v, "nota-cambiar-plantilla");
@@ -760,6 +776,7 @@ fn una_nota_del_borrador_a_los_anexos_con_puro_teclado() {
     );
 
     // Firmar explica, pide confirmar y ya no deja cambiar nada.
+    pregunta_sin_peligro(&v, "Firmar", Confirmar::Firmar, "nota-firmar-al-abrir");
     oprimir(&v, "Firmar");
     assert_eq!((d.get_confirmar(), enfocado(&v).as_deref()), (Confirmar::Firmar, Some("Seguir escribiendo")));
     recorrer(&v, "nota-firmar");
@@ -855,6 +872,7 @@ fn una_nota_del_borrador_a_los_anexos_con_puro_teclado() {
     oprimir(&v, "Volver a las notas");
     oprimir(&v, "Nueva nota");
     escribir(&v, "9");
+    pregunta_sin_peligro(&v, "Descartar", Confirmar::Descartar, "nota-descartar-al-abrir");
     oprimir(&v, "Descartar");
     recorrer(&v, "nota-descartar");
     oprimir(&v, "Seguir escribiendo");
@@ -877,6 +895,9 @@ fn una_nota_del_borrador_a_los_anexos_con_puro_teclado() {
         d.set_nota_estado(estado);
         recorrer(&v, &format!("nota-estado-{estado}"));
     }
+    // Un borrador que no abre también se descarta desde aquí, con la misma pregunta.
+    d.set_nota_estado(0);
+    pregunta_sin_peligro(&v, "Descartar", Confirmar::Descartar, "nota-leer-descartar-al-abrir");
 
     // La ficha dice que hay una alerta, y bloquear no deja nada en la ventana.
     acciones.invoke_ir(Pantalla::Pacientes);

@@ -514,6 +514,50 @@ mod tests {
         app.guardar();
         assert!(app.pdf_de_la_nota().unwrap().starts_with(b"%PDF"));
 
+        // Una firmada, con alerta y anexo, en un expediente de dos: el PDF lleva todo eso.
+        let (mut de_dos, mut firmada) = Default::default();
+        assert!(app.con(|_, s| {
+            de_dos = s.boveda.nuevo_expediente(&[&s.pacientes[0].uid, &s.pacientes[1].uid])?;
+            let v = s.boveda.plantillas()?.remove(2);
+            let campos = serde_json::json!({ "nota": "Durmió **mejor**", "riesgo_suicida": true });
+            let nota = monali_nucleo::notas::Borrador {
+                uid: None,
+                expediente: &de_dos,
+                plantilla: &v.uid,
+                version: v.numero,
+                campos: campos.as_object().unwrap(),
+            };
+            firmada = s.boveda.firmar_nota(&nota)?;
+            s.boveda.anexar(&firmada, "Faltó decir que había un *faro*")
+        }));
+        acciones.invoke_expediente(de_dos.into());
+        acciones.invoke_abrir_nota(firmada.into());
+        assert!(app.con(|_, s| {
+            let (nota, plantilla) = s.leida.as_ref().unwrap();
+            let yo = s.boveda.perfil()?;
+            let dos = s.pacientes[..2].iter();
+            let json = notas::datos_pdf(&v.global::<Textos>(), &yo, dos, plantilla, nota);
+            assert_eq!(json["pacientes"][0]["nombre"], s.pacientes[0].nombre());
+            assert_eq!(json["pacientes"][1]["nombre"], s.pacientes[1].nombre());
+            assert_eq!(json["profesionista"]["nombre"], "Ada Inventada");
+            let n = &json["notas"][0];
+            assert_eq!(
+                (n["sha256"].as_str().unwrap().len(), &n["sha256"]),
+                (64, &nota.sha256.clone().into())
+            );
+            assert_eq!(n["meta"][1], "Firma verificada");
+            assert!(n["campos"][0]["arbol"].to_string().contains("mejor"));
+            assert_eq!(n["campos"][1]["texto"], "Sí (Alerta)");
+            assert!(n["anexos"][0]["titulo"].as_str().unwrap().starts_with("Anexo del "));
+            assert!(n["anexos"][0]["arbol"].to_string().contains("faro"));
+            Ok(())
+        }));
+        let pdf = app.pdf_de_la_nota().unwrap();
+        assert!(pdf.starts_with(b"%PDF"));
+        if let Ok(carpeta) = std::env::var("MONALI_CAPTURAS") {
+            std::fs::write(PathBuf::from(carpeta).join("nota-firmada.pdf"), pdf).unwrap();
+        }
+
         acciones.invoke_ir(Pantalla::Agenda);
         assert_eq!((datos.get_citas().row_count(), datos.get_dias().row_count()), (25, 7));
 
