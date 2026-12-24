@@ -580,3 +580,12 @@ msgid "{n} evento"
 msgid_plural "{n} eventos"
 msgstr[0] "{n} event"
 msgstr[1] "{n} events"
+
+msgid "Ese archivo no es un CSV en UTF-8 con las columnas clave y descripcion, o está vacío. No se importó nada."
+msgstr "That file is not a UTF-8 CSV with the columns clave and descripcion, or it is empty. Nothing was imported."
+
+msgid "La línea {} de ese archivo tiene un dato que falta, es demasiado largo o está repetido. No se importó nada."
+msgstr "Line {} of that file has a value that is missing, too long or repeated. Nothing was imported."
+
+msgid "Catálogo CIE-10 importado"
+msgstr "ICD-10 catalog imported"

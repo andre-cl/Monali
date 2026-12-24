@@ -15,6 +15,7 @@ export enum Seccion { perfil, clave, kit, bloqueo, respaldos }
 export global Datos {
     in-out property <Pantalla> pantalla;
     in-out property <string> error; // código; Textos.error lo traduce
+    in property <int> linea; // del archivo que trae el error
     in-out property <string> aviso; // código; Textos.aviso lo traduce
     in property <bool> hay-prototipo;
     in property <int> puntos; // de la contraseña que se está escribiendo, de 0 a 4

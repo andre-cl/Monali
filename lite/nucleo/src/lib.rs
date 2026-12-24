@@ -4,6 +4,7 @@ mod adivinar;
 pub mod agenda;
 pub mod base;
 pub mod bitacora;
+pub mod cie;
 pub mod clave;
 pub mod contenido;
 #[cfg(test)]
@@ -51,7 +52,7 @@ pub enum Error {
     /// Se adivina con pocos intentos.
     ClaveDebil,
     NoCoincide,
-    /// Un campo del perfil no es válido: `nombre`, `cedula` o `zona`.
+    /// Un campo del perfil o de un paciente no es válido; el código dice cuál.
     Dato(&'static str),
     /// La base la escribió una versión más nueva de Lite. No se toca.
     MasNueva,
@@ -63,6 +64,8 @@ pub enum Error {
     SinCarpeta,
     /// Un respaldo que no abre: `formato`, `version` o `danado`.
     Respaldo(&'static str),
+    /// El CSV de la CIE-10 trae un error en esta línea, o no tiene las columnas (0).
+    Cie(u64),
 }
 
 impl Error {
@@ -87,6 +90,8 @@ impl Error {
             Self::Respaldo("formato") => "respaldo_formato",
             Self::Respaldo("version") => "respaldo_version",
             Self::Respaldo(_) => "respaldo_danado",
+            Self::Cie(0) => "cie_columnas",
+            Self::Cie(_) => "cie_linea",
         }
     }
 }

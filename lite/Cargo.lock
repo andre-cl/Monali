@@ -3454,6 +3454,7 @@ name = "monali-nucleo"
 version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
+ "csv",
  "jiff",
  "libsodium-sys-stable",
  "pulldown-cmark",
@@ -3466,6 +3467,7 @@ dependencies = [
  "typst-pdf",
  "unicode-normalization",
  "zeroize",
+ "zip",
 ]
 
 [[package]]

@@ -27,6 +27,7 @@ pub enum Accion {
     Perfil,
     Ajustes,
     Migrar,
+    Cie10,
     Respaldar,
     RespaldoFallido,
     Restaurar,
@@ -47,7 +48,7 @@ pub enum Accion {
 }
 
 /// Código de cada acción, y si cambia algo que haya que respaldar.
-const ACCIONES: [(Accion, &str, bool); 24] = [
+const ACCIONES: [(Accion, &str, bool); 25] = [
     (Accion::Alta, "cuenta.alta", true),
     (Accion::Entrar, "auth.login", false),
     (Accion::Recuperar, "auth.recuperacion", true),
@@ -57,6 +58,7 @@ const ACCIONES: [(Accion, &str, bool); 24] = [
     (Accion::Perfil, "cuenta.perfil", true),
     (Accion::Ajustes, "cuenta.ajustes", true),
     (Accion::Migrar, "cuenta.migrar", true),
+    (Accion::Cie10, "cuenta.cie10", true),
     (Accion::Respaldar, "respaldo.crear", false),
     (Accion::RespaldoFallido, "respaldo.error", false),
     (Accion::Restaurar, "respaldo.restaurar", false),

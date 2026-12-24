@@ -413,7 +413,7 @@ impl Boveda {
         })
     }
 
-    fn guardar(&self, nombre: &str, dato: &impl Serialize) -> Resultado<()> {
+    pub(crate) fn guardar(&self, nombre: &str, dato: &impl Serialize) -> Resultado<()> {
         self.con.execute(
             "INSERT INTO ajuste VALUES (?1, ?2) ON CONFLICT (nombre) DO UPDATE SET sobre = ?2",
             params![nombre, self.cifrar_json(dato, &format!("lite:{nombre}"))?],
@@ -421,7 +421,7 @@ impl Boveda {
         Ok(())
     }
 
-    fn leer<T: DeserializeOwned>(&self, nombre: &str) -> Resultado<Option<T>> {
+    pub(crate) fn leer<T: DeserializeOwned>(&self, nombre: &str) -> Resultado<Option<T>> {
         let consulta = "SELECT sobre FROM ajuste WHERE nombre = ?";
         let sobre: Option<Vec<u8>> = self.con.query_row(consulta, [nombre], |f| f.get(0)).optional()?;
         sobre.map(|s| self.abrir_json(&s, &format!("lite:{nombre}"))).transpose()
