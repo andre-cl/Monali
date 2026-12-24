@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 import { fillDate, fillTime, focusAlwaysVisible, go, newPatient, noSeriousViolations, shot, signedIn } from './session'
 
@@ -6,12 +6,17 @@ import { fillDate, fillTime, focusAlwaysVisible, go, newPatient, noSeriousViolat
 // archivos: crea su propia sala, horario y tipo de cita. Los tipos se llaman «Tamizaje …» para
 // ordenarse después de «Sesión …», que otra prueba usa como el primer tipo activo.
 
+/** Sufijo propio de cada intento: la base es una sola y el reintento encuentra lo que dejó el anterior. */
+const attempt = (info: TestInfo) => (info.retry ? `${info.project.name} intento ${info.retry + 1}` : info.project.name)
+/** Una hora libre por dispositivo e intento. */
+const slot = (info: TestInfo, minutes: string) => `${String((info.project.name === 'escritorio' ? 9 : 11) + info.retry).padStart(2, '0')}:${minutes}`
+
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())
 
 /** Sala y horario de lunes a domingo (si ya existían de otra corrida, se reemplazan igual). */
 async function readyToBook(page: Page, project: string) {
   await go(page, '/?ajustes=organizacion')
-  const place = page.getByRole('region', { name: `Pruebas ${project}` })
+  const place = page.getByRole('region', { name: `Pruebas ${project}`, exact: true })
   // isVisible no espera: sin esto, si la lista aún no llega se crea un consultorio repetido.
   await page.waitForLoadState('networkidle')
   if (!(await place.isVisible())) {
@@ -76,12 +81,12 @@ const row = (page: Page, patient: string) => page.locator('.plano-hoy .dia-cita,
 test('cita de prueba presencial: subir el escaneo y capturar el PHQ-9 desde Mi día', async ({ page }, info) => {
   test.skip(info.project.name === 'celular', 'en el celular solo se consulta')
   const project = info.project.name
-  const patient = `Ivo Papel ${project}`
-  const type = `Tamizaje PHQ-9 ${project}`
+  const patient = `Ivo Papel ${attempt(info)}`
+  const type = `Tamizaje PHQ-9 ${attempt(info)}`
   await signedIn(page)
-  await readyToBook(page, project)
+  await readyToBook(page, attempt(info))
   await testType(page, type, 'PHQ-9 (depresión)', 'presencial')
-  await bookToday(page, patient, type, 'Presencial', project === 'escritorio' ? '09:00' : '11:00')
+  await bookToday(page, patient, type, 'Presencial', slot(info, '00'))
 
   await go(page, '/')
   await row(page, patient).getByRole('link', { name: 'Subir prueba' }).click()
@@ -116,13 +121,12 @@ test('cita de prueba presencial: subir el escaneo y capturar el PHQ-9 desde Mi d
 
 test('cita de prueba en línea: link de un solo uso, sin sesión, al historial', async ({ page, browser }, info) => {
   test.skip(info.project.name === 'celular', 'el link se manda desde la computadora')
-  const project = info.project.name
-  const patient = `Eva Remota ${project}`
-  const type = `Tamizaje GAD-7 ${project}`
+  const patient = `Eva Remota ${attempt(info)}`
+  const type = `Tamizaje GAD-7 ${attempt(info)}`
   await signedIn(page)
-  await readyToBook(page, project)
+  await readyToBook(page, attempt(info))
   await testType(page, type, 'GAD-7 (ansiedad)', 'en_linea')
-  await bookToday(page, patient, type, 'En línea', project === 'escritorio' ? '09:30' : '11:30')
+  await bookToday(page, patient, type, 'En línea', slot(info, '30'))
 
   await go(page, '/')
   await row(page, patient).getByRole('button', { name: 'Aplicar prueba' }).click()

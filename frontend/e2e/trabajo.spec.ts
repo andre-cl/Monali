@@ -944,12 +944,14 @@ test('horario: la excepción se agrega desde un botón, de un día o varios, y a
   await shot(page, 'horario-excepcion-varios-dias', info.project.name)
 
   await page.getByText('Un solo día', { exact: true }).click()
-  await fillDate(page, /^Fecha$/, '2027-03-15')
+  // Un día propio por dispositivo e intento: la base es una sola y la lista ya puede traer otras excepciones.
+  const day = (info.project.name === 'escritorio' ? 15 : 20) + info.retry
+  await fillDate(page, /^Fecha$/, `2027-03-${day}`)
   await fillTime(page, 'Hora de inicio', '10:00')
   await fillTime(page, 'Hora de fin', '12:00')
   await page.getByRole('button', { name: 'Agregar', exact: true }).click()
   const list = page.getByRole('region', { name: 'Días libres y horario extra' })
-  await expect(list.getByText('No disponible')).toBeVisible()
+  await expect(list.getByRole('listitem').filter({ hasText: new RegExp(`\\b${day} mar`) })).toContainText('No disponible')
   await expect(page.getByRole('button', { name: 'Agregar excepción' })).toBeVisible() // se pliega al guardar
   await noSeriousViolations(page)
 })
