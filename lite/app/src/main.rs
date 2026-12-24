@@ -50,6 +50,7 @@ struct Sesion {
     /// `None`: la nota trae algo que el editor no sabe mostrar y se edita como Markdown.
     editor: Option<Editor>,
     lunes: Date,
+    salida: Option<expedientes::Salida>,
 }
 
 impl Sesion {
@@ -129,6 +130,30 @@ impl App {
             }
             Self::guardar_seccion_abierta(datos, s).map(|_| ())
         })
+    }
+
+    fn ir(&self, pantalla: Pantalla) {
+        if !self.puede_salir(expedientes::Salida::Ir(pantalla)) || !self.guardar() {
+            return;
+        }
+        self.con(|datos, _| {
+            datos.set_aviso("".into());
+            Ok(())
+        });
+        match pantalla {
+            Pantalla::Agenda => self.ver_semana(0),
+            Pantalla::Ajustes => return self.ver_ajustes(),
+            Pantalla::Bitacora => return self.ver_bitacora(),
+            Pantalla::Pacientes => {
+                self.revisar_respaldo();
+                return self.ver_lista();
+            }
+            _ => {}
+        }
+        self.con(|datos, _| {
+            datos.set_pantalla(pantalla);
+            Ok(())
+        });
     }
 
     /// Corre `f` en el editor y vuelve a dibujar. `true` en el resultado de `f` = el documento cambió.
@@ -408,29 +433,7 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
         });
         app.listar("");
     });
-    al!(on_ir, |app, pantalla| {
-        if !app.guardar() {
-            return;
-        }
-        app.con(|datos, _| {
-            datos.set_aviso("".into());
-            Ok(())
-        });
-        match pantalla {
-            Pantalla::Agenda => app.ver_semana(0),
-            Pantalla::Ajustes => return app.ver_ajustes(),
-            Pantalla::Bitacora => return app.ver_bitacora(),
-            Pantalla::Pacientes => {
-                app.revisar_respaldo();
-                return app.ver_lista();
-            }
-            _ => {}
-        }
-        app.con(|datos, _| {
-            datos.set_pantalla(pantalla);
-            Ok(())
-        });
-    });
+    al!(on_ir, |app, pantalla| app.ir(pantalla));
     al!(on_semana, |app, cambio| app.ver_semana(cambio));
     al!(on_editado, |app| {
         app.con(|datos, s| {
@@ -479,8 +482,9 @@ fn montar(dir: PathBuf, testigo: Box<dyn Testigo>) -> Result<(Ventana, Rc<App>),
     });
     let al_cerrar = Rc::clone(&app);
     ventana.window().on_close_requested(move || {
-        // Si lo escrito no se pudo guardar, la ventana sigue abierta con el aviso.
-        if al_cerrar.sesion.borrow().is_none() || al_cerrar.guardar() {
+        // Si lo escrito no se pudo guardar, o hay que preguntar por él, la ventana sigue abierta.
+        let puede = || al_cerrar.puede_salir(expedientes::Salida::Cerrar) && al_cerrar.guardar();
+        if al_cerrar.sesion.borrow().is_none() || puede() {
             slint::CloseRequestResponse::HideWindow
         } else {
             slint::CloseRequestResponse::KeepWindowShown

@@ -522,7 +522,7 @@ impl App {
             Ok(())
         });
         let mut a_medias = false;
-        self.datos(|_, d| a_medias = d.get_pantalla() == Pantalla::Formulario);
+        self.datos(|_, d| a_medias = crate::expedientes::ficha_a_medias(d));
         *self.sesion.borrow_mut() = None; // borra las llaves de la memoria y suelta el candado
         self.vaciar();
         self.ir_a_acceso();

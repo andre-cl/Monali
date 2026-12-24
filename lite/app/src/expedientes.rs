@@ -23,6 +23,18 @@ const SEXOS: [&str; 4] = ["", "F", "M", "X"];
 /// Cuántas claves del catálogo se muestran al buscar.
 const HALLADOS: usize = 50;
 
+/// A dónde se iba cuando hubo que preguntar por los cambios sin guardar.
+pub enum Salida {
+    Ir(Pantalla),
+    Paciente(String),
+    Cerrar,
+}
+
+/// La ficha que se está escribiendo dice algo distinto de lo guardado.
+pub fn ficha_a_medias(datos: &Datos) -> bool {
+    datos.get_pantalla() == Pantalla::Formulario && datos.get_borrador() != datos.get_ficha()
+}
+
 fn fila(p: &Paciente) -> Fila {
     Fila {
         uid: (&p.uid).into(),
@@ -209,8 +221,41 @@ impl App {
         Ok(cambio)
     }
 
+    /// `false` si hay una ficha a medias: la ventana pregunta qué hacer con ella.
+    pub fn puede_salir(&self, a: Salida) -> bool {
+        let mut puede = true;
+        self.con(|datos, s| {
+            if ficha_a_medias(datos) {
+                puede = false;
+                s.salida = Some(a);
+                datos.set_descartar(true);
+            }
+            Ok(())
+        });
+        puede
+    }
+
+    fn descartar(&self) {
+        let mut salida = None;
+        self.con(|datos, s| {
+            salida = s.salida.take();
+            datos.set_borrador(datos.get_ficha());
+            datos.set_descartar(false);
+            Ok(())
+        });
+        match salida {
+            Some(Salida::Ir(pantalla)) => self.ir(pantalla),
+            Some(Salida::Paciente(uid)) => self.ver_paciente(&uid),
+            Some(Salida::Cerrar) => {
+                // Solo falla si la ventana ya no existe.
+                let _ = self.ventana.upgrade().map(|v| v.hide());
+            }
+            None => {}
+        }
+    }
+
     pub fn ver_paciente(&self, uid: &str) {
-        if !self.guardar() {
+        if !self.puede_salir(Salida::Paciente(uid.into())) || !self.guardar() {
             return;
         }
         self.con(|datos, s| {
@@ -242,6 +287,7 @@ impl App {
             s.actual = None;
             datos.set_paciente("".into());
             datos.set_ficha(Ficha::default());
+            datos.set_borrador(Ficha::default());
             datos.set_parecidos(ModelRc::default());
             datos.set_aviso("".into());
             datos.set_pantalla(Pantalla::Formulario);
@@ -251,6 +297,7 @@ impl App {
 
     pub fn editar_paciente(&self) {
         self.con(|datos, _| {
+            datos.set_borrador(datos.get_ficha());
             datos.set_parecidos(ModelRc::default());
             datos.set_aviso("".into());
             datos.set_pantalla(Pantalla::Formulario);
@@ -258,22 +305,22 @@ impl App {
         });
     }
 
-    pub fn guardar_paciente(&self, f: &Ficha, aunque_se_parezca: bool) {
+    pub fn guardar_paciente(&self, aunque_se_parezca: bool) {
         let mut hecho = None;
         self.con(|datos, s| {
+            let f = &datos.get_borrador();
             if let Some(p) = &s.actual {
                 hecho = Some((s.boveda.guardar_paciente(&paciente(p.uid.clone(), f)?)?.uid, "ficha"));
             } else {
                 match s.boveda.dar_de_alta(&paciente(llaves::uid(), f)?, aunque_se_parezca)? {
                     Alta::Hecha(p) => hecho = Some((p.uid, "paciente")),
                     Alta::Parecidos(v) => {
-                        // Lo escrito vuelve al formulario si se quiere corregir.
-                        datos.set_ficha(f.clone());
                         datos.set_parecidos(modelo(v.iter().map(fila).collect()));
                         return Ok(());
                     }
                 }
             }
+            datos.set_ficha(f.clone()); // ya no hay nada sin guardar
             s.releer()
         });
         if let Some((uid, aviso)) = hecho {
@@ -529,6 +576,8 @@ impl App {
             texto(&datos, "".into());
         }
         datos.set_ficha(Ficha::default());
+        datos.set_borrador(Ficha::default());
+        datos.set_descartar(false);
         datos.set_total(0);
         datos.set_archivados(false);
         datos.set_versiones(ModelRc::default());
@@ -557,6 +606,7 @@ pub fn sesion(boveda: Boveda) -> Resultado<Sesion> {
         cie10: None,
         pendiente: false,
         editor: None,
+        salida: None,
         lunes: monali_nucleo::agenda::lunes(monali_nucleo::agenda::hoy(&zona)),
     })
 }
@@ -573,8 +623,21 @@ pub fn conectar(acciones: &Acciones<'_>, app: &Rc<App>) {
     al!(on_paciente, |app, uid| app.ver_paciente(&uid));
     al!(on_nuevo_paciente, |app| app.nuevo_paciente());
     al!(on_editar_paciente, |app| app.editar_paciente());
-    al!(on_guardar_paciente, |app, ficha, aunque| app.guardar_paciente(&ficha, aunque));
-    al!(on_corregir_paciente, |app| app.editar_paciente());
+    al!(on_guardar_paciente, |app, aunque| app.guardar_paciente(aunque));
+    al!(on_corregir_paciente, |app| {
+        app.con(|datos, _| {
+            datos.set_parecidos(ModelRc::default());
+            Ok(())
+        });
+    });
+    al!(on_seguir_escribiendo, |app| {
+        app.con(|datos, s| {
+            s.salida = None;
+            datos.set_descartar(false);
+            Ok(())
+        });
+    });
+    al!(on_descartar, |app| app.descartar());
     al!(on_archivar, |app, archivar| app.archivar(archivar));
     al!(on_bloquear_paciente, |app, motivo| app.bloquear_paciente(&motivo));
     al!(on_familia, |app| app.ver_familia());

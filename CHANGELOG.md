@@ -42,8 +42,8 @@ avisos, IA opcional y respaldos cifrados.
     medicación, contactos de emergencia y siguiente sesión guardan cada versión; las anteriores se consultan
     y no se pueden cambiar ni borrar.
   - Diagnósticos con la CIE-11 de la OMS incluida y la CIE-10 importada de un CSV.
-  - Si la app se bloquea con la ficha de un paciente a medias, lo que no se había guardado en ella se pierde,
-    y lo dice.
+  - Salir de la ficha de un paciente con cambios sin guardar pide confirmarlo. Si la app se bloquea así, esos
+    cambios se pierden, y lo dice.
 - Monali Lite sabe leer y escribir lo mismo que Monali: firmas de notas y adjuntos, llave de recuperación,
   sobres del expediente (también los que contestó el paciente en un link), revisión de una nota contra su
   plantilla y paquetes `.monali`. Todavía no se usa en la ventana. `make lite-muestras` regenera los dos

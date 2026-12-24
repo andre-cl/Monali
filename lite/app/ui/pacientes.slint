@@ -57,34 +57,31 @@ export component Pacientes inherits VerticalLayout {
 }
 
 component Datos-a-escribir inherits VerticalLayout {
-    function escrita() -> Ficha {
-        return { nombres: nombres.texto, apellidos: apellidos.texto, nacimiento: nacimiento.texto, sexo: sexo.elegida, telefono: telefono.texto, email: email.texto, domicilio: domicilio.texto, liga: liga.texto, curp: curp.texto };
-    }
-    function guardar() { Acciones.guardar-paciente(root.escrita(), false); }
+    function guardar() { Acciones.guardar-paciente(false); }
     spacing: 14px;
     alignment: start;
     Parrafo { text: @tr("Solo los nombres y los apellidos son obligatorios. Escribe la fecha como 24/12/1990."); }
     // Cada mitad mide lo mismo, sin importar lo que traiga.
     HorizontalLayout {
         spacing: 16px;
-        nombres := Campo { etiqueta: @tr("Nombres"); texto: Datos.ficha.nombres; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
-        apellidos := Campo { etiqueta: @tr("Apellidos"); texto: Datos.ficha.apellidos; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        nombres := Campo { etiqueta: @tr("Nombres"); texto <=> Datos.borrador.nombres; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        apellidos := Campo { etiqueta: @tr("Apellidos"); texto <=> Datos.borrador.apellidos; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
     }
     HorizontalLayout {
         spacing: 16px;
-        nacimiento := Campo { etiqueta: @tr("Fecha de nacimiento"); texto: Datos.ficha.nacimiento; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
-        sexo := Lista { etiqueta: @tr("Sexo"); opciones: Textos.sexos; elegida: Datos.ficha.sexo; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; }
-        telefono := Campo { etiqueta: @tr("Teléfono"); texto: Datos.ficha.telefono; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        nacimiento := Campo { etiqueta: @tr("Fecha de nacimiento"); texto <=> Datos.borrador.nacimiento; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        sexo := Lista { etiqueta: @tr("Sexo"); opciones: Textos.sexos; elegida <=> Datos.borrador.sexo; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; }
+        telefono := Campo { etiqueta: @tr("Teléfono"); texto <=> Datos.borrador.telefono; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
     }
     HorizontalLayout {
         spacing: 16px;
-        email := Campo { etiqueta: @tr("Correo"); texto: Datos.ficha.email; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
-        curp := Campo { etiqueta: @tr("CURP"); texto: Datos.ficha.curp; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        email := Campo { etiqueta: @tr("Correo"); texto <=> Datos.borrador.email; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        curp := Campo { etiqueta: @tr("CURP"); texto <=> Datos.borrador.curp; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
     }
     HorizontalLayout {
         spacing: 16px;
-        domicilio := Campo { etiqueta: @tr("Domicilio"); texto: Datos.ficha.domicilio; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
-        liga := Campo { etiqueta: @tr("Enlace fijo (https)"); texto: Datos.ficha.liga; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        domicilio := Campo { etiqueta: @tr("Domicilio"); texto <=> Datos.borrador.domicilio; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
+        liga := Campo { etiqueta: @tr("Enlace fijo (https)"); texto <=> Datos.borrador.liga; min-width: 0px; preferred-width: 0px; horizontal-stretch: 1; aceptado => { root.guardar(); } }
     }
     HorizontalLayout {
         spacing: 12px;
@@ -106,8 +103,21 @@ export component Formulario inherits VerticalLayout {
     spacing: 14px;
     Titulo { text: Datos.paciente == "" ? @tr("Nuevo paciente") : @tr("Editar datos"); vertical-stretch: 0; }
     if Datos.error != "" || Datos.aviso != "": Avisos { }
-    if Datos.parecidos.length == 0: Datos-a-escribir { vertical-stretch: 1; }
-    if Datos.parecidos.length > 0: VerticalLayout {
+    if Datos.descartar: VerticalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        alignment: start;
+        Text { text: @tr("Hay cambios sin guardar. Si sales, se pierden."); font-weight: 700; wrap: word-wrap; accessible-live-region: assertive; }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            seguir := Boton { texto: @tr("Seguir escribiendo"); pulsado => { Acciones.seguir-escribiendo(); } }
+            Boton { texto: @tr("Descartar cambios"); peligro: true; pulsado => { Acciones.descartar(); } }
+        }
+        init => { seguir.focus(); }
+    }
+    if !Datos.descartar && Datos.parecidos.length == 0: Datos-a-escribir { vertical-stretch: 1; }
+    if !Datos.descartar && Datos.parecidos.length > 0: VerticalLayout {
         spacing: 16px;
         vertical-stretch: 1;
         Text { text: @tr("Ya hay pacientes que podrían ser la misma persona. Todavía no se guardó nada."); font-weight: 700; wrap: word-wrap; vertical-stretch: 0; accessible-live-region: polite; }
@@ -123,7 +133,7 @@ export component Formulario inherits VerticalLayout {
             alignment: start;
             vertical-stretch: 0;
             corregir := Boton { texto: @tr("Corregir datos"); pulsado => { Acciones.corregir-paciente(); } }
-            Boton { texto: @tr("Crear de todos modos"); secundario: true; pulsado => { Acciones.guardar-paciente(Datos.ficha, true); } }
+            Boton { texto: @tr("Crear de todos modos"); secundario: true; pulsado => { Acciones.guardar-paciente(true); } }
         }
         init => { corregir.focus(); }
     }

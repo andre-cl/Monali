@@ -376,7 +376,10 @@ fn la_cuenta_con_puro_teclado() {
 
     let de_la_llave =
         [kit.as_str(), &kit_2, &kit.replace('-', ""), &kit_2.replace('-', "")].map(str::to_owned);
-    let mut buscados = vec!["Ada Inventada", "Consultorio Inventado", CLAVE, OTRA, TERCERA, "Zoe"];
+    // Tal como los escribe `ejemplo`. Uno de tres letras puede salir por azar en lo cifrado.
+    let de_ejemplo = ["María José", "Benjamín", "Calle Inventada", "@ejemplo.mx"];
+    let mut buscados = vec!["Ada Inventada", "Consultorio Inventado", CLAVE, OTRA, TERCERA];
+    buscados.extend(de_ejemplo);
     buscados.extend(de_la_llave.iter().map(String::as_str));
     nada_legible(std::slice::from_ref(&datos_en), &buscados);
     app.sesion.take(); // Windows no borra archivos abiertos
@@ -760,11 +763,78 @@ fn pacientes_y_expediente_con_puro_teclado() {
     assert_eq!(d.get_leido(), leido);
     recorrer(&v, "diagnosticos");
 
-    // Bloquearse con la ficha a medias la pierde, y lo dice.
+    // Salir de una ficha con cambios pregunta, por donde se salga; sin cambios, no.
+    let cerrar = || {
+        v.window().dispatch_event(WindowEvent::CloseRequested);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1)); // pasa un cuadro
+    };
+    acciones.invoke_paciente(doble.clone());
+    oprimir(&v, "Editar datos");
+    oprimir(&v, "Cancelar");
+    assert_eq!(d.get_pantalla(), Pantalla::Ficha);
+    oprimir(&v, "Editar datos");
+    oprimir(&v, "Agenda");
+    assert_eq!(d.get_pantalla(), Pantalla::Agenda);
+    acciones.invoke_paciente(doble.clone());
+    oprimir(&v, "Editar datos");
+    reemplazar(&v, "Teléfono", "55 9999 0000");
+    for salir in ["Agenda", "Pacientes", "Ajustes", "Bitácora", "Cancelar", "cerrar"] {
+        if salir == "cerrar" {
+            cerrar()
+        } else {
+            oprimir(&v, salir)
+        }
+        assert_eq!((d.get_pantalla(), d.get_descartar()), (Pantalla::Formulario, true), "{salir}");
+        assert!(v.window().is_visible(), "{salir}");
+        assert_eq!(enfocado(&v).as_deref(), Some("Seguir escribiendo"), "{salir}");
+        pulsar(&v, Key::Return);
+        assert_eq!(enfocado(&v).as_deref(), Some("Nombres"), "{salir}");
+        assert_eq!((d.get_descartar(), d.get_borrador().telefono.as_str()), (false, "55 9999 0000"));
+    }
+    oprimir(&v, "Cancelar");
+    recorrer(&v, "paciente-descartar");
+    oprimir(&v, "Descartar cambios");
+    assert_eq!((d.get_pantalla(), d.get_ficha().telefono.as_str()), (Pantalla::Ficha, ""));
+    // Volver a como estaba no es un cambio.
+    oprimir(&v, "Editar datos");
+    teclear_en(&v, "Teléfono", "5");
+    pulsar(&v, Key::Backspace);
+    oprimir(&v, "Cancelar");
+    assert_eq!(d.get_pantalla(), Pantalla::Ficha);
+    // Uno nuevo, también al ir a ver a quien se le parece.
+    acciones.invoke_ir(Pantalla::Pacientes);
+    oprimir(&v, "Nuevo paciente");
+    teclear_en(&v, "Nombres", "Eleuteria");
+    teclear_en(&v, "Apellidos", "nunez farol");
+    pulsar(&v, Key::Return);
+    oprimir(&v, "Pacientes parecidos");
+    assert!(d.get_descartar());
+    oprimir(&v, "Seguir escribiendo");
+    assert_eq!(enfocado(&v).as_deref(), Some("Corregir datos"));
+    oprimir(&v, "Pacientes parecidos");
+    oprimir(&v, "Descartar cambios");
+    assert_eq!((d.get_pantalla(), d.get_paciente()), (Pantalla::Ficha, doble.clone()));
+    // Al cerrar, descartar cierra.
+    oprimir(&v, "Editar datos");
+    reemplazar(&v, "Teléfono", "55 9999 0000");
+    cerrar();
+    oprimir(&v, "Descartar cambios");
+    assert!(!v.window().is_visible());
+    v.show().unwrap();
+    v.window().dispatch_event(WindowEvent::WindowActiveChanged(true));
+
+    // Bloquearse con la ficha a medias la pierde, y lo dice; sin cambios no hay nada que decir.
     acciones.invoke_paciente(doble.clone());
     oprimir(&v, "Editar datos");
     acciones.invoke_suspender();
+    dice("", "suspension");
+    app.abrir(CLAVE);
+    acciones.invoke_paciente(doble.clone());
+    oprimir(&v, "Editar datos");
+    teclear_en(&v, "Teléfono", "55 9999 0000");
+    acciones.invoke_suspender();
     dice("", "ficha_perdida");
+    assert_eq!((d.get_borrador(), d.get_descartar()), (Ficha::default(), false));
     captura(&v, "acceso-ficha-perdida");
     app.abrir(CLAVE);
 
@@ -814,6 +884,7 @@ fn pacientes_y_expediente_con_puro_teclado() {
         "Calle Inventada",
         "31/12/1956",
         "1956-12-31",
+        "9999 0000",
         "Tepoztl",
         "Sertralina",
         "Eulalia",

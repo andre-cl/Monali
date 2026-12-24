@@ -48,7 +48,9 @@ export global Datos {
     in property <string> nombre;
     in property <string> alta;
     in property <bool> archivado;
-    in property <Ficha> ficha;
+    in property <Ficha> ficha; // lo guardado
+    in-out property <Ficha> borrador; // lo que se está escribiendo
+    in property <bool> descartar; // se quiso salir con cambios: falta confirmar
     in property <[Fila]> parecidos;
     // En cada uno: con quién más, desde cuándo y cuántas notas.
     in property <[Fila]> expedientes;
@@ -121,8 +123,10 @@ export global Acciones {
     callback paciente(string);
     callback nuevo-paciente();
     callback editar-paciente();
-    callback guardar-paciente(Ficha, bool); // `true`: aunque se parezca a alguien
+    callback guardar-paciente(bool); // `true`: aunque se parezca a alguien
     callback corregir-paciente();
+    callback seguir-escribiendo();
+    callback descartar();
     callback archivar(bool);
     callback bloquear-paciente(string);
     callback familia();

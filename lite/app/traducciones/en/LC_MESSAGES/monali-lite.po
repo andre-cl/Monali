@@ -900,3 +900,12 @@ msgstr[1] "{n} notes"
 
 msgid "Lista de pacientes"
 msgstr "Patient list"
+
+msgid "Hay cambios sin guardar. Si sales, se pierden."
+msgstr "There are unsaved changes. If you leave, they will be lost."
+
+msgid "Seguir escribiendo"
+msgstr "Keep editing"
+
+msgid "Descartar cambios"
+msgstr "Discard changes"
