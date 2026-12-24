@@ -54,3 +54,9 @@ content/cie/: International Classification of Diseases, Eleventh Revision
 Licensed under the Creative Commons Attribution-NoDerivatives 3.0 IGO licence
 (CC BY-ND 3.0 IGO). Se incluye sin modificar; no está bajo la AGPL. Detalle en
 content/cie/LEEME.md.
+
+lite/nucleo/datos/: listas de palabras en español de zxcvbn-ts
+(https://github.com/zxcvbn-ts/zxcvbn, licencia MIT), recortadas y en una sola
+lista. Vienen de los subtítulos de OpenSubtitles 2024 por medio de OPUS
+(https://opus.nlpl.eu/, licencia ODC-BY) y de Wikipedia en español. Se usan para
+medir contraseñas en Monali Lite.

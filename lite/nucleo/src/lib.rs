@@ -2,6 +2,7 @@
 
 pub mod agenda;
 pub mod base;
+pub mod clave;
 pub mod contenido;
 pub mod editor;
 pub mod ejemplo;
@@ -37,6 +38,8 @@ pub enum Error {
     YaExiste,
     SinCuenta,
     ClaveCorta,
+    /// Se adivina con pocos intentos.
+    ClaveDebil,
     NoCoincide,
 }
 
@@ -52,6 +55,7 @@ impl Error {
             Self::YaExiste => "ya_existe",
             Self::SinCuenta => "sin_cuenta",
             Self::ClaveCorta => "clave_corta",
+            Self::ClaveDebil => "clave_debil",
             Self::NoCoincide => "no_coincide",
         }
     }

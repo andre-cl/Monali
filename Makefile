@@ -139,7 +139,8 @@ lite-check: ## Monali Lite: formato, clippy, pruebas, licencias y avisos de segu
 	cd lite && cargo test --locked --workspace
 	cd lite && cargo deny check
 
-lite-muestras: ## Vuelve a escribir los paquetes sintéticos con los que Monali y Lite prueban que se leen
+lite-muestras: ## Vuelve a escribir lo sintético con lo que Monali y Lite prueban que coinciden: paquetes y contraseñas
+	node scripts/lite-claves.mjs
 	cd lite && cargo run --locked -p monali-nucleo --example muestra
 	MONALI_MUESTRA_LITE=1 $(NPM) test -- src/export/lite.test.ts
 

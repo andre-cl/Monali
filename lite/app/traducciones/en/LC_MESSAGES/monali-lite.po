@@ -40,6 +40,9 @@ msgstr "That password is not correct."
 msgid "La contraseña necesita al menos 12 caracteres."
 msgstr "The password needs at least 12 characters."
 
+msgid "Esa contraseña se adivina fácil. Prueba con cuatro palabras que no tengan relación entre sí."
+msgstr "That password is easy to guess. Try four words that have nothing to do with each other."
+
 msgid "Las dos contraseñas no son iguales."
 msgstr "The two passwords do not match."
 
