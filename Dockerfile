@@ -3,7 +3,7 @@
 # ---------- Etapa 1: compilar el frontend ----------
 # --platform=$BUILDPLATFORM: el JavaScript compilado es igual en amd64 y arm64, así que
 # se compila una sola vez en la arquitectura de quien construye (rápido, sin emulación).
-FROM --platform=$BUILDPLATFORM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS frontend
+FROM --platform=$BUILDPLATFORM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS frontend
 # Misma estructura que el repositorio: las pruebas de cifrado leen ../spec/crypto-vectors.json
 # y `tsc -b` (parte del build) las revisa también.
 WORKDIR /repo/frontend
@@ -18,7 +18,7 @@ RUN npm run build
 # --platform=$BUILDPLATFORM: node y los binarios de codex y copilot son de la arquitectura final.
 # Versiones fijadas: las banderas que apagan las herramientas (providers._cli_argv) se verificaron
 # con estas; al subirlas, vuelve a revisarlas con --help.
-FROM node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS ia-cli
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS ia-cli
 ARG MONALI_IA_CLI=
 RUN mkdir -p /out && if [ -n "$MONALI_IA_CLI" ]; then \
       npm install -g --prefix /out --no-audit --no-fund \
