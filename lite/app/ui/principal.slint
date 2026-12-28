@@ -1,0 +1,260 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Tema, Titulo, Boton, Campo, AreaTexto, Destino } from "piezas.slint";
+import { Editor } from "editor.slint";
+import { Datos, Acciones, Pantalla } from "datos.slint";
+import { Textos } from "textos.slint";
+export { Textos, Datos, Acciones }
+
+component Aviso inherits Rectangle {
+    in property <string> codigo;
+    height: letras.preferred-height + 28px;
+    background: #fbeceb;
+    letras := Text {
+        x: 16px; width: parent.width - 32px;
+        text: Textos.error(root.codigo);
+        color: Tema.error;
+        wrap: word-wrap;
+        accessible-live-region: assertive;
+    }
+}
+
+component Acceso inherits Rectangle {
+    background: Tema.cal;
+    Rectangle { y: parent.height - 96px; height: 96px; background: Tema.ocre; }
+    Rectangle {
+        width: 480px;
+        height: caja.preferred-height;
+        background: Tema.patio;
+        border-width: 3px;
+        border-color: Tema.muro;
+        caja := VerticalLayout {
+            padding: 40px;
+            spacing: 20px;
+            Titulo { text: "Monali Lite"; }
+            Text {
+                text: Datos.hay-cuenta ? @tr("Escribe tu contraseña para abrir tus expedientes.") : @tr("Elige una contraseña. Es lo único que abre tus expedientes: si la pierdes, nadie puede recuperarlos.");
+                wrap: word-wrap;
+                color: Tema.tinta-2;
+            }
+            Text {
+                text: @tr("Prototipo: úsalo solo con datos inventados.");
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            if Datos.error != "": Aviso { codigo: Datos.error; }
+            clave := Campo {
+                etiqueta: @tr("Contraseña");
+                secreto: true;
+                aceptado => { if Datos.hay-cuenta { boton.pulsado(); } else { otra.focus(); } }
+            }
+            otra := Campo {
+                visible: !Datos.hay-cuenta;
+                height: Datos.hay-cuenta ? 0px : 74px;
+                etiqueta: @tr("Repite la contraseña");
+                secreto: true;
+                aceptado => { boton.pulsado(); }
+            }
+            boton := Boton {
+                texto: Datos.hay-cuenta ? @tr("Abrir") : @tr("Crear");
+                pulsado => {
+                    if Datos.hay-cuenta { Acciones.abrir(clave.texto); } else { Acciones.crear(clave.texto, otra.texto); }
+                    clave.texto = "";
+                    otra.texto = "";
+                    clave.focus();
+                }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                Boton { texto: "Español"; secundario: true; pulsado => { Acciones.idioma(""); } }
+                Boton { texto: "English"; secundario: true; pulsado => { Acciones.idioma("en"); } }
+            }
+        }
+    }
+    init => { clave.focus(); }
+}
+
+component Pacientes inherits VerticalLayout {
+    padding: 40px;
+    spacing: 20px;
+    Titulo { text: @tr("Pacientes"); }
+    if Datos.total == 0: VerticalLayout {
+        spacing: 16px;
+        alignment: start;
+        Text { text: @tr("Todavía no hay pacientes. Carga los de ejemplo para probar."); wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: start;
+            Boton { texto: @tr("Cargar datos de ejemplo"); pulsado => { Acciones.ejemplo(); } }
+        }
+    }
+    if Datos.total > 0: VerticalLayout {
+        spacing: 16px;
+        Campo { etiqueta: @tr("Buscar por nombre"); cambio(t) => { Acciones.buscar(t); } }
+        Text { text: @tr("{n} paciente" | "{n} pacientes" % Datos.pacientes.length); color: Tema.tinta-2; accessible-live-region: polite; }
+        ListView {
+            vertical-stretch: 1;
+            accessible-role: list;
+            accessible-label: @tr("Pacientes");
+            for p[i] in Datos.pacientes: fila := Rectangle {
+                height: 60px;
+                background: zona.has-hover || foco.has-focus ? Tema.lavanda : Tema.patio;
+                accessible-role: list-item;
+                accessible-label: p.nombre;
+                accessible-item-index: i;
+                accessible-action-default => { Acciones.paciente(p.uid); }
+                HorizontalLayout {
+                    padding-left: 12px; padding-right: 24px;
+                    Text { text: p.nombre; vertical-alignment: center; font-weight: 700; accessible-role: none; overflow: elide; horizontal-stretch: 1; }
+                    Text { text: p.telefono; vertical-alignment: center; color: Tema.tinta-2; accessible-role: none; }
+                }
+                Rectangle { y: parent.height - 1px; height: 1px; background: Tema.linea; }
+                zona := TouchArea { mouse-cursor: pointer; clicked => { Acciones.paciente(p.uid); } }
+                foco := FocusScope {
+                    focus-on-click: false; // si no, se queda con el primer clic
+                    key-pressed(e) => {
+                        if e.text == Key.Return || e.text == Key.Space { Acciones.paciente(p.uid); return accept; }
+                        reject
+                    }
+                }
+                if foco.has-focus: Rectangle { border-width: 2px; border-color: Tema.morado; }
+            }
+        }
+    }
+}
+
+component Nota inherits VerticalLayout {
+    padding: 40px;
+    spacing: 16px;
+    Titulo { text: Datos.paciente.nombre; }
+    if Datos.con-formato: VerticalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        HorizontalLayout {
+            spacing: 12px;
+            Boton { texto: @tr("Título"); secundario: true; conmutador: true; activo: Datos.titulo; pulsado => { editor.formato("titulo"); } }
+            Boton { texto: @tr("Negritas"); secundario: true; conmutador: true; activo: Datos.negritas; pulsado => { editor.formato("negritas"); } }
+            Boton { texto: @tr("Cursiva"); secundario: true; conmutador: true; activo: Datos.cursiva; pulsado => { editor.formato("cursiva"); } }
+            Boton { texto: @tr("Lista"); secundario: true; conmutador: true; activo: Datos.lista; pulsado => { editor.formato("lista"); } }
+            Boton { texto: @tr("Lista numerada"); secundario: true; conmutador: true; activo: Datos.numerada; pulsado => { editor.formato("numerada"); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        editor := Editor { vertical-stretch: 1; etiqueta: @tr("Nota"); }
+    }
+    if !Datos.con-formato: VerticalLayout {
+        spacing: 16px;
+        vertical-stretch: 1;
+        Text { text: @tr("Esta nota tiene tablas u otro contenido que el editor no muestra. Aquí la editas como texto, sin perder nada."); wrap: word-wrap; color: Tema.tinta-2; }
+        AreaTexto { vertical-stretch: 1; etiqueta: @tr("Nota"); texto <=> Datos.nota; editado => { Acciones.editado(); } }
+    }
+    if Datos.error != "": Aviso { codigo: Datos.error; }
+    HorizontalLayout {
+        spacing: 16px;
+        Text { text: Datos.guardado ? @tr("Guardado") : @tr("Escribiendo…"); color: Tema.tinta-2; vertical-alignment: center; horizontal-stretch: 1; }
+        Boton { texto: @tr("Crear PDF"); pulsado => { Acciones.pdf(); } }
+    }
+    Timer { interval: 400ms; running: !Datos.guardado; triggered => { Acciones.reposo(); } }
+}
+
+component Agenda inherits VerticalLayout {
+    property <length> hora: 56px;
+    property <int> primera: 8;
+    property <length> margen: 64px;
+    padding: 40px;
+    spacing: 16px;
+    Titulo { text: @tr("Agenda"); }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        Boton { texto: @tr("Semana anterior"); secundario: true; pulsado => { Acciones.semana(-1); } }
+        Boton { texto: @tr("Hoy"); secundario: true; pulsado => { Acciones.semana(0); } }
+        Boton { texto: @tr("Semana siguiente"); secundario: true; pulsado => { Acciones.semana(1); } }
+    }
+    HorizontalLayout {
+        padding-left: root.margen;
+        for d[i] in Datos.dias: Text {
+            text: Textos.dia(i) + "\n" + d;
+            font-weight: 700;
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            overflow: elide;
+        }
+    }
+    ScrollView {
+        vertical-stretch: 1;
+        content-width: self.visible-width;
+        content-height: 13 * root.hora;
+        for h in 13: Rectangle {
+            y: h * root.hora;
+            height: root.hora;
+            Rectangle { y: 0; height: 1px; background: Tema.linea; }
+            Text { x: 0; y: 4px; text: (root.primera + h) + ":00"; font-size: Tema.chico; color: Tema.tinta-2; }
+        }
+        for c in Datos.citas: Rectangle {
+            property <length> ancho: (parent.width - root.margen) / 7;
+            x: root.margen + c.dia * self.ancho + 2px;
+            y: (c.minuto - root.primera * 60) / 60 * root.hora + 2px;
+            width: self.ancho - 4px;
+            height: c.duracion / 60 * root.hora - 4px;
+            background: zona.has-hover ? Tema.lavanda-fuerte : Tema.lavanda;
+            border-width: foco.has-focus ? 2px : 0px;
+            border-color: Tema.morado;
+            accessible-role: button;
+            accessible-label: Textos.dia(c.dia) + ", " + c.hora + ", " + c.nombre;
+            accessible-action-default => { Acciones.paciente(c.uid); }
+            VerticalLayout {
+                padding: 6px;
+                alignment: start;
+                Text { text: c.hora; font-size: Tema.chico; color: Tema.tinta-2; accessible-role: none; }
+                Text { text: c.nombre; font-size: Tema.chico; font-weight: 700; overflow: elide; accessible-role: none; }
+            }
+            zona := TouchArea { mouse-cursor: pointer; clicked => { Acciones.paciente(c.uid); } }
+            foco := FocusScope {
+                focus-on-click: false; // si no, se queda con el primer clic
+                key-pressed(e) => {
+                    if e.text == Key.Return || e.text == Key.Space { Acciones.paciente(c.uid); return accept; }
+                    reject
+                }
+            }
+        }
+    }
+}
+
+export component Ventana inherits Window {
+    title: "Monali Lite";
+    icon: @image-url("logo.svg");
+    min-width: 900px;
+    min-height: 620px;
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    background: Tema.patio;
+    default-font-family: "Atkinson Hyperlegible Next";
+    default-font-size: Tema.texto;
+
+    if Datos.pantalla == Pantalla.acceso: Acceso { }
+    if Datos.pantalla != Pantalla.acceso: HorizontalLayout {
+        Rectangle {
+            width: 240px;
+            background: Tema.muro;
+            VerticalLayout {
+                padding-top: 24px;
+                padding-bottom: 24px;
+                HorizontalLayout {
+                    padding-left: 24px; padding-bottom: 24px; spacing: 12px;
+                    Image { source: @image-url("logo.svg"); width: 36px; height: 36px; accessible-role: none; }
+                    Text { text: "Monali Lite"; color: Tema.muro-texto; font-weight: 700; font-size: 20px; vertical-alignment: center; }
+                }
+                Destino { texto: @tr("Pacientes"); actual: Datos.pantalla == Pantalla.pacientes; pulsado => { Acciones.ir(Pantalla.pacientes); } }
+                Destino { texto: @tr("Agenda"); actual: Datos.pantalla == Pantalla.agenda; pulsado => { Acciones.ir(Pantalla.agenda); } }
+                Rectangle { vertical-stretch: 1; }
+                Destino { texto: @tr("Bloquear"); pulsado => { Acciones.bloquear(); } }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            if Datos.pantalla == Pantalla.pacientes: Pacientes { }
+            if Datos.pantalla == Pantalla.nota: Nota { }
+            if Datos.pantalla == Pantalla.agenda: Agenda { }
+        }
+        Rectangle { width: 24px; background: Tema.marco; }
+    }
+}

@@ -15,7 +15,8 @@ privacidad van antes que la velocidad. Lee esta guía antes de abrir un pull req
 
 ## Preparar tu entorno
 
-Necesitas [uv](https://docs.astral.sh/uv/), Node 24+ y Docker.
+Necesitas [uv](https://docs.astral.sh/uv/), Node 24+ y Docker. Para Monali Lite (`lite/`),
+también [Rust](https://rustup.rs/) y [cargo-deny](https://embarkstudios.github.io/cargo-deny/).
 
 ```bash
 make install   # dependencias + ganchos de pre-commit

@@ -16,3 +16,4 @@ backend/tests
 docs
 graphify-out
 backend/loadtest
+lite

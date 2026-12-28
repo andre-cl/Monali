@@ -1,0 +1,160 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Consultorio de ejemplo"
+msgstr "Sample practice"
+
+msgid "Nota de sesión"
+msgstr "Session note"
+
+msgid "Borrador sin firmar"
+msgstr "Unsigned draft"
+
+msgid "Basado en Monali"
+msgstr "Based on Monali"
+
+msgid "Página"
+msgstr "Page"
+
+msgid "de"
+msgstr "of"
+
+msgid "Cédula"
+msgstr "License no."
+
+msgid "Teléfono"
+msgstr "Phone"
+
+msgid "Nota"
+msgstr "Note"
+
+msgid "nota.pdf"
+msgstr "note.pdf"
+
+msgid "La contraseña no es correcta."
+msgstr "That password is not correct."
+
+msgid "La contraseña necesita al menos 12 caracteres."
+msgstr "The password needs at least 12 characters."
+
+msgid "Las dos contraseñas no son iguales."
+msgstr "The two passwords do not match."
+
+msgid "Monali Lite ya está abierto en otra ventana."
+msgstr "Monali Lite is already open in another window."
+
+msgid "No se pudo crear el PDF."
+msgstr "The PDF could not be created."
+
+msgid "No se pudo leer o escribir en el disco."
+msgstr "Could not read from or write to the disk."
+
+msgid "Algo falló ({})."
+msgstr "Something went wrong ({})."
+
+msgid "Lunes"
+msgstr "Monday"
+
+msgid "Martes"
+msgstr "Tuesday"
+
+msgid "Miércoles"
+msgstr "Wednesday"
+
+msgid "Jueves"
+msgstr "Thursday"
+
+msgid "Viernes"
+msgstr "Friday"
+
+msgid "Sábado"
+msgstr "Saturday"
+
+msgid "Domingo"
+msgstr "Sunday"
+
+msgid "Escribe tu contraseña para abrir tus expedientes."
+msgstr "Enter your password to open your records."
+
+msgid "Elige una contraseña. Es lo único que abre tus expedientes: si la pierdes, nadie puede recuperarlos."
+msgstr "Choose a password. It is the only thing that opens your records: if you lose it, nobody can recover them."
+
+msgid "Prototipo: úsalo solo con datos inventados."
+msgstr "Prototype: use it only with made-up data."
+
+msgid "Contraseña"
+msgstr "Password"
+
+msgid "Repite la contraseña"
+msgstr "Repeat the password"
+
+msgid "Abrir"
+msgstr "Open"
+
+msgid "Crear"
+msgstr "Create"
+
+msgid "Pacientes"
+msgstr "Patients"
+
+msgid "Todavía no hay pacientes. Carga los de ejemplo para probar."
+msgstr "There are no patients yet. Load the sample ones to try it out."
+
+msgid "Cargar datos de ejemplo"
+msgstr "Load sample data"
+
+msgid "Buscar por nombre"
+msgstr "Search by name"
+
+msgid "Negritas"
+msgstr "Bold"
+
+msgid "Cursiva"
+msgstr "Italic"
+
+msgid "Lista"
+msgstr "List"
+
+msgid "Lista numerada"
+msgstr "Numbered list"
+
+msgid "Guardado"
+msgstr "Saved"
+
+msgid "Escribiendo…"
+msgstr "Typing…"
+
+msgid "Crear PDF"
+msgstr "Create PDF"
+
+msgid "Título"
+msgstr "Heading"
+
+msgid "Escribe aquí la nota…"
+msgstr "Write the note here…"
+
+msgid "Esta nota tiene tablas u otro contenido que el editor no muestra. Aquí la editas como texto, sin perder nada."
+msgstr "This note has tables or other content the editor cannot show. Edit it here as text; nothing is lost."
+
+msgid "Agenda"
+msgstr "Schedule"
+
+msgid "Semana anterior"
+msgstr "Previous week"
+
+msgid "Hoy"
+msgstr "Today"
+
+msgid "Semana siguiente"
+msgstr "Next week"
+
+msgid "Bloquear"
+msgstr "Lock"
+
+msgid "{n} paciente"
+msgid_plural "{n} pacientes"
+msgstr[0] "{n} patient"
+msgstr[1] "{n} patients"

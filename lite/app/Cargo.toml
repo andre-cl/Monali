@@ -1,0 +1,37 @@
+[package]
+name = "monali-lite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+monali-nucleo = { path = "../nucleo" }
+slint = { version = "1.19", features = ["raw-window-handle-06"] }
+serde_json = "1"
+jiff = "0.2"
+rfd = "0.17"
+parley = "0.12" # la misma que usa Slint: así mide igual que como dibuja
+
+[build-dependencies]
+slint-build = "1.19"
+
+[dev-dependencies]
+i-slint-backend-testing = "1.19"
+
+[lints]
+workspace = true
+
+# Instaladores de Windows y macOS (cargo-packager, en .github/workflows/lite.yml). Sin actualizador: haría peticiones a internet.
+[package.metadata.packager]
+product-name = "Monali Lite"
+identifier = "mx.monali.lite"
+category = "Medical"
+description = "Expediente clínico sin conexión para un solo psicoterapeuta"
+before-packaging-command = "cargo build --release --locked -p monali-lite"
+binaries-dir = "../target/release"
+out-dir = "../target/paquetes"
+icons = ["../../frontend/public/icon-512.png"]
+license-file = "../../LICENSE"
+resources = [{ src = "../../NOTICE", target = "NOTICE" }]

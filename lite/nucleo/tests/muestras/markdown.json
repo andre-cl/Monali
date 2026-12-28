@@ -1,0 +1,412 @@
+[
+ {
+  "md": "# Uno\n\nTexto *suave* y **fuerte** con `código` y ~~tachado~~.\nsegunda línea  \ntercera",
+  "arbol": [
+   {
+    "t": "heading",
+    "c": [
+     {
+      "t": "text",
+      "v": "Uno"
+     }
+    ],
+    "n": 1
+   },
+   {
+    "t": "paragraph",
+    "c": [
+     {
+      "t": "text",
+      "v": "Texto "
+     },
+     {
+      "t": "em",
+      "c": [
+       {
+        "t": "text",
+        "v": "suave"
+       }
+      ]
+     },
+     {
+      "t": "text",
+      "v": " y "
+     },
+     {
+      "t": "strong",
+      "c": [
+       {
+        "t": "text",
+        "v": "fuerte"
+       }
+      ]
+     },
+     {
+      "t": "text",
+      "v": " con "
+     },
+     {
+      "t": "code",
+      "v": "código"
+     },
+     {
+      "t": "text",
+      "v": " y "
+     },
+     {
+      "t": "s",
+      "c": [
+       {
+        "t": "text",
+        "v": "tachado"
+       }
+      ]
+     },
+     {
+      "t": "text",
+      "v": "."
+     },
+     {
+      "t": "space"
+     },
+     {
+      "t": "text",
+      "v": "segunda línea"
+     },
+     {
+      "t": "br"
+     },
+     {
+      "t": "text",
+      "v": "tercera"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "md": "- uno\n- dos\n  - dentro\n\n3. tres\n4. cuatro",
+  "arbol": [
+   {
+    "t": "bullet_list",
+    "c": [
+     {
+      "t": "list_item",
+      "c": [
+       {
+        "t": "text",
+        "v": "uno"
+       }
+      ]
+     },
+     {
+      "t": "list_item",
+      "c": [
+       {
+        "t": "text",
+        "v": "dos"
+       },
+       {
+        "t": "bullet_list",
+        "c": [
+         {
+          "t": "list_item",
+          "c": [
+           {
+            "t": "text",
+            "v": "dentro"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "ordered_list",
+    "c": [
+     {
+      "t": "list_item",
+      "c": [
+       {
+        "t": "text",
+        "v": "tres"
+       }
+      ]
+     },
+     {
+      "t": "list_item",
+      "c": [
+       {
+        "t": "text",
+        "v": "cuatro"
+       }
+      ]
+     }
+    ],
+    "n": 3
+   }
+  ]
+ },
+ {
+  "md": "- con aire\n\n- otro párrafo\n\n  segundo",
+  "arbol": [
+   {
+    "t": "bullet_list",
+    "c": [
+     {
+      "t": "list_item",
+      "c": [
+       {
+        "t": "paragraph",
+        "c": [
+         {
+          "t": "text",
+          "v": "con aire"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "list_item",
+      "c": [
+       {
+        "t": "paragraph",
+        "c": [
+         {
+          "t": "text",
+          "v": "otro párrafo"
+         }
+        ]
+       },
+       {
+        "t": "paragraph",
+        "c": [
+         {
+          "t": "text",
+          "v": "segundo"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "md": "| Día | Ánimo |\n|---|---|\n| Lunes | **5** |\n| Martes | 6 |",
+  "arbol": [
+   {
+    "t": "table",
+    "c": [
+     {
+      "t": "thead",
+      "c": [
+       {
+        "t": "tr",
+        "c": [
+         {
+          "t": "th",
+          "c": [
+           {
+            "t": "text",
+            "v": "Día"
+           }
+          ]
+         },
+         {
+          "t": "th",
+          "c": [
+           {
+            "t": "text",
+            "v": "Ánimo"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "t": "tbody",
+      "c": [
+       {
+        "t": "tr",
+        "c": [
+         {
+          "t": "td",
+          "c": [
+           {
+            "t": "text",
+            "v": "Lunes"
+           }
+          ]
+         },
+         {
+          "t": "td",
+          "c": [
+           {
+            "t": "strong",
+            "c": [
+             {
+              "t": "text",
+              "v": "5"
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "t": "tr",
+        "c": [
+         {
+          "t": "td",
+          "c": [
+           {
+            "t": "text",
+            "v": "Martes"
+           }
+          ]
+         },
+         {
+          "t": "td",
+          "c": [
+           {
+            "t": "text",
+            "v": "6"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "md": "| Solo | encabezado |\n|---|---|",
+  "arbol": [
+   {
+    "t": "table",
+    "c": [
+     {
+      "t": "thead",
+      "c": [
+       {
+        "t": "tr",
+        "c": [
+         {
+          "t": "th",
+          "c": [
+           {
+            "t": "text",
+            "v": "Solo"
+           }
+          ]
+         },
+         {
+          "t": "th",
+          "c": [
+           {
+            "t": "text",
+            "v": "encabezado"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "md": "> cita\n\n```\n#read(\"/etc/passwd\")\n```\n\n---\n\n    sangrado",
+  "arbol": [
+   {
+    "t": "blockquote",
+    "c": [
+     {
+      "t": "paragraph",
+      "c": [
+       {
+        "t": "text",
+        "v": "cita"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "t": "pre",
+    "v": "#read(\"/etc/passwd\")"
+   },
+   {
+    "t": "hr"
+   },
+   {
+    "t": "pre",
+    "v": "sangrado"
+   }
+  ]
+ },
+ {
+  "md": "#import \"x\": * y $a+b$ y [enlace](https://ejemplo.invalid) y ![foto](https://ejemplo.invalid/a.png)",
+  "arbol": [
+   {
+    "t": "paragraph",
+    "c": [
+     {
+      "t": "text",
+      "v": "#import \"x\": * y $a+b$ y "
+     },
+     {
+      "t": "link",
+      "c": [
+       {
+        "t": "text",
+        "v": "enlace"
+       }
+      ]
+     },
+     {
+      "t": "text",
+      "v": " y !"
+     },
+     {
+      "t": "link",
+      "c": [
+       {
+        "t": "text",
+        "v": "foto"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "md": "ñandú &amp; pingüino \\* 😀",
+  "arbol": [
+   {
+    "t": "paragraph",
+    "c": [
+     {
+      "t": "text",
+      "v": "ñandú & pingüino * 😀"
+     }
+    ]
+   }
+  ]
+ }
+]
